@@ -795,7 +795,7 @@
   };
 
   /* ---- add warehouse ---- */
-  var WH_COLORS = ["#2A5CD6", "#6B5ACD", "#128C9B", "#12885B", "#CF6239", "#D6444B", "#1E45A3", "#0F766E"];
+  var WH_COLORS = ["#7A1F8C", "#8B3E9E", "#0E9AA7", "#12885B", "#EE7B1E", "#D6444B", "#5C1468", "#0F766E"];
   function whModal(ew) {
     var n = S.db.warehouses.length;
     var code = ew ? ew.code : "WH-" + (n + 1);
