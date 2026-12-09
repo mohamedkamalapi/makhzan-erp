@@ -35,6 +35,36 @@
     el.textContent = s === "offline" ? "غير متصل · شغال محلي" : (s === "syncing" ? "بيزامن…" : "متزامن");
   }
 
+  /* ---------- document number blocks: server-allocated, stable offline ---------- */
+  var BLOCK_KEY = "makhzan_docblocks", BLOCK_N = 20;
+  var DOC_TYPES = ["purchase","sale","ret_supplier","ret_customer","damage","adjust","transfer_out","transfer_in"];
+  function loadBlocks() { try { return JSON.parse(localStorage.getItem(BLOCK_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function saveBlocks(b) { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(b)); } catch (e) {} }
+  function takeNumber(type) {
+    try {
+      var b = loadBlocks(), e = b[type];
+      if (!e || !(e.left > 0)) return null;
+      var n = e.next; e.next = n + 1; e.left = e.left - 1; saveBlocks(b); return n;
+    } catch (err) { return null; }
+  }
+  function reserveBlock(type, wh, count) {
+    if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
+    var k = count || BLOCK_N;
+    return fetch(base() + "rpc/doc_next_block", { method: "POST", headers: hdr(), body: JSON.stringify({ p_type: type, p_wh: wh, p_count: k }) })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) {
+        if (!t) return null;
+        var first = parseInt(String(t).replace(/[^0-9]/g, ""), 10);
+        if (!first || isNaN(first)) return null;
+        var b = loadBlocks(); b[type] = { next: first, left: k }; saveBlocks(b); return first;
+      }).catch(function () { return null; });
+  }
+  function reserveAll(wh) {
+    if (!wh || !authTok || navigator.onLine === false) return;
+    var b = loadBlocks();
+    DOC_TYPES.forEach(function (t) { if (!b[t] || !(b[t].left > 0)) reserveBlock(t, wh, BLOCK_N); });
+  }
+
   /* ---------- slices ---------- */
   function slices(d) {
     var out = {};
@@ -717,6 +747,7 @@
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
     flush: flush, poll: poll, verifyBal: verifyBal,
+    takeNumber: takeNumber, reserveBlock: reserveBlock, reserveAll: reserveAll,
     ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
     docsFrom: function () { return docsFrom; },
