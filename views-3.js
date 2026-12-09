@@ -397,7 +397,16 @@
       }).join("") + "</tbody></table></div>";
   }
 
+  /* totals here cover all time, so fill in any movements older than the opening window first */
+  function needAll() {
+    if (!window.CloudSync || !CloudSync.ensureAllDocs) return;
+    var have = CloudSync.docsFrom ? CloudSync.docsFrom() : "";
+    if (have && have <= "1971-01-01") return;
+    CloudSync.ensureAllDocs(function (ok) { if (ok) { A.invalidate(); A.render(); } });
+  }
+
   V.reports = function (r) {
+    needAll();
     var tab = r.q.tab || "overview";
     if (tab !== "overview" && tab !== "stock" && !REP_GROUPS[tab]) tab = "overview";
     var html = '';
@@ -1027,7 +1036,7 @@
   V.doc = function (r) {
     var id = r.parts[1] || "";
     var doc = S.db.docs.filter(function (x) { return x.id === id; })[0];
-    if (!doc) return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) };
+    if (!doc) { needAll(); return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) }; }
     var m = A.docMeta(doc.type);
     var inner = '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>";
@@ -1065,7 +1074,7 @@
         "</div>";
     } else if (what === "doc") {
       var doc0 = S.db.docs.filter(function (x) { return x.id === id; })[0];
-      if (!doc0) return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) };
+      if (!doc0) { needAll(); return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) }; }
       body = "<style>" + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc0));
     } else {
       var w = A.whById(id) || S.db.warehouses[0];
