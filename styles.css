@@ -1310,3 +1310,29 @@ a.row{text-decoration:none;color:inherit}
 @media screen and (max-width:520px){
   .content{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 }
+
+/* ============ mobile sizing pass (v111): tap targets and font floors only ============ */
+@media screen and (max-width:520px){
+  /* bigger hit areas, same look */
+  .btn.icon{min-width:42px;min-height:42px;justify-content:center;padding-inline:0}
+  .topbar .back-btn{min-width:40px;min-height:40px}
+  .menu-btn{min-width:42px;min-height:42px}
+  .btn.sm{min-height:34px}
+  .seg a,.seg button{min-height:36px}
+  .rep-wh{min-height:36px}
+  .wh-sw{min-height:34px}
+  .add-mini{min-height:34px;padding:8px 2px}
+  .back-link{min-height:34px}
+  .mobile-nav a{min-height:48px}
+  .row,.doc-row{min-height:52px}
+  /* readable floors */
+  .sync-chip{font-size:11px}
+  .kpis.compact4 .kpi .lbl{font-size:10.5px;line-height:1.25;letter-spacing:0}
+  .kpis.compact4 .kpi .sub{font-size:10px;line-height:1.25}
+  .ir-f span{font-size:10.5px}
+  .ir-qty span{font-size:10.5px}
+  .kpi .sub{font-size:11px}
+  .rows.doc-grid .row .sub{font-size:11px}
+  .tag,.chip{font-size:11px}
+  .back-link{font-size:12.5px}
+}
