@@ -165,7 +165,22 @@
         };
         if (!S.db.users) S.db.users = [];
         var dup = S.db.users.filter(function (x) { return x.username === user.username; })[0];
-        if (dup) { user = dup; } else { S.db.users.push(user); try { A.save(); } catch (e) {} }
+        if (dup) { user = dup; } else {
+          S.db.users.push(user);
+          try { A.save(); } catch (e) {}
+          /* the server copy of the user list arrives with the first sync: re-link the session to the real id */
+          var want = user.username, tries = 0;
+          var relink = function () {
+            tries++;
+            var real = (S.db.users || []).filter(function (x) { return x.username === want; })[0];
+            if (real && real.id !== (S.user && S.user.id)) {
+              S.user = real; A.setSession(real.id); try { A.render(); } catch (e) {}
+              return;
+            }
+            if (tries < 8) setTimeout(relink, 900);
+          };
+          setTimeout(relink, 900);
+        }
         done();
       }).catch(fail);
       return;
