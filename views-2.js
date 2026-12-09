@@ -889,7 +889,8 @@
       var tl = A.transfers();
       var tno = 0;
       tl.forEach(function (t) { if ((t.no || 0) > tno) tno = t.no; });
-      var tr = { id: A.uid("t"), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var snap = function (id) { var it = A.itemById(id) || {}; return { code: it.code || "", name: it.name || "", bc: it.barcode || "", cat: it.cat || "", kind: it.kind || "final", ppb: it.ppb || 1, bpc: it.bpc || 1, prod: it.prod || "", exp: it.exp || "", min: it.min || 0 }; };
+      var tr = { id: A.uid("t"), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { var row = { item: l.item, qty: l.qty, batch: l.batch || "" }, sn = snap(l.item); for (var k in sn) row[k] = sn[k]; return row; }) };
       tl.push(tr);
       var outDoc = { id: A.uid("dTo"), no: nextNo("transfer_out", "wprod"), type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       S.db.docs.push(outDoc);
