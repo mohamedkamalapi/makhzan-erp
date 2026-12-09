@@ -141,11 +141,6 @@
     return { done: done, plus: plus, minus: minus, total: (c.lines || []).length, net: plus - minus };
   }
   A.countStats = countStats;
-  function nextDocNo(type) {
-    var n = 0;
-    S.db.docs.forEach(function (d) { if (d.type === type && (d.no || 0) > n) n = d.no; });
-    return n + 1;
-  }
   function diffText(d) { return d === null ? "—" : d > 0 ? "+" + fmt(d) : d < 0 ? "−" + fmt(-d) : "0"; }
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
 
@@ -276,7 +271,7 @@
     });
     if (!lines.length) { A.toast("مفيش فروق عشان تتسجل", "err"); return; }
     var doc = {
-      id: A.uid("d"), no: nextDocNo("adjust"), type: "adjust", wh: c.wh, party: null,
+      id: A.uid("d"), no: A.nextNo("adjust", c.wh), type: "adjust", wh: c.wh, party: null,
       date: c.date, note: "تسوية جرد رقم " + c.no, by: S.user.name, lines: lines
     };
     S.db.docs.push(doc);
@@ -1218,9 +1213,7 @@
     if (batch) target.batch = batch;
     target.prod = pdate;
     if (pexp) target.exp = pexp;
-    var no = 0;
-    S.db.docs.forEach(function (d) { if (d.type === "adjust") no = Math.max(no, d.no || 0); });
-    S.db.docs.push({ id: A.uid("dP"), type: "adjust", no: no + 1, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
+    S.db.docs.push({ id: A.uid("dP"), type: "adjust", no: A.nextNo("adjust", "wprod"), wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
     A.invalidate();
     A.save();
     A.closeModal();
@@ -1337,7 +1330,7 @@
       lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; })
     });
     var wDst = A.whById(tDraft.to);
-    S.db.docs.push({ id: A.uid("dTo"), type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
+    S.db.docs.push({ id: A.uid("dTo"), type: "transfer_out", no: A.nextNo("transfer_out", "wprod"), wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
       var bi = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
       var row = { item: l.item, qty: l.qty, batch: l.batch || "" };
       if (bi.pdate) row.pdate = bi.pdate;
@@ -1432,7 +1425,7 @@
       if (bi.pexp) row.pexp = bi.pexp;
       return row;
     });
-    S.db.docs.push({ id: A.uid("dT"), type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
+    S.db.docs.push({ id: A.uid("dT"), type: "transfer_in", no: A.nextNo("transfer_in", t.to), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
     t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
@@ -1443,7 +1436,7 @@
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
     t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO();
-    S.db.docs.push({ id: A.uid("dTr"), type: "adjust", no: nextDocNo("adjust"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1, batch: l.batch || "" }; }) });
+    S.db.docs.push({ id: A.uid("dTr"), type: "adjust", no: A.nextNo("adjust", "wprod"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1, batch: l.batch || "" }; }) });
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض الصادر ورجع للإنتاج", "ok"); A.render();
   };
 })();
