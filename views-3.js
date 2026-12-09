@@ -392,10 +392,18 @@
       html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
         '<span class="chip line num">' + rows.length + " صنف</span></div>" +
         (rows.length ? '<div class="stock-rows">' + rows.map(function (g) {
+          var it = (g.items && g.items[0]) || null;
+          var p = it ? A.parts(it, g.bal) : null;
+          var ids = [];
+          if (g.code) ids.push('كود <b class="num">' + esc(g.code) + "</b>");
+          if (it && it.barcode) ids.push('باركود <b class="num">' + esc(it.barcode) + "</b>");
           return '<div class="stock-row"><div class="sr-top">' +
-              '<div class="sr-name-w"><b class="sr-name">' + esc(g.name) + '</b><span class="sr-code num">' + esc(g.code || "") + "</span></div>" +
+              '<div class="sr-name-w"><b class="sr-name">' + esc(g.name) + "</b>" +
+              (ids.length ? '<span class="sr-code">' + ids.join(" · ") + "</span>" : "") + "</div>" +
               '<div class="sr-total"><b class="num">' + fmt(g.bal) + '</b><span>الإجمالي · قطعة</span></div>' +
             "</div>" +
+            (it ? '<div class="sr-meta"><span>الإنتاج <b class="num">' + A.fmtDate(it.prod) + '</b></span><span>الانتهاء <b class="num">' + A.fmtDate(it.exp) + "</b></span></div>" : "") +
+            (p ? '<div class="sr-units">' + A.qtyEqBig(it, g.bal) + "</div>" : "") +
             '<div class="sr-wh">' + S.db.warehouses.map(function (w) {
               return '<span><i style="background:' + w.color + '"></i>' + esc(w.short || w.name) + ' <b class="num">' + fmt(g.by[w.id] || 0) + "</b></span>";
             }).join("") + "</div>" +

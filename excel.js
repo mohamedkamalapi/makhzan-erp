@@ -445,10 +445,13 @@
         return "<span>" + esc(w.short || w.name) + ": <b>" + fmt(g.by[w.id] || 0) + "</b></span>";
       }).join("") + "</div>";
       return "<div class='it'><div class='cr'><div class='cn'>" + esc(g.name) + "</div><div class='cq'><b>" + fmt(g.bal) + "</b><i>قطعة</i></div></div>" +
-        "<div class='cf'><span>كود الصنف <b>" + esc(g.code || "—") + "</b></span><span>الفئة <b>" + esc(g.cat || "—") + "</b></span>" +
+        "<div class='cf'><span>كود الصنف <b>" + esc(g.code || "—") + "</b></span>" +
+        (it && it.barcode ? "<span>الباركود <b>" + esc(it.barcode) + "</b></span>" : "") +
+        "<span>الفئة <b>" + esc(g.cat || "—") + "</b></span>" +
         (it ? "<span>الإنتاج <b>" + A.fmtDate(it.prod) + "</b></span><span>الانتهاء <b>" + A.fmtDate(it.exp) + "</b></span>" : "") +
-        "<span>وارد <b>" + fmt(g.inQ) + "</b></span><span>صادر <b>" + fmt(g.outQ) + "</b></span></div>" +
-        units + whs + "</div>";
+        "</div>" +
+        units + whs +
+        "<div class='whs'><span>وارد <b>" + fmt(g.inQ) + "</b></span><span>صادر <b>" + fmt(g.outQ) + "</b></span></div></div>";
     }).join("");
     var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>الأصناف على المخازن</title>" +
       "<style>@page{size:A4;margin:10mm}*{box-sizing:border-box}" +
@@ -462,6 +465,7 @@
       ".cu{display:flex;gap:6px;margin-top:6px}.cu span{border:1px solid #DCE9FF;background:#F4F8FF;border-radius:7px;padding:2px 8px;font-size:10px;font-weight:700;color:#12305F}" +
       ".cu b{font-size:12.5px;font-weight:800;margin-inline-end:3px}" +
       ".whs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:9.5px;color:#64748B}" +
+      ".whs span{display:inline-flex;align-items:center;gap:4px;border:1px solid #E2EAF6;background:#F8FAFF;border-radius:7px;padding:1.5px 7px}" +
       ".whs b{color:#12305F;font-weight:800;margin-inline-start:3px}" +
       ".tot{border-top:2px solid #0A6BFF;margin-top:8px;padding-top:7px;font-size:11.5px;font-weight:800}" +
       "</style></head><body>" +

@@ -1037,7 +1037,7 @@ a.row{text-decoration:none;color:inherit}
 .sr-nums{display:flex;gap:14px;margin-top:6px;font-size:11.5px;color:var(--muted);font-weight:700;flex-wrap:wrap}
 .sr-nums b{color:var(--ink);font-weight:800}
 .sr-wh{display:flex;gap:12px;margin-top:7px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:700}
-.sr-wh span{display:inline-flex;align-items:center;gap:4px}
+.sr-wh span{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#F8FAFF;border-radius:8px;padding:2px 8px}
 .sr-wh i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .sr-wh b{color:var(--ink);font-weight:800}
 
@@ -1126,6 +1126,11 @@ a.row{text-decoration:none;color:inherit}
 .sr-wh b{font-size:13.5px}
 .sr-nums{font-size:12.5px}
 .sr-nums b{font-size:14px}
+.sr-meta{display:flex;gap:14px;margin-top:7px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);font-weight:700}
+.sr-meta b{color:var(--ink);font-weight:800}
+.sr-units{margin-top:8px}
+.sr-units .qty-eq{display:flex;gap:6px;flex-wrap:wrap}
+.sr-code b{color:var(--ink-2);font-weight:800}
 
 /* ===== full document cards ===== */
 .rows.doc-grid{grid-template-columns:1fr}
