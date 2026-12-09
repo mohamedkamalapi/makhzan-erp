@@ -153,12 +153,12 @@
     if (data.barcode && S.db.items.some(function (i) { return i.wh === data.wh && i.barcode === data.barcode && i.id !== id; })) { A.toast("الباركود مستخدم بالفعل في المخزن ده", "err"); return; }
 
     if (isNew) {
-      data.id = "it" + (Date.now() % 1000000);
+      data.id = A.uid("it");
       S.db.items.push(data);
       var q = (parseInt(f.oc.value, 10) || 0) * data.ppb * data.bpc + (parseInt(f.ob.value, 10) || 0) * data.ppb + (parseInt(f.op.value, 10) || 0);
       if (q > 0) {
         S.db.docs.push({
-          id: "d" + (Date.now() % 1000000 + 1), no: nextNo("purchase"), type: "purchase", wh: data.wh, party: null,
+          id: A.uid("d"), no: nextNo("purchase"), type: "purchase", wh: data.wh, party: null,
           date: A.todayISO(), note: "رصيد افتتاحي", by: S.user.name, lines: [{ item: data.id, qty: q }]
         });
       }
@@ -276,7 +276,7 @@
     if (target) {
       target.name = data.name; target.phone = data.phone; target.address = data.address; target.notes = data.notes;
     } else {
-      savedId = (kind === "supplier" ? "s" : "c") + (Date.now() % 100000);
+      savedId = (kind === "supplier" ? A.uid("s") : A.uid("c"));
       data.id = savedId;
       list.push(data);
     }
@@ -751,7 +751,7 @@
     var code = f.code.value.trim() || nextItemCode();
     var dup = S.db.items.filter(function (x) { return x.wh === quickCtx.wh && String(x.code) === code; })[0];
     if (dup) { A.toast("\u0627\u0644\u0643\u0648\u062f \u062f\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0644\u0635\u0646\u0641 \u062a\u0627\u0646\u064a", "err"); return; }
-    var id = "it" + (Date.now() % 1000000);
+    var id = A.uid("it");
     var it = {
       id: id, code: code, barcode: f.barcode.value.trim() || ("6221" + code + "0"), name: name,
       cat: f.cat.value, wh: quickCtx.wh, ppb: parseInt(f.ppb.value, 10) || 0, bpc: parseInt(f.bpc.value, 10) || 0,
@@ -888,11 +888,11 @@
       var tl = A.transfers();
       var tno = 0;
       tl.forEach(function (t) { if ((t.no || 0) > tno) tno = t.no; });
-      var tr = { id: "t" + Date.now(), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var tr = { id: A.uid("t"), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       tl.push(tr);
       var tnoDoc = 0;
       S.db.docs.forEach(function (d2) { if (d2.type === "transfer_out") tnoDoc = Math.max(tnoDoc, d2.no || 0); });
-      var outDoc = { id: "dTo" + Date.now(), no: tnoDoc + 1, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var outDoc = { id: A.uid("dTo"), no: tnoDoc + 1, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
       A.toast("اتسجل الصادر · منتظر استلام " + destW.name, "ok");
@@ -901,7 +901,7 @@
       return;
     }
     var doc = {
-      id: "d" + Date.now(), no: nextNo(draft.type), type: draft.type, wh: draft.wh,
+      id: A.uid("d"), no: nextNo(draft.type), type: draft.type, wh: draft.wh,
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
       by: S.user.name, lines: lines
     };
