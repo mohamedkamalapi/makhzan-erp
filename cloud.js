@@ -419,6 +419,8 @@
       if (k === "state/bal") return;                 /* the server keeps the balance, not the client */
       /* never claim the parties row with an empty list: a fresh device must not overwrite the real one */
       if (k === "state/parties" && snap[k] === undefined && !((now[k].suppliers || []).length) && !((now[k].customers || []).length)) return;
+      /* only the owner writes the parties row; everyone else reads it and adds through party_add */
+      if (k === "state/parties" && !(S.user && S.user.role === "owner")) return;
       var json = JSON.stringify(now[k]);
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
@@ -803,6 +805,42 @@
     }).then(function (party) { adoptParty(kind, party); return party; });
   }
 
+  function updateParty(kind, id, data) {
+    if (!cfg() || !authTok) return Promise.reject(new Error("محتاج اتصال بالإنترنت"));
+    return rpcCall("party_update", {
+      p_kind: kind === "customer" ? "customer" : "supplier",
+      p_id: id,
+      p_name: data.name,
+      p_phone: data.phone || null,
+      p_address: data.address || null,
+      p_notes: data.notes || null
+    }).then(function (party) { adoptParty(kind, party); return party; });
+  }
+
+  function dropParty(kind, id, mode) {
+    if (!S || !S.db) return;
+    var list = kind === "customer" ? (S.db.customers || []) : (S.db.suppliers || []);
+    if (mode === "hidden") {
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) list[i].hidden = true;
+    } else {
+      var out = list.filter(function (x) { return !x || x.id !== id; });
+      if (kind === "customer") S.db.customers = out; else S.db.suppliers = out;
+    }
+    snap["state/parties"] = JSON.stringify({ suppliers: S.db.suppliers || [], customers: S.db.customers || [] });
+    if (outbox["state/parties"]) { delete outbox["state/parties"]; saveOB(); }
+  }
+
+  function deleteParty(kind, id) {
+    if (!cfg() || !authTok) return Promise.reject(new Error("محتاج اتصال بالإنترنت"));
+    return rpcCall("party_delete", {
+      p_kind: kind === "customer" ? "customer" : "supplier",
+      p_id: id
+    }).then(function (res) {
+      dropParty(kind, id, res && res.mode);
+      return res;
+    });
+  }
+
   function auditFeed(p) {
     p = p || {};
     return rpcCall("audit_feed", {
@@ -828,7 +866,7 @@
     docsFrom: function () { return docsFrom; },
     docsWindowDays: function () { return DOCS_DAYS; },
     login: login, profile: profile, signOut: signOut, ensureToken: ensureToken,
-    addParty: addParty, auditFeed: auditFeed, auditUsers: auditUsers,
+    addParty: addParty, updateParty: updateParty, deleteParty: deleteParty, auditFeed: auditFeed, auditUsers: auditUsers,
     _slices: slices, _assemble: assemble
   };
 })();
