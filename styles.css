@@ -1080,3 +1080,17 @@ a.row{text-decoration:none;color:inherit}
 .pick{position:relative}
 .exp-cell .exp-in{flex:1 1 auto;min-width:0}
 @media (max-width:520px){ .exp-row{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* ===== reports: the items tab stands out ===== */
+.seg.rep-seg a.stock-tab{background:#EDE9FE;color:#5B3BD6}
+.seg.rep-seg a.stock-tab.active{background:#6D4AFE;color:#fff;box-shadow:0 4px 12px rgba(109,74,254,.28)}
+.stock-card{border-color:#DED6FF}
+.stock-card .card-head h2{color:#4B2FBF}
+.stock-row .sr-top{align-items:flex-start}
+.sr-name-w{min-width:0}
+.sr-name{font-size:13px;font-weight:800;color:var(--ink);display:block}
+.sr-code{font-size:10.5px;color:var(--muted);font-weight:700}
+.sr-total{text-align:center;white-space:nowrap}
+.sr-total b{display:block;font-size:20px;font-weight:800;color:#4B2FBF;line-height:1.15}
+.sr-total span{font-size:10px;color:var(--muted);font-weight:700}
+.stock-row .sr-wh{margin-top:6px;padding-top:6px;border-top:1px dashed #E6E1FF}

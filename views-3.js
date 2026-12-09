@@ -339,7 +339,8 @@
     var html = '';
     var scope = S.ui.repWh || "all";
     html += '<div class="tabs-row" style="margin-bottom:10px"><div class="seg rep-seg">' + REP_TABS.map(function (t) {
-      return '<a href="#/reports?tab=' + t[0] + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
+      var cls = (tab === t[0] ? "active" : "") + (t[0] === "stock" ? " stock-tab" : "");
+      return '<a href="#/reports?tab=' + t[0] + '" data-nav class="' + cls.trim() + '">' + t[1] + "</a>";
     }).join("") + "</div></div>";
     html += '<div class="rep-wh-row">' +
       '<button class="rep-wh' + (scope === "all" ? " on" : "") + '" data-act="rep-wh" data-w="all">' + icon("layers") + "الإجمالي</button>" +
@@ -388,15 +389,18 @@
         "</div>";
       html += '<div class="xl-bar" style="margin-top:14px"><button class="btn" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
         '<button class="btn" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
-      html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
+      html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
         '<span class="chip line num">' + rows.length + " صنف</span></div>" +
         (rows.length ? '<div class="stock-rows">' + rows.map(function (g) {
-          return '<div class="stock-row"><div class="sr-top"><b>' + esc(g.name) + '</b><span class="num small muted">' + esc(g.code || "") + "</span></div>" +
-            '<div class="sr-nums"><span>وارد <b class="num">' + fmt(g.inQ) + "</b></span><span>صادر <b class='num'>" + fmt(g.outQ) + "</b></span>" +
-            '<span>الرصيد <b class="num">' + fmt(g.bal) + "</b></span></div>" +
+          return '<div class="stock-row"><div class="sr-top">' +
+              '<div class="sr-name-w"><b class="sr-name">' + esc(g.name) + '</b><span class="sr-code num">' + esc(g.code || "") + "</span></div>" +
+              '<div class="sr-total"><b class="num">' + fmt(g.bal) + '</b><span>الإجمالي · قطعة</span></div>' +
+            "</div>" +
             '<div class="sr-wh">' + S.db.warehouses.map(function (w) {
               return '<span><i style="background:' + w.color + '"></i>' + esc(w.short || w.name) + ' <b class="num">' + fmt(g.by[w.id] || 0) + "</b></span>";
-            }).join("") + "</div></div>";
+            }).join("") + "</div>" +
+            '<div class="sr-nums"><span>وارد <b class="num">' + fmt(g.inQ) + "</b></span><span>صادر <b class='num'>" + fmt(g.outQ) + "</b></span></div>" +
+            "</div>";
         }).join("") + "</div>" : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>";
     } else {
       var grp = REP_GROUPS[tab];
