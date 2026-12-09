@@ -1095,7 +1095,8 @@
     var doc = S.db.docs.filter(function (x) { return x.id === id; })[0];
     if (!doc) { needAll(); return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) }; }
     var m = A.docMeta(doc.type);
-    var inner = '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
+    var inner = (doc.cancelled ? '<div class="notice grey" style="margin-bottom:10px">' + icon("info") + '<div>\u0645\u0644\u063a\u064a \u00b7 ' + esc(doc.cancelReason || "") + (doc.cancelledBy ? " \u00b7 " + esc(doc.cancelledBy) : "") + "</div></div>" : "") +
+      '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
       (S.user && S.user.role === "owner" && !doc.cancelled
         ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0633\u062a\u0646\u062f</button>'
