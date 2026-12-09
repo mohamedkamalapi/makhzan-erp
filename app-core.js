@@ -932,7 +932,14 @@
         if (!ok) return;
         setSession(null);
         S.user = null;
-        render();
+        /* cloud is the only source on load: drop the local copy and the queue, then boot fresh */
+        try {
+          localStorage.removeItem(DB_KEY);
+          localStorage.removeItem("makhzan_outbox_v2");
+        } catch (e3) {}
+        location.replace("#/login");
+        location.reload();
+        return;
       });
       return;
     }
