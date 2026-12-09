@@ -383,7 +383,9 @@
     }).join("");
   }
 
+  var printAfterSave = false;
   function docForm(meta) {
+    printAfterSave = false;
     var type = draft.type;
     var whs = A.visibleWarehouses();
     var title = "تسجيل " + meta.full;
@@ -394,7 +396,7 @@
       '<div class="doc-code"><span>كود الفاتورة</span><b class="num">' + code + "</b></div></div>";
 
     html += '<form data-form="doc-save">';
-    html += '<div class="card pad"><div class="row-3">' +
+    html += '<div class="card pad doc-fields"><div class="row-3">' +
       '<div class="field"><label>المخزن</label><select class="select" name="wh">' + whs.map(function (w) {
         return '<option value="' + w.id + '"' + (w.id === draft.wh ? " selected" : "") + ">" + esc(w.name) + "</option>";
       }).join("") + "</select></div>" +
@@ -404,9 +406,9 @@
       '<div class="field"><label>التاريخ</label><input class="input num" type="date" name="date" value="' + draft.date + '"></div>' +
       "</div></div>";
 
-    html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2><span class="spacer"></span>' +
-      '<button class="btn sm" type="button" data-act="line-add">' + icon("plus") + "صنف</button></div>" +
+    html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
       '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
+      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف</button></div>" +
       '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
 
     if (type !== "damage") {
@@ -414,8 +416,9 @@
         '<textarea class="textarea" name="note" placeholder="ملاحظة على الحركة (اختياري)">' + esc(draft.note) + "</textarea></div></div>";
     }
 
-    html += '<div style="display:flex;gap:8px;margin-top:16px">' +
-      '<button class="btn primary" type="submit">' + icon("check") + "حفظ " + meta.full + "</button>" +
+    html += '<div class="doc-save-row">' +
+      '<button class="btn primary" type="submit" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
+      '<button class="btn" type="submit">' + icon("check") + "حفظ فقط</button>" +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
     return A.shell(title, "حركة مخزنية", html);
   }
@@ -430,7 +433,7 @@
           '<div class="pick-list" data-role="list" data-i="' + i + '"></div></div>' +
         '<div class="field qty-in"><label>الكمية بالقطع</label>' +
           '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (qty || "") + '" placeholder="0"></div>' +
-        '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.qtyEq(it, qty) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
+        '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.qtyEqBig(it, qty) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
         '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button>" +
         "</div>";
     }).join("");
@@ -507,7 +510,7 @@
     var l = draft.lines[i];
     var it = l.item ? A.itemById(l.item) : null;
     var conv = document.querySelector('[data-role="conv"][data-i="' + i + '"]');
-    if (conv) conv.innerHTML = it ? A.qtyEq(it, l.qty || 0) : '<span class="small muted">اختار الصنف</span>';
+    if (conv) conv.innerHTML = it ? A.qtyEqBig(it, l.qty || 0) : '<span class="small muted">اختار الصنف</span>';
     var sum = document.getElementById("doc-summary");
     if (sum) sum.innerHTML = summaryHTML();
   }
@@ -537,6 +540,8 @@
       if (sum) sum.innerHTML = summaryHTML();
     });
     if (f.party) f.party.addEventListener("change", function () { draft.party = f.party.value; });
+    var pb = f.querySelector("[data-print]");
+    if (pb) pb.addEventListener("click", function () { printAfterSave = true; });
     f.date.addEventListener("change", function () { draft.date = f.date.value; });
     bindLines();
   }
@@ -576,6 +581,7 @@
     A.toast("تم تسجيل " + A.docMeta(draft.type).full + " · " + A.docNo(doc), "ok");
     var back = draft.type === "purchase" ? "#/purchases/in" : draft.type === "sale" ? "#/sales/out"
       : draft.type === "ret_supplier" ? "#/purchases/returns" : draft.type === "ret_customer" ? "#/sales/returns" : "#/damages";
+    if (printAfterSave) { printAfterSave = false; A.go("#/print/doc/" + doc.id); return; }
     A.go(back);
   };
 })();

@@ -190,12 +190,13 @@
     var q = (r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
-    var html = '<div class="page-head"><div class="ttl">' +
-      '<a class="back-link" href="#/">' + icon("arrowRight") + "لوحة التحكم</a>" +
-      '<div style="display:flex;align-items:center;gap:11px">' + whMark(w, 44) + "<div><h1>" + esc(w.name) + '</h1><p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div></div></div>" +
-      '<div style="display:flex;gap:8px">' +
-        '<a class="btn" href="#/print/wh/' + w.id + '?kind=' + kind + '">' + icon("receipt") + "طباعة</a>" +
-        (canEdit && tab === "items" ? '<a class="btn primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
+    var html = '<div class="wh-banner">' +
+      '<div class="wh-banner-mark">' + whMark(w, 46) + "</div>" +
+      "<h1>" + esc(w.name) + "</h1>" +
+      '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p>" +
+      '<div class="wh-banner-actions">' +
+        '<a class="btn sm" href="#/print/wh/' + w.id + '?kind=' + kind + '">' + icon("receipt") + "طباعة</a>" +
+        (canEdit && tab === "items" ? '<a class="btn sm primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
       "</div></div>";
 
     var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"]];

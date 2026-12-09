@@ -284,13 +284,13 @@
 
   /* display + print settings */
   var LIST_FIELDS = [["barcode", "الباركود"], ["code", "كود الصنف"], ["units", "الكمية بالكرتونة والعلبة"], ["qty", "الكمية بالقطعة"], ["prod", "تاريخ الإنتاج"], ["exp", "تاريخ الانتهاء"], ["status", "الحالة والتنبيهات"], ["cat", "التصنيف"]];
-  var PRINT_FIELDS = [["org", "اسم المؤسسة والترويسة"], ["barcode", "الباركود"], ["code", "كود الصنف"], ["name", "اسم الصنف"], ["qty", "الكمية بالقطعة"], ["units", "صناديق ر / ع / ق"], ["dates", "تاريخ الإنتاج والانتهاء"], ["wh", "اسم المخزن"], ["sign", "خطوط التوقيع"]];
+  var PRINT_FIELDS = [["org", "اسم المؤسسة والترويسة"], ["docno", "كود الفاتورة"], ["wh", "اسم المخزن"], ["party", "العميل / المورد"], ["date", "تاريخ الفاتورة"], ["name", "اسم الصنف"], ["code", "كود الصنف"], ["barcode", "الباركود"], ["dates", "تاريخ الإنتاج والانتهاء"], ["qty", "الكمية بالقطعة"], ["units", "صناديق ر / ع / ق"], ["sign", "خطوط التوقيع"]];
 
   function getDisplay() {
     if (!S.db.settings.display) {
       S.db.settings.display = {
         list: { barcode: true, code: true, units: true, qty: true, prod: true, exp: true, status: true, cat: false },
-        print: { org: true, barcode: true, code: true, name: true, qty: true, units: true, dates: true, wh: true, sign: true }
+        print: { org: true, docno: true, wh: true, party: true, date: true, name: true, code: true, barcode: true, dates: true, qty: true, units: true, sign: true }
       };
       A.save();
     }
@@ -411,24 +411,51 @@
       if (!doc) return { html: A.shell("غير موجود", "", denied("الحركة مش موجودة")) };
       var dm = A.docMeta(doc.type);
       var dwh = A.whById(doc.wh);
-      body = '<div class="print-sheet">' +
-        (d.org ? '<div class="print-head"><div class="print-logo">' + icon("layers") + "</div><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
-          '<div class="print-meta">' + A.fmtDate(doc.date) + "</div></div>" : "") +
-        '<h2 class="print-title">' + dm.full + "</h2>" +
-        '<div class="print-code">كود الفاتورة <b class="num">' + A.docNo(doc) + "</b></div>" +
-        '<table class="print-table">' +
-        "<tr><th>المخزن</th><td>" + esc(dwh ? dwh.name : "") + "</td></tr>" +
-        (doc.type !== "damage" ? "<tr><th>" + A.partyLabel(doc) + "</th><td>" + esc(A.partyName(doc)) + "</td></tr>" : "") +
-        (doc.note ? "<tr><th>ملاحظة</th><td>" + esc(doc.note) + "</td></tr>" : "") +
-        "</table>" +
-        '<table class="print-table print-list" style="margin-top:14px"><thead><tr><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>التفصيل</th></tr></thead><tbody>' +
-        doc.lines.map(function (l) {
-          var it = A.itemById(l.item);
-          return "<tr><td>" + esc(it ? it.name : "—") + '</td><td class="num tiny">' + esc(it ? it.barcode : "") + "</td>" +
-            '<td class="num"><b>' + fmt(l.qty) + "</b></td><td>" + (it ? A.qtyEq(it, l.qty) : "") + "</td></tr>";
-        }).join("") +
-        '</tbody><tfoot><tr><th colspan="2">الإجمالي</th><th class="num">' + fmt(doc.lines.reduce(function (x, l) { return x + l.qty; }, 0)) + "</th><th>قطعة</th></tr></tfoot></table>" +
-        (d.sign ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div></div>' : "") +
+      var fp = d;
+      var show = function (k) { return fp[k] !== false; };
+      var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      var blocks = [];
+      if (show("wh")) blocks.push(["المخزن", dwh ? dwh.name : "—"]);
+      if (doc.type !== "damage" && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
+      if (show("date")) blocks.push(["التاريخ", A.fmtDate(doc.date)]);
+      blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
+      blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
+
+      var cols = ['<th class="c-idx">#</th>'];
+      if (show("name")) cols.push("<th>الصنف</th>");
+      if (show("code")) cols.push("<th>الكود</th>");
+      if (show("barcode")) cols.push("<th>الباركود</th>");
+      if (show("dates")) cols.push("<th>الإنتاج</th><th>الانتهاء</th>");
+      if (show("qty")) cols.push('<th class="c-qty">الكمية (قطعة)</th>');
+      if (show("units")) cols.push("<th>التفصيل</th>");
+
+      var rows = doc.lines.map(function (l, i) {
+        var it = A.itemById(l.item);
+        var cells = ['<td class="c-idx num">' + (i + 1) + "</td>"];
+        if (show("name")) cells.push("<td>" + esc(it ? it.name : "—") + "</td>");
+        if (show("code")) cells.push('<td class="num tiny">' + esc(it ? it.code : "") + "</td>");
+        if (show("barcode")) cells.push('<td class="num tiny">' + esc(it ? it.barcode : "") + "</td>");
+        if (show("dates")) cells.push('<td class="num tiny">' + (it ? A.fmtDateShort(it.prod) : "") + '</td><td class="num tiny">' + (it ? A.fmtDateShort(it.exp) : "") + "</td>");
+        if (show("qty")) cells.push('<td class="c-qty num"><b>' + fmt(l.qty) + "</b></td>");
+        if (show("units")) cells.push("<td>" + (it ? A.qtyEq(it, l.qty) : "") + "</td>");
+        return "<tr>" + cells.join("") + "</tr>";
+      }).join("");
+
+      var codeHtml = show("docno") ? '<div class="inv-code"><span>كود ' + dm.full + '</span><b class="num">' + A.docNo(doc) + "</b></div>" : "";
+      var titleHtml = '<div class="inv-title"><h2>' + dm.full + "</h2>" + codeHtml + "</div>";
+      var headHtml = show("org")
+        ? '<div class="inv-top"><div class="inv-brand"><div class="inv-logo">' + icon("layers") + "</div><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div></div>" + titleHtml + "</div>"
+        : '<div class="inv-top inv-top-plain">' + titleHtml + "</div>";
+
+      body = '<div class="print-sheet invoice">' + headHtml +
+        '<div class="inv-blocks">' + blocks.map(function (b) {
+          return '<div class="inv-block"><span>' + b[0] + "</span><b>" + esc(b[1]) + "</b></div>";
+        }).join("") + "</div>" +
+        '<table class="inv-table"><thead><tr>' + cols.join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
+        (doc.note ? '<div class="inv-note"><span>ملاحظة:</span><b>' + esc(doc.note) + "</b></div>" : "") +
+        '<div class="inv-total"><span>الإجمالي</span><b class="num">' + fmt(totQty) + " قطعة</b></div>" +
+        (show("sign") ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div><div>المستلم</div></div>' : "") +
+        '<div class="inv-foot">' + esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.fmtDate(doc.date) + (doc.by ? " · " + esc(doc.by) : "") + "</div>" +
         "</div>";
     } else {
       var w = A.whById(id) || S.db.warehouses[0];

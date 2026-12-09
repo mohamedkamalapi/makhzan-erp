@@ -171,6 +171,14 @@
       return '<span class="q' + (c.n ? "" : " zero") + '">' + icon(c.ico) + '<b class="num">' + fmt(c.n) + "</b></span>";
     }).join("") + "</span>";
   }
+  /* big labelled unit boxes for the voucher form */
+  function qtyEqBig(item, qty) {
+    var p = parts(item, qty);
+    var cells = [["carton", "كرتونة", p.cartons], ["boxSmall", "علبة", p.boxes], ["piece", "قطعة", p.pieces]];
+    return '<span class="qty-eq qty-eq-lg">' + cells.map(function (c) {
+      return '<span class="q' + (c[2] ? "" : " zero") + '"><em>' + c[1] + '</em><span class="ic">' + icon(c[0]) + '</span><b class="num">' + fmt(c[2]) + "</b></span>";
+    }).join("") + "</span>";
+  }
   function qtyWords(item, qty) { return qtyEq(item, qty); }
   function qtyChips(item, qty) {
     var p = parts(item, qty);
@@ -641,7 +649,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyChips: qtyChips,
+    stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
     cats: cats, catKind: catKind, catName: catName,
     expState: expState, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,

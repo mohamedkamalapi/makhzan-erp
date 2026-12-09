@@ -657,3 +657,84 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
   .seg.wh-seg{flex-wrap:wrap;overflow:visible;row-gap:4px}
   .seg.wh-seg a{padding:10px 15px;font-size:13px}
 }
+
+/* voucher form: coloured head fields */
+.card.doc-fields{background:linear-gradient(180deg,#F2F7FF 0%,#FFFFFF 88%);border-color:#CFE0FF}
+.doc-fields .field label{color:#12305F;font-weight:800}
+.doc-fields .select,.doc-fields .input{background:#fff;border:1px solid #C9DCFF;font-weight:700;color:#12305F;box-shadow:0 1px 2px rgba(10,79,203,.07)}
+.doc-fields .select:focus,.doc-fields .input:focus{border-color:#0A6BFF;box-shadow:0 0 0 3px rgba(10,107,255,.13)}
+/* add-item row under the items */
+.line-add-row{display:flex;justify-content:flex-start;padding:12px 0 4px}
+/* two save choices */
+.doc-save-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+/* big labelled unit boxes */
+.qty-eq-lg{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.qty-eq-lg .q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:70px;padding:8px 10px;border-radius:14px;background:#EAF2FF;border:1px solid #CFE0FF}
+.qty-eq-lg .q em{font-style:normal;font-size:10.5px;font-weight:800;color:#3F5D8A;letter-spacing:.2px}
+.qty-eq-lg .q .ic{display:inline-flex;color:#0A4FCB}
+.qty-eq-lg .q .ic svg{width:19px;height:19px}
+.qty-eq-lg .q b{font-size:16px;font-weight:800;color:#0F3168;line-height:1}
+.qty-eq-lg .q.zero{background:#F4F7FC;border-color:#E2E9F4;opacity:.75}
+.qty-eq-lg .q.zero b{color:#7D8FA8}
+.line-edit{grid-template-columns:minmax(0,1.5fr) minmax(0,.6fr) auto 38px}
+@media (max-width:920px){
+  .line-edit{grid-template-columns:1fr 38px;gap:8px}
+  .line-edit .pick{grid-column:1 / -1}
+  .line-edit .qty-in{grid-column:1 / 2}
+  .line-edit .del-btn{grid-column:2 / 3;justify-self:end}
+  .line-edit .conv{grid-column:1 / -1;justify-content:flex-start;padding:2px 0 4px}
+}
+
+/* invoice-style printed voucher */
+.invoice{max-width:840px}
+.inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:14px;border-bottom:2px solid #0F3168}
+.inv-top-plain{justify-content:flex-start}
+.inv-brand{display:flex;gap:10px;align-items:center}
+.inv-logo{width:44px;height:44px;border-radius:13px;background:#0F3168;color:#fff;display:grid;place-items:center}
+.inv-brand b{display:block;font-size:15px;color:#0F3168}
+.inv-brand span{display:block;font-size:11px;color:#7D8FA8}
+.inv-title{text-align:end}
+.inv-title h2{margin:0 0 6px;font-size:19px;color:#0F3168}
+.inv-code{display:inline-flex;align-items:center;gap:8px;background:#E6F0FF;border:1px solid #C9DCFF;border-radius:10px;padding:5px 10px;font-size:11px;font-weight:700;color:#12305F}
+.inv-code b{font-size:14px;color:#0A4FCB}
+.inv-blocks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.inv-block{background:#F4F8FF;border:1px solid #DCE8FF;border-radius:12px;padding:8px 10px}
+.inv-block span{display:block;font-size:10.5px;font-weight:700;color:#5A7396}
+.inv-block b{display:block;font-size:12.5px;color:#0F3168;margin-top:2px}
+.inv-table{width:100%;border-collapse:collapse;font-size:12px}
+.inv-table th{background:#EAF2FF;color:#12305F;font-size:11px;font-weight:800;padding:8px 6px;border:1px solid #CFE0FF;text-align:start}
+.inv-table td{padding:8px 6px;border:1px solid #E2EAF6;vertical-align:middle}
+.inv-table tbody tr:nth-child(even){background:#FAFCFF}
+.inv-table .c-idx{width:26px;text-align:center}
+.inv-table .c-qty{width:96px;text-align:center}
+.inv-note{display:flex;gap:6px;margin-top:10px;font-size:11.5px}
+.inv-note span{color:#5A7396;font-weight:700}
+.inv-total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 14px;background:#0F3168;color:#fff;border-radius:12px;font-size:12.5px;font-weight:800}
+.inv-total b{font-size:16px}
+.inv-foot{margin-top:14px;padding-top:10px;border-top:1px dashed #CFE0FF;font-size:10.5px;color:#7D8FA8;text-align:center}
+@media (max-width:640px){
+  .inv-blocks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .inv-table{font-size:11px}
+  .inv-table th,.inv-table td{padding:6px 4px}
+}
+@media print{
+  .inv-block{background:none;border:1px solid #000}
+  .inv-table th{background:#eee;border:1px solid #000}
+  .inv-table td{border:1px solid #000}
+  .inv-total{background:none;color:#000;border:1px solid #000}
+  .inv-code{background:none;border:1px solid #000}
+  .inv-logo{background:none;color:#000;border:1px solid #000}
+}
+
+/* warehouse banner (centred, coloured) */
+.wh-banner{background:linear-gradient(180deg,#EAF2FF 0%,#DCE9FF 100%);border:1px solid #CFE0FF;border-radius:20px;padding:18px 18px 14px;text-align:center;margin-bottom:14px}
+.wh-banner-mark{display:flex;justify-content:center;margin-bottom:8px}
+.wh-banner h1{margin:0;font-size:20px;color:#0F3168}
+.wh-banner p{margin:4px 0 0;font-size:11.5px;color:#5A7396}
+.wh-banner-actions{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media (min-width:921px){
+  .seg.wh-seg{display:none}
+  .wh-layout{grid-template-columns:184px minmax(0,1fr);gap:8px}
+  .wh-rail{padding:8px;border-radius:16px}
+  .wh-rail a{padding:10px 10px;font-size:12.5px}
+}

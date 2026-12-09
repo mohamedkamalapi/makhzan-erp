@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<iframe id="f" src="index.html" style="width:900px;height:600px"></iframe>
+<script>
+document.getElementById("f").onload = function () {
+  setTimeout(function () {
+    var w = document.getElementById("f").contentWindow, out = "";
+    try {
+      var res = w.App.VIEWS.print({ parts: ["print", "doc", "d14"], q: {}, name: "print", id: "doc" });
+      out = "OK len=" + (res && res.html ? res.html.length : typeof res) + " docs=" + w.App.S.db.docs.length + " has14=" + !!w.App.S.db.docs.filter(function (x) { return x.id === "d14"; })[0];
+    } catch (e) { out = "ERR: " + e.message + " || " + (e.stack || "").split("\n").slice(0, 3).join(" << "); }
+    var pre = document.createElement("pre"); pre.id = "out"; pre.textContent = out; document.body.appendChild(pre);
+  }, 900);
+};
+</script>
