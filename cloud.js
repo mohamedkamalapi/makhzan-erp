@@ -114,6 +114,18 @@
     return false;
   }
 
+  function applyBalInc(inc) {
+    if (!S || !S.db || !inc) return;
+    var bal = S.db.bal || (S.db.bal = {});
+    var touched = false;
+    Object.keys(inc).forEach(function (k) {
+      var nv = Number(bal[k] || 0) + Number(inc[k] || 0);
+      if (nv) { bal[k] = nv; } else { delete bal[k]; }
+      touched = true;
+    });
+    if (touched && window.App && App.invalidate) App.invalidate();
+  }
+
   function persistDb() {
     try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(S.db)); } catch (e) {}
   }
@@ -315,14 +327,14 @@
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
       var job = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
-      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) job.inc = App.balDelta(job.base, now[k]);
+      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) { job.inc = App.balDelta(job.base, now[k]); applyBalInc(job.inc); }
       outbox[k] = job;
     });
     Object.keys(snap).forEach(function (k) {
       if (k === VER_KEY || k === "state/bal") return;
       if (now[k] !== undefined || outbox[k]) return;
       var djob = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
-      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) djob.inc = App.balDelta(djob.base, null);
+      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) { djob.inc = App.balDelta(djob.base, null); applyBalInc(djob.inc); }
       outbox[k] = djob;
     });
     saveOB();
@@ -484,6 +496,7 @@
             var merged = remote;
             merged.cloudStamp = remoteStamp;
             S.db = merged;
+            if (window.App && App.invalidate) App.invalidate();
             if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
             try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
             if (rerender) rerender();
