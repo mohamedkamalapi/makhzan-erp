@@ -1260,3 +1260,12 @@ a.row{text-decoration:none;color:inherit}
 .dtf .dtf-cal svg{width:17px;height:17px}
 .dtf .dtf-cal:hover{background:#F2F6FD;border-color:#CBDAF2}
 .dtf .dtf-native{position:absolute;inset-inline-end:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+
+/* sync state chip (unobtrusive) */
+.sync-chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;line-height:1;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#5B6B85;white-space:nowrap;cursor:default}
+.sync-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#16A34A;display:inline-block}
+.sync-chip.syncing{color:#2A5FA8;border-color:#CBDAF2}
+.sync-chip.syncing::before{background:#2563EB}
+.sync-chip.offline{color:#6B7280;border-color:#E3E7ED}
+.sync-chip.offline::before{background:#9CA3AF}
+@media (max-width:640px){.sync-chip{font-size:10px;padding:5px 8px}}

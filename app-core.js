@@ -835,6 +835,7 @@
             "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
             '<div class="spacer"></div>' +
             '<div class="topbar-actions">' +
+              '<span class="sync-chip ok" id="sync-chip">متزامن</span>' +
               (function () {
                 var n = pendingTransfers();
                 return '<a class="btn icon ghost bell-btn" href="#/transfers" data-nav aria-label="التحويلات">' + icon("bell") +

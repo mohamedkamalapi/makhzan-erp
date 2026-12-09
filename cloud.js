@@ -1,26 +1,34 @@
-/* Cloud sync layer (Supabase REST). Inert until supabase-config.js defines window.SUPABASE_CONFIG. */
+/* Cloud sync (Supabase REST + RPC). Concurrency-safe (rev compare-and-set + item-level 3-way merge),
+   offline-tolerant (local outbox, retried until delivered), and near-real-time (short poll + toast). */
 (function () {
-  var TABLE = "kv";
   var S = null, rerender = null;
-  var last = {};        // sliceKey -> JSON string already written
-  var pending = null;   // debounce timer
-  var ready = false;
+  var snap = {}, revs = {}, outbox = {}, ready = false;
+  var flushing = false, pushTimer = null, pollTimer = null, pendingRender = false;
+  var OB_KEY = "makhzan_outbox_v2";
+  var POLL_MS = 3000;
+  var status = "ok";
 
-  function appKey() { return window.APP_KEY || ""; }
   function cfg() { return window.SUPABASE_CONFIG || null; }
-
-  function base() {
-    var c = cfg();
-    return c ? String(c.url).replace(/\/+$/, "") + "/rest/v1/" + TABLE : "";
-  }
-  function headers(extra) {
+  function appKey() { return window.APP_KEY || ""; }
+  function base() { var c = cfg(); return c ? String(c.url).replace(/\/+$/, "") + "/rest/v1/" : ""; }
+  function hdr(extra) {
     var c = cfg();
     var h = { apikey: c.key, "x-app-key": appKey(), "Content-Type": "application/json" };
-    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
+  function toast(msg) {
+    try { if (window.A && A.toast) A.toast(msg, "ok"); } catch (e) {}
+  }
+  function setStatus(s) {
+    status = s;
+    var el = document.getElementById("sync-chip");
+    if (!el) return;
+    el.className = "sync-chip " + s;
+    el.textContent = s === "offline" ? "غير متصل · شغال محلي" : (s === "syncing" ? "بيزامن…" : "متزامن");
+  }
 
-  /* ---------- slice helpers (pure) ---------- */
+  /* ---------- slices ---------- */
   function slices(d) {
     var out = {};
     out["state/meta"] = {
@@ -32,17 +40,10 @@
       categories: d.categories || [],
       dataReset: d.dataReset || ""
     };
-    var byWh = {};
-    (d.items || []).forEach(function (i) { (byWh[i.wh] = byWh[i.wh] || []).push(i); });
-    (d.warehouses || []).forEach(function (w) { out["items/" + w.id] = byWh[w.id] || []; });
-    var byMonth = {};
-    (d.docs || []).forEach(function (x) {
-      var k = String(x.date || "").slice(0, 7) || "0000-00";
-      (byMonth[k] = byMonth[k] || []).push(x);
-    });
-    Object.keys(byMonth).forEach(function (k) { out["months/" + k] = byMonth[k]; });
     out["state/counts"] = d.counts || [];
     out["state/transfers"] = d.transfers || [];
+    (d.items || []).forEach(function (it) { out["it/" + it.id] = it; });
+    (d.docs || []).forEach(function (dc) { out["doc/" + dc.id] = dc; });
     return out;
   }
 
@@ -59,111 +60,262 @@
       items: [], docs: [], counts: [], transfers: []
     };
     Object.keys(parts).forEach(function (k) {
-      if (k.indexOf("items/") === 0) out.items = out.items.concat(parts[k] || []);
-      else if (k.indexOf("months/") === 0) out.docs = out.docs.concat(parts[k] || []);
+      if (k.indexOf("it/") === 0) out.items.push(parts[k]);
+      else if (k.indexOf("doc/") === 0) out.docs.push(parts[k]);
       else if (k === "state/counts") out.counts = parts[k] || [];
       else if (k === "state/transfers") out.transfers = parts[k] || [];
     });
     return out;
   }
 
-  /* ---------- transport ---------- */
-  function readAll() {
-    return fetch(base() + "?select=k,v", { headers: headers() }).then(function (r) {
-      if (!r.ok) throw new Error("read " + r.status);
-      return r.json();
-    }).then(function (rows) {
-      var parts = {};
-      (rows || []).forEach(function (row) {
-        if (row && row.k) parts[row.k] = row.v;
-        last[row.k] = JSON.stringify(row.v);
-      });
-      return parts;
+  /* ---------- local apply ---------- */
+  function applyToDb(k, v) {
+    if (!S || !S.db) return false;
+    if (k.indexOf("it/") === 0) {
+      var id = k.slice(3);
+      var arr = S.db.items || (S.db.items = []);
+      var ix = -1;
+      for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) { ix = i; break; }
+      if (v === null) { if (ix > -1) arr.splice(ix, 1); return true; }
+      if (ix > -1) arr[ix] = v; else arr.push(v);
+      return true;
+    }
+    if (k.indexOf("doc/") === 0) {
+      var did = k.slice(4);
+      var ds = S.db.docs || (S.db.docs = []);
+      var jx = -1;
+      for (var j = 0; j < ds.length; j++) if (ds[j] && ds[j].id === did) { jx = j; break; }
+      if (v === null) { if (jx > -1) ds.splice(jx, 1); return true; }
+      if (jx > -1) ds[jx] = v; else ds.push(v);
+      return true;
+    }
+    if (k === "state/counts") { S.db.counts = v || []; return true; }
+    if (k === "state/transfers") { S.db.transfers = v || []; return true; }
+    if (k === "state/meta") {
+      var m = v || {};
+      if (m.org) S.db.org = m.org;
+      if (m.warehouses) S.db.warehouses = m.warehouses;
+      if (m.users) S.db.users = m.users;
+      if (m.settings) S.db.settings = m.settings;
+      if (m.categories) S.db.categories = m.categories;
+      if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || S.user;
+      return true;
+    }
+    return false;
+  }
+
+  function safeRender() {
+    var a = document.activeElement;
+    if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { pendingRender = true; return; }
+    if (rerender) rerender();
+  }
+  document.addEventListener("focusout", function () {
+    if (!pendingRender) return;
+    pendingRender = false;
+    setTimeout(safeRender, 80);
+  });
+
+  /* ---------- outbox ---------- */
+  function loadOB() { try { outbox = JSON.parse(localStorage.getItem(OB_KEY) || "{}") || {}; } catch (e) { outbox = {}; } }
+  function saveOB() { try { localStorage.setItem(OB_KEY, JSON.stringify(outbox)); } catch (e) {} }
+
+  function putRow(k, v, rev) {
+    return fetch(base() + "rpc/kv_put", {
+      method: "POST",
+      headers: hdr(),
+      body: JSON.stringify({ p_k: k, p_v: v, p_rev: rev })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("rpc " + r.status);
+      return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
+    });
+  }
+  function delRow(k, rev) {
+    return fetch(base() + "kv?k=eq." + encodeURIComponent(k) + "&rev=eq." + rev, {
+      method: "DELETE",
+      headers: hdr({ Prefer: "return=representation" })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("del " + r.status);
+      return r.json().then(function (j) { return (j && j.length) ? true : null; });
     });
   }
 
-  function upsert(rows) {
-    if (!rows.length) return Promise.resolve();
-    return fetch(base(), {
-      method: "POST",
-      headers: headers({ Prefer: "resolution=merge-duplicates,return=minimal" }),
-      body: JSON.stringify(rows)
-    }).then(function (r) { if (!r.ok) throw new Error("write " + r.status); });
+  function mergeObj(baseObj, localObj, remoteObj) {
+    var out = {}, keys = {};
+    [baseObj, localObj, remoteObj].forEach(function (o) { for (var k in (o || {})) keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var b = baseObj ? baseObj[k] : undefined;
+      var l = localObj ? localObj[k] : undefined;
+      var r = remoteObj ? remoteObj[k] : undefined;
+      var lc = JSON.stringify(l) !== JSON.stringify(b);
+      var rc = JSON.stringify(r) !== JSON.stringify(b);
+      out[k] = lc ? l : (rc ? r : b);
+    });
+    return out;
   }
 
-  function remove(keys) {
-    if (!keys.length) return Promise.resolve();
-    var q = "?k=in.(" + keys.map(function (k) { return '"' + k.replace(/"/g, '\\"') + '"'; }).join(",") + ")";
-    return fetch(base() + q, { method: "DELETE", headers: headers({ Prefer: "return=minimal" }) })
-      .then(function (r) { if (!r.ok) throw new Error("delete " + r.status); });
+  function conflict(k, job, next) {
+    return fetch(base() + "kv?select=k,v,rev&k=eq." + encodeURIComponent(k), { headers: hdr() })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var row = (rows || [])[0];
+        if (!row) {
+          revs[k] = 0;
+          return putRow(k, job.v, 0).then(function (nv) {
+            if (nv) { revs[k] = nv; snap[k] = JSON.stringify(job.v); }
+            delete outbox[k]; saveOB(); next();
+          });
+        }
+        var merged = mergeObj(job.base, job.v, row.v);
+        revs[k] = row.rev;
+        return putRow(k, merged, row.rev).then(function (nv) {
+          if (nv === null || nv === undefined) { next(); return; }
+          revs[k] = nv;
+          snap[k] = JSON.stringify(merged);
+          delete outbox[k]; saveOB();
+          applyToDb(k, merged); safeRender();
+          toast("حد تاني كان بيعدّل نفس البيانات — اتحفظ الدمج");
+          next();
+        });
+      });
   }
 
-  function writeChanged(d) {
-    var now = slices(d);
-    var stamp = Date.now();
-    now["state/meta"].stamp = stamp;
-    var rows = [], dead = [];
+  function flush() {
+    if (flushing || !cfg()) return;
+    var keys = Object.keys(outbox);
+    if (!keys.length) { setStatus("ok"); return; }
+    if (navigator.onLine === false) { setStatus("offline"); return; }
+    flushing = true; setStatus("syncing");
+    var i = 0;
+    function step() {
+      if (i >= keys.length) {
+        flushing = false; saveOB();
+        setStatus(Object.keys(outbox).length ? "offline" : "ok");
+        return;
+      }
+      var k = keys[i++];
+      var job = outbox[k];
+      if (!job) return step();
+      var rev = revs[k] === undefined ? 0 : revs[k];
+      var call = job.del ? delRow(k, rev) : putRow(k, job.v, rev);
+      call.then(function (res) {
+        if (res === null || res === undefined) { conflict(k, job, step); return; }
+        if (!job.del) { revs[k] = res; snap[k] = JSON.stringify(job.v); }
+        else { delete snap[k]; delete revs[k]; }
+        delete outbox[k]; saveOB();
+        step();
+      }).catch(function () {
+        flushing = false; saveOB(); setStatus("offline");
+      });
+    }
+    step();
+  }
+
+  function sync() {
+    if (!cfg() || !ready) return;
+    var now = slices(S.db);
+    var dirty = false;
+    Object.keys(now).forEach(function (k) {
+      if (k === "state/meta") return;
+      if (JSON.stringify(now[k]) !== snap[k]) dirty = true;
+    });
+    if (dirty) now["state/meta"].stamp = Date.now();
     Object.keys(now).forEach(function (k) {
       var json = JSON.stringify(now[k]);
-      if (last[k] === json) return;
-      last[k] = json;
-      rows.push({ k: k, v: now[k], at: new Date().toISOString() });
+      if (snap[k] === json) return;
+      if (outbox[k]) { outbox[k].v = now[k]; return; }
+      outbox[k] = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
     });
-    Object.keys(last).forEach(function (k) {
-      if (now[k] !== undefined) return;
-      dead.push(k);
-      delete last[k];
+    Object.keys(snap).forEach(function (k) {
+      if (now[k] !== undefined || outbox[k]) return;
+      outbox[k] = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
     });
-    return Promise.all([upsert(rows), remove(dead)]).then(function () {
-      d.cloudStamp = stamp;
-    });
+    saveOB();
+    if (Object.keys(outbox).length) { setStatus("syncing"); flush(); }
+  }
+
+  function poll() {
+    if (!cfg() || !ready || flushing) return;
+    if (navigator.onLine === false) { setStatus("offline"); return; }
+    fetch(base() + "kv?select=k,v,rev", { headers: hdr() })
+      .then(function (r) { if (!r.ok) throw new Error("poll " + r.status); return r.json(); })
+      .then(function (rows) {
+        var seen = {}, changed = false;
+        (rows || []).forEach(function (row) {
+          seen[row.k] = 1;
+          if (outbox[row.k]) return;
+          revs[row.k] = row.rev;
+          var json = JSON.stringify(row.v);
+          if (snap[row.k] === json) return;
+          snap[row.k] = json;
+          if (applyToDb(row.k, row.v)) changed = true;
+        });
+        Object.keys(snap).forEach(function (k) {
+          if (seen[k] || outbox[k]) return;
+          delete snap[k]; delete revs[k];
+          if (applyToDb(k, null)) changed = true;
+        });
+        if (changed) { safeRender(); toast("وصل تحديث من مستخدم تاني"); }
+        if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+      })
+      .catch(function () { setStatus("offline"); });
   }
 
   function push(d) {
-    if (!ready) return;
-    if (pending) clearTimeout(pending);
-    pending = setTimeout(function () {
-      pending = null;
-      writeChanged(d).catch(function (e) {
-        if (window.console) console.warn("cloud push failed", e && e.message);
-      });
-    }, 900);
+    if (!cfg() || !ready) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { pushTimer = null; sync(); }, 500);
   }
 
   function start(state, rerenderFn) {
     S = state; rerender = rerenderFn;
+    loadOB();
     if (!cfg()) return;
-    readAll().then(function (parts) {
-      ready = true;
-      var remote = assemble(parts);
-      var remoteHas = (remote.items || []).length || (remote.docs || []).length ||
-        (remote.users || []).length || (remote.warehouses || []).length;
-      var localHas = (S.db.items || []).length || (S.db.docs || []).length;
-      if (remoteHas) {
-        var localStamp = Number(S.db.cloudStamp || 0);
-        var remoteStamp = Number((parts["state/meta"] || {}).stamp || 0);
-        if (!localHas || remoteStamp >= localStamp) {
-          var merged = remote;
-          merged.cloudStamp = remoteStamp;
-          S.db = merged;
-          if (S.user) {
-            S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
+    fetch(base() + "kv?select=k,v,rev", { headers: hdr() })
+      .then(function (r) { if (!r.ok) throw new Error("read " + r.status); return r.json(); })
+      .then(function (rows) {
+        ready = true;
+        var parts = {};
+        (rows || []).forEach(function (row) {
+          parts[row.k] = row.v;
+          revs[row.k] = row.rev;
+          snap[row.k] = JSON.stringify(row.v);
+        });
+        var remote = assemble(parts);
+        var remoteHas = (remote.items || []).length || (remote.docs || []).length || (remote.warehouses || []).length;
+        var localHas = (S.db.items || []).length || (S.db.docs || []).length;
+        if (remoteHas) {
+          var localStamp = Number(S.db.cloudStamp || 0);
+          var remoteStamp = Number((parts["state/meta"] || {}).stamp || 0);
+          if (!localHas || remoteStamp >= localStamp) {
+            var merged = remote;
+            merged.cloudStamp = remoteStamp;
+            S.db = merged;
+            if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
+            try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
+            if (rerender) rerender();
           }
-          try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
-          if (rerender) rerender();
         }
-      } else if (localHas) {
-        writeChanged(S.db).catch(function () {});
-      }
-    }).catch(function (e) {
-      if (window.console) console.warn("cloud start failed", e && e.message);
-    });
+        sync();
+        pollTimer = setInterval(poll, POLL_MS);
+        window.addEventListener("online", function () { setStatus("syncing"); sync(); flush(); poll(); });
+        window.addEventListener("offline", function () { setStatus("offline"); });
+        if (navigator.onLine === false) setStatus("offline");
+      })
+      .catch(function (e) {
+        ready = true;
+        setStatus("offline");
+        if (window.console) console.warn("cloud start failed", e && e.message);
+        pollTimer = setInterval(function () { sync(); poll(); }, POLL_MS);
+      });
   }
 
   window.CloudSync = {
     start: start, push: push,
     enabled: function () { return !!cfg(); },
     ready: function () { return ready; },
+    status: function () { return status; },
+    pending: function () { return Object.keys(outbox).length; },
+    flush: flush, poll: poll,
     _slices: slices, _assemble: assemble
   };
 })();
