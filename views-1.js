@@ -534,6 +534,21 @@
         '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" + "</span></div>" +
       '<div class="unit-strip">' + A.qtyEqBig(it, qty) + "</div></div>";
 
+    /* batches: the item stays one line everywhere; the detail lives here */
+    var bts = A.batchInfo(it.id, it.wh);
+    if (bts.length && bts.some(function (b) { return b.batch; })) {
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>الباتشات</h2><span class="spacer"></span>' +
+        '<span class="small muted num">' + fmt(bts.length) + " باتش · " + fmt(qty) + " قطعة</span></div>" +
+        '<div class="rows">' + bts.map(function (b) {
+          var bx = b.pexp ? A.expState({ exp: b.pexp }) : null;
+          return '<div class="row"><span class="chip line num">' + esc(b.batch || "—") + "</span>" +
+            '<div class="grow"><div class="title small muted" style="font-weight:700">' +
+              (b.pdate ? "إنتاج " + A.fmtDate(b.pdate) : "—") + " · " + (b.pexp ? "انتهاء " + A.fmtDate(b.pexp) : "—") +
+            "</div>" + (bx && bx.cls !== "green" ? '<div class="sub"><span class="chip ' + bx.cls + '">' + bx.label + "</span></div>" : "") + "</div>" +
+            '<div class="end"><b class="num q-num">' + fmt(b.qty) + "</b><span>قطعة</span></div></div>";
+        }).join("") + "</div></div>";
+    }
+
     html += '<div class="two-col" style="margin-top:16px">';
     html += '<div class="card"><div class="card-head"><h2>الوحدات والتحويل</h2><span class="spacer"></span><span class="chip line">' + esc(it.name) + "</span></div>" +
       '<div class="card-body"><div class="dl">' +
