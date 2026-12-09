@@ -1094,3 +1094,17 @@ a.row{text-decoration:none;color:inherit}
 .sr-total b{display:block;font-size:20px;font-weight:800;color:#4B2FBF;line-height:1.15}
 .sr-total span{font-size:10px;color:var(--muted);font-weight:700}
 .stock-row .sr-wh{margin-top:6px;padding-top:6px;border-top:1px dashed #E6E1FF}
+
+/* ===== document lists as cards side by side ===== */
+.rows.doc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.rows.doc-grid .row{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow-sm);cursor:pointer}
+.rows.doc-grid .row:hover{border-color:#C9DCFF;box-shadow:0 6px 16px rgba(10,107,255,.10)}
+.rows.doc-grid .row .doc-ico{width:30px;height:30px;border-radius:9px}
+.rows.doc-grid .row .doc-ico svg{width:15px;height:15px}
+.rows.doc-grid .row .grow{width:100%}
+.rows.doc-grid .row .title{font-size:12.5px;line-height:1.35;font-weight:800}
+.rows.doc-grid .row .sub{font-size:10px;gap:3px;flex-wrap:wrap;line-height:1.5}
+.rows.doc-grid .row .end{align-self:flex-start;display:flex;align-items:baseline;gap:3px;margin-top:auto}
+.rows.doc-grid .row .end b{font-size:15px}
+.rows.doc-grid .row .end span{font-size:10px}
+@media (min-width:900px){ .rows.doc-grid{grid-template-columns:repeat(4,minmax(0,1fr))} }

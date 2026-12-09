@@ -317,7 +317,7 @@
   window.__stockRows = stockRows;
   function repRows(list, emptyMsg) {
     if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
-    return '<div class="rows">' + list.map(function (d) {
+    return '<div class="rows doc-grid">' + list.map(function (d) {
       var m = A.docMeta(d.type), w = A.whById(d.wh);
       var net = A.docNet(d);
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
@@ -453,7 +453,7 @@
   };
   function docsTableLocal(docs) {
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("list") + "</div>مفيش حركات بالفلتر ده</div>";
-    return '<div class="rows">' + docs.map(function (d) {
+    return '<div class="rows doc-grid">' + docs.map(function (d) {
       var m = A.docMeta(d.type);
       var net = A.docNet(d);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +

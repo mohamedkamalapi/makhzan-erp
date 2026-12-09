@@ -171,7 +171,7 @@
 
     html += '<div class="two-col" style="margin-top:18px">';
     html += '<div class="card"><div class="card-head"><h2>آخر الحركات</h2><span class="spacer"></span>' +
-      '<a class="btn ghost sm" href="#/movements">الكل</a></div><div class="rows">' +
+      '<a class="btn ghost sm" href="#/movements">الكل</a></div><div class="rows doc-grid">' +
       recent.map(function (doc) { return docRow(doc); }).join("") + "</div></div>";
 
     html += '<div class="card"><div class="card-head"><h2>تنبيهات المخزون</h2><span class="spacer"></span>' +
@@ -316,7 +316,7 @@
 
   function whDocs(docs, emptyMsg) {
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
-    return '<div class="rows">' + docs.map(function (d) {
+    return '<div class="rows doc-grid">' + docs.map(function (d) {
       var m = A.docMeta(d.type);
       var net = A.docNet(d);
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
