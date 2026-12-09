@@ -1296,12 +1296,17 @@
       kpi("عدد الأصناف", fmt(t.lines.length), "صنف") + kpi("إجمالي القطع", fmt(q), "قطعة") +
       kpi("المخزن المستلم", esc(w ? w.short || w.name : "—"), "الوجهة") + "</div>";
     html += '<div class="card stock-card" style="margin-top:16px"><div class="card-head"><h2>الأصناف</h2></div><div class="stock-scroll"><table class="stock-table"><thead><tr>' +
-      '<th class="st-name">الصنف</th><th>الكمية</th><th>كود الصنف</th><th>الباركود</th><th>الانتهاء</th></tr></thead><tbody>' +
+      '<th class="st-name">الصنف</th><th>الكود</th><th>الباتش</th><th>كمية</th><th>كرتونة</th><th>علبة</th><th>قطعة</th><th>الإنتاج</th><th>الانتهاء</th></tr></thead><tbody>' +
       t.lines.map(function (l) {
         var it = A.itemById(l.item) || {};
-        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td><td class='b'><div class='qty-inline'><b class='num'>" + fmt(l.qty) + "</b>" +
-          (it.ppb ? '<div class="qty-units">' + A.qtyChips(it, l.qty) + "</div>" : "") + "</div></td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
-          "</td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
+        var pr = A.parts(it, l.qty || 0);
+        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td>" +
+          "<td class='n'>" + esc(it.code || "—") + "</td>" +
+          "<td class='n'>" + esc(l.batch || it.batch || "—") + "</td>" +
+          "<td class='b num'>" + fmt(l.qty || 0) + "</td>" +
+          "<td class='n num'>" + fmt(pr.cartons) + "</td><td class='n num'>" + fmt(pr.boxes) + "</td><td class='n num'>" + fmt(pr.pieces) + "</td>" +
+          "<td class='n'>" + (it.prod ? A.fmtDateShort(it.prod) : "—") + "</td>" +
+          "<td class='n'>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div></div>";
     if (t.status !== "pending") {
       html += '<div class="small muted" style="margin-top:12px">' + (t.status === "approved" ? "اتستلم بواسطة " + esc(t.by2 || "") : "اترفض بواسطة " + esc(t.by2 || "")) + "</div>";
