@@ -1,0 +1,104 @@
+/* print-sheet.js — one invoice design for every printed page (matches أمر صرف ص-1018) */
+(function () {
+  var BASE = [
+    "*{box-sizing:border-box}",
+    "body{font-family:Almarai,'Segoe UI',Arial,sans-serif;color:#0F3168;margin:0;background:#F7FAFF}",
+    ".sheet{background:#fff;border:1px solid #E6EDF7;border-radius:16px;padding:22px 24px;margin:0 auto}",
+    ".sheet+.sheet{page-break-before:always;margin-top:14px}",
+    ".inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:13px;border-bottom:2px solid #0F3168}",
+    ".inv-brand{display:flex;gap:10px;align-items:center}",
+    ".inv-logo{width:42px;height:42px;border-radius:12px;background:#0F3168;color:#fff;display:grid;place-items:center}",
+    ".inv-logo svg{width:22px;height:22px}",
+    ".inv-brand b{display:block;font-size:15px;color:#0F3168}",
+    ".inv-brand span{display:block;font-size:11px;color:#7D8FA8;margin-top:1px}",
+    ".inv-title{text-align:end}",
+    ".inv-title h2{margin:0 0 7px;font-size:19px;color:#0F3168}",
+    ".inv-code{display:inline-flex;align-items:center;gap:8px;background:#E6F0FF;border:1px solid #C9DCFF;border-radius:10px;padding:5px 10px;font-size:10.5px;font-weight:700;color:#12305F}",
+    ".inv-code b{font-size:13.5px;color:#0A4FCB}",
+    ".inv-blocks{display:grid;gap:9px;margin:14px 0}",
+    ".inv-block{background:#F8FAFC;border:1px solid #E6EDF7;border-radius:12px;padding:8px 10px;text-align:center}",
+    ".inv-block span{display:block;font-size:10px;font-weight:700;color:#7D8FA8}",
+    ".inv-block b{display:block;font-size:12.5px;color:#0F3168;margin-top:3px}",
+    ".inv-table{width:100%;border-collapse:collapse;font-size:11px}",
+    ".inv-table th{background:#EAF2FF;color:#12305F;font-size:10.5px;font-weight:800;padding:8px 6px;border:1px solid #DCE8FF;text-align:start;white-space:nowrap}",
+    ".inv-table td{padding:8px 6px;border:1px solid #E6EDF7;vertical-align:middle;white-space:nowrap;color:#17395F}",
+    ".inv-table td.nm{white-space:normal;font-weight:800;color:#0F3168}",
+    ".inv-table tbody tr:nth-child(even) td{background:#FAFCFF}",
+    ".c{text-align:center}",
+    ".n{font-variant-numeric:tabular-nums}",
+    ".b{font-weight:800;color:#0F3168}",
+    ".inv-total{display:flex;justify-content:space-between;align-items:center;background:#0F3168;color:#fff;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:12.5px;font-weight:800}",
+    ".inv-total b{font-size:15px;color:#fff}",
+    ".inv-note{display:flex;gap:6px;margin:10px 0 0;font-size:11px;color:#7D8FA8}",
+    ".inv-note b{color:#0F3168}",
+    ".inv-sign{display:flex;gap:34px;margin-top:26px;font-size:10.5px;color:#7D8FA8}",
+    ".inv-sign>div{flex:1;border-top:1px dashed #B8C2D3;padding-top:7px;text-align:center}",
+    ".inv-foot{margin-top:14px;padding-top:10px;border-top:1px dashed #CFE0FF;font-size:10px;color:#7D8FA8;text-align:center}",
+    "@media print{body{background:#fff}.sheet{border:0;border-radius:0;padding:0;margin:0}.sheet+.sheet{margin-top:0}}"
+  ].join("");
+
+  function css(landscape) {
+    return "@page{size:A4" + (landscape ? " landscape" : "") + ";margin:9mm}" + BASE;
+  }
+
+  function head(o) {
+    return '<div class="inv-top"><div class="inv-brand"><div class="inv-logo">' + (o.logo || "") + "</div>" +
+      "<div><b>" + (o.org || "") + "</b><span>" + (o.sub || "") + "</span></div></div>" +
+      '<div class="inv-title"><h2>' + (o.title || "") + "</h2>" +
+      (o.code ? '<div class="inv-code"><span>' + (o.codeLabel || "كود") + "</span><b>" + o.code + "</b></div>" : "") +
+      "</div></div>";
+  }
+
+  function blocks(o) {
+    if (!o.blocks || !o.blocks.length) return "";
+    return '<div class="inv-blocks" style="grid-template-columns:repeat(' + o.blocks.length + ',minmax(0,1fr))">' +
+      o.blocks.map(function (b) {
+        return '<div class="inv-block"><span>' + b[0] + "</span><b>" + b[1] + "</b></div>";
+      }).join("") + "</div>";
+  }
+
+  function sign(o) {
+    if (!o.sign || !o.sign.length) return "";
+    return '<div class="inv-sign">' + o.sign.map(function (s) { return "<div>" + s + "</div>"; }).join("") + "</div>";
+  }
+
+  function build(o) {
+    var per = o.perPage || 18;
+    var rows = o.rows || [];
+    var pages = [];
+    for (var i = 0; i < rows.length; i += per) pages.push(rows.slice(i, i + per));
+    if (!pages.length) pages = [[]];
+    var n = pages.length;
+    return pages.map(function (pr, pi) {
+      var last = pi === n - 1;
+      return '<div class="sheet">' + head(o) + (pi === 0 ? blocks(o) : "") +
+        (pi === 0 && o.note ? '<div class="inv-note"><span>ملاحظة:</span><b>' + o.note + "</b></div>" : "") +
+        '<table class="inv-table"><thead><tr>' + (o.cols || []).map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
+        "<tbody>" + pr.join("") + "</tbody></table>" +
+        (last && o.total ? '<div class="inv-total"><span>الإجمالي</span><b>' + o.total + "</b></div>" : "") +
+        (last ? sign(o) : "") +
+        '<div class="inv-foot">' + (o.footLine || "") + " · صفحة " + (pi + 1) + " من " + n + "</div></div>";
+    }).join("");
+  }
+
+  window.PS = {
+    css: css,
+    body: build,
+    html: function (o) {
+      return "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>" + (o.docTitle || o.title || "") +
+        "</title><style>" + css(o.landscape) + "</style></head><body>" + build(o) + "</body></html>";
+    },
+    print: function (o) {
+      var html = window.PS.html(o);
+      var fr = document.createElement("iframe");
+      fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
+      document.body.appendChild(fr);
+      fr.onload = function () {
+        try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {}
+        setTimeout(function () { fr.remove(); }, 60000);
+      };
+      var d = fr.contentWindow.document;
+      d.open(); d.write(html); d.close();
+    }
+  };
+})();

@@ -1130,6 +1130,16 @@ a.row{text-decoration:none;color:inherit}
 .sr-meta b{color:var(--ink);font-weight:800}
 .sr-units{margin-top:8px}
 .sr-units .qty-eq{display:flex;gap:6px;flex-wrap:wrap}
+.stock-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stock-table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;min-width:780px}
+.stock-table th{background:#F1EEFF;color:#4B2FBF;font-size:10px;font-weight:800;padding:7px 6px;text-align:center;white-space:nowrap;border-bottom:1px solid #DED6FF}
+.stock-table td{padding:7px 6px;border-bottom:1px solid var(--line-2);text-align:center;white-space:nowrap;color:var(--ink-2)}
+.stock-table td.b{font-weight:800;color:#4B2FBF;font-size:12.5px}
+.stock-table td.n{font-variant-numeric:tabular-nums}
+.stock-table tbody tr:nth-child(even) td{background:#FAF9FF}
+.stock-table .st-name{text-align:start;font-weight:800;color:var(--ink);position:sticky;inset-inline-start:0;background:#fff;z-index:1;min-width:118px;max-width:150px;white-space:normal;line-height:1.3}
+.stock-table tbody tr:nth-child(even) td.st-name{background:#FAF9FF}
+.stock-table th.st-name{position:sticky;inset-inline-start:0;z-index:2;background:#F1EEFF;text-align:start}
 .sr-code b{color:var(--ink-2);font-weight:800}
 
 /* ===== full document cards ===== */

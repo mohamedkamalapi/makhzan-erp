@@ -391,25 +391,25 @@
         '<button class="btn" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
       html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
         '<span class="chip line num">' + rows.length + " صنف</span></div>" +
-        (rows.length ? '<div class="stock-rows">' + rows.map(function (g) {
-          var it = (g.items && g.items[0]) || null;
-          var p = it ? A.parts(it, g.bal) : null;
-          var ids = [];
-          if (g.code) ids.push('كود <b class="num">' + esc(g.code) + "</b>");
-          if (it && it.barcode) ids.push('باركود <b class="num">' + esc(it.barcode) + "</b>");
-          return '<div class="stock-row"><div class="sr-top">' +
-              '<div class="sr-name-w"><b class="sr-name">' + esc(g.name) + "</b>" +
-              (ids.length ? '<span class="sr-code">' + ids.join(" · ") + "</span>" : "") + "</div>" +
-              '<div class="sr-total"><b class="num">' + fmt(g.bal) + '</b><span>الإجمالي · قطعة</span></div>' +
-            "</div>" +
-            (it ? '<div class="sr-meta"><span>الإنتاج <b class="num">' + A.fmtDate(it.prod) + '</b></span><span>الانتهاء <b class="num">' + A.fmtDate(it.exp) + "</b></span></div>" : "") +
-            (p ? '<div class="sr-units">' + A.qtyEqBig(it, g.bal) + "</div>" : "") +
-            '<div class="sr-wh">' + S.db.warehouses.map(function (w) {
-              return '<span><i style="background:' + w.color + '"></i>' + esc(w.short || w.name) + ' <b class="num">' + fmt(g.by[w.id] || 0) + "</b></span>";
-            }).join("") + "</div>" +
-            '<div class="sr-nums"><span>وارد <b class="num">' + fmt(g.inQ) + "</b></span><span>صادر <b class='num'>" + fmt(g.outQ) + "</b></span></div>" +
-            "</div>";
-        }).join("") + "</div>" : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>";
+        (rows.length ? '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
+          '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0642\u0637\u0639\u0629</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
+          '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
+          S.db.warehouses.map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
+          '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th></tr></thead><tbody>' +
+          rows.map(function (g) {
+            var it = (g.items && g.items[0]) || null;
+            var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
+            return "<tr><td class='st-name'>" + esc(g.name) + "</td>" +
+              "<td class='b'>" + fmt(g.bal) + "</td>" +
+              "<td class='n'>" + esc(g.code || "\u2014") + "</td>" +
+              "<td class='n'>" + esc(it && it.barcode ? it.barcode : "\u2014") + "</td>" +
+              "<td>" + (it ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
+              "<td>" + (it ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
+              "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
+              S.db.warehouses.map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
+              "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td></tr>";
+          }).join("") +
+          "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
     } else {
       var grp = REP_GROUPS[tab];
       var list = repDocs(grp.types);
@@ -892,45 +892,53 @@
       blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
       blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
 
-      var cols = ['<th class="c-idx">#</th>'];
-      if (show("name")) cols.push("<th>الصنف</th>");
-      if (show("code")) cols.push("<th>الكود</th>");
-      if (show("barcode")) cols.push("<th>الباركود</th>");
-      if (show("dates")) cols.push("<th>الإنتاج</th><th>الانتهاء</th>");
-      if (show("qty")) cols.push('<th class="c-qty">الكمية (قطعة)</th>');
-      if (show("units")) cols.push('<th class="c-u">كرتونة</th><th class="c-u">علبة</th><th class="c-u">قطعة</th>');
+      var cols = ["#"];
+      if (show("name")) cols.push("الصنف");
+      if (show("code")) cols.push("الكود");
+      if (show("barcode")) cols.push("الباركود");
+      if (show("dates")) cols.push("الإنتاج", "الانتهاء");
+      if (show("qty")) cols.push("الكمية (قطعة)");
+      if (show("units")) cols.push("كرتونة", "علبة", "قطعة");
 
       var rows = doc.lines.map(function (l, i) {
         var it = A.itemById(l.item);
-        var cells = ['<td class="c-idx num">' + (i + 1) + "</td>"];
-        if (show("name")) cells.push("<td>" + esc(it ? it.name : "—") + "</td>");
-        if (show("code")) cells.push('<td class="num tiny">' + esc(it ? it.code : "") + "</td>");
-        if (show("barcode")) cells.push('<td class="num tiny">' + esc(it ? it.barcode : "") + "</td>");
-        if (show("dates")) cells.push('<td class="num tiny">' + (it ? A.fmtDateShort(it.prod) : "") + '</td><td class="num tiny">' + (it ? A.expDate(it) : "") + "</td>");
-        if (show("qty")) cells.push('<td class="c-qty num"><b>' + fmt(l.qty) + "</b></td>");
+        var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
+        if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "\u2014") + "</td>");
+        if (show("code")) cells.push("<td class='c n'>" + esc(it ? it.code : "") + "</td>");
+        if (show("barcode")) cells.push("<td class='c n'>" + esc(it ? it.barcode : "") + "</td>");
+        if (show("dates")) cells.push("<td class='c'>" + (it ? A.fmtDate(it.prod) : "") + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
+        if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
         if (show("units")) {
           var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
-          cells.push('<td class="c-u num">' + fmt(pr.cartons) + '</td><td class="c-u num">' + fmt(pr.boxes) + '</td><td class="c-u num">' + fmt(pr.pieces) + "</td>");
+          cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
         }
         return "<tr>" + cells.join("") + "</tr>";
-      }).join("");
+      });
 
-      var codeHtml = show("docno") ? '<div class="inv-code"><span>كود ' + dm.full + '</span><b class="num">' + A.docNo(doc) + "</b></div>" : "";
-      var titleHtml = '<div class="inv-title"><h2>' + dm.full + "</h2>" + codeHtml + "</div>";
-      var headHtml = show("org")
-        ? '<div class="inv-top"><div class="inv-brand"><div class="inv-logo">' + icon("layers") + "</div><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div></div>" + titleHtml + "</div>"
-        : '<div class="inv-top inv-top-plain">' + titleHtml + "</div>";
+      var tC = 0, tB = 0, tP = 0;
+      doc.lines.forEach(function (l) {
+        var it = A.itemById(l.item);
+        if (!it) return;
+        var q = A.parts(it, l.qty);
+        tC += q.cartons; tB += q.boxes; tP += q.pieces;
+      });
+      var numCols = (show("qty") ? 1 : 0) + (show("units") ? 3 : 0);
+      var lead = cols.length - numCols;
+      var foot = "<tr><td class='b' colspan='" + lead + "'>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</td>" +
+        (show("qty") ? "<td class='c b'>" + fmt(totQty) + "</td>" : "") +
+        (show("units") ? "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" : "") +
+        "</tr>";
 
-      body = '<div class="print-sheet invoice">' + headHtml +
-        '<div class="inv-blocks">' + blocks.map(function (b) {
-          return '<div class="inv-block"><span>' + b[0] + "</span><b>" + esc(b[1]) + "</b></div>";
-        }).join("") + "</div>" +
-        '<table class="inv-table"><thead><tr>' + cols.join("") + "</tr></thead><tbody>" + rows + "</tbody></table>" +
-        (doc.note ? '<div class="inv-note"><span>ملاحظة:</span><b>' + esc(doc.note) + "</b></div>" : "") +
-        '<div class="inv-total"><span>الإجمالي</span><b class="num">' + fmt(totQty) + " قطعة</b></div>" +
-        (show("sign") ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div><div>المستلم</div></div>' : "") +
-        '<div class="inv-foot">' + esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.fmtDate(doc.date) + (doc.by ? " · " + esc(doc.by) : "") + "</div>" +
-        "</div>";
+      body = "<style>" + window.PS.css(false) + "</style>" + window.PS.body({
+        org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: icon("layers"),
+        title: dm.full, codeLabel: "\u0643\u0648\u062f " + dm.full, code: A.docNo(doc),
+        blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
+        note: doc.note ? esc(doc.note) : "",
+        cols: cols, rows: rows, total: fmt(totQty) + " \u0642\u0637\u0639\u0629",
+        sign: show("sign") ? ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639", "\u0627\u0644\u0645\u0633\u062a\u0644\u0645"] : [],
+        footLine: esc(S.db.org.name) + " \u00b7 " + A.docNo(doc) + " \u00b7 " + A.fmtDate(doc.date) + (doc.by ? " \u00b7 " + esc(doc.by) : ""),
+        perPage: 18
+      });
     } else {
       var w = A.whById(id) || S.db.warehouses[0];
       var items = A.whItems(w.id).filter(function (i) { return i.kind === (r.q.kind === "raw" ? "raw" : "final"); });

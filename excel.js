@@ -327,7 +327,7 @@
     if (on("barcode")) cols.push("الباركود");
     if (on("prod")) cols.push("الإنتاج");
     if (on("exp")) cols.push("الانتهاء");
-    if (on("qty")) cols.push("القطعة");
+    if (on("qty")) cols.push("الكمية (قطعة)");
     if (on("units")) cols.push("كرتونة", "علبة", "قطعة");
 
     var tQ = 0, tC = 0, tB = 0, tP = 0;
@@ -342,7 +342,7 @@
       if (on("qty")) cells.push("<td class='c b'>" + fmt(qty) + "</td>");
       if (on("units")) cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
-    }).join("");
+    });
 
     var numCols = (on("qty") ? 1 : 0) + (on("units") ? 3 : 0);
     var lead = cols.length - numCols;
@@ -351,36 +351,19 @@
       (on("units") ? "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" : "") +
       "</tr>";
 
-    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>\u0623\u0635\u0646\u0627\u0641 " + esc(wh.name) + "</title><style>" +
-      "@page{size:A4;margin:9mm}*{box-sizing:border-box}" +
-      "body{font-family:Almarai,Segoe UI,Arial,sans-serif;color:#0B1F3A;margin:0}" +
-      ".ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0A6BFF;padding-bottom:7px;margin-bottom:9px}" +
-      ".ph b{display:block;font-size:14px;font-weight:800}.ph span{display:block;font-size:9.5px;color:#64748B;margin-top:2px}" +
-      ".ph .d{font-size:10px;color:#64748B;font-weight:700}" +
-      "h1{font-size:13px;margin:0 0 3px}p.m{font-size:9.5px;color:#64748B;margin:0 0 8px}" +
-      "table{width:100%;border-collapse:collapse;font-size:9.5px}" +
-      "th{background:#0A6BFF;color:#fff;padding:5px 3px;font-size:8.8px;font-weight:800;text-align:center;white-space:nowrap}" +
-      "td{padding:4.5px 3px;border-bottom:1px solid #E7EEF9;text-align:center;white-space:nowrap}" +
-      "td.nm{text-align:right;font-weight:700;white-space:normal}" +
-      "td.n{font-variant-numeric:tabular-nums}td.b{font-weight:800}" +
-      "tbody tr:nth-child(even) td{background:#F7FAFF}" +
-      "tfoot td{border-top:2px solid #0A6BFF;border-bottom:0;padding-top:6px;font-size:10px}" +
-      "</style></head><body>" +
-      "<div class='ph'><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div><div class='d'>" + A.fmtDate(A.todayISO()) + "</div></div>" +
-      "<h1>" + esc(wh.name) + " \u00b7 " + (f.kind === "raw" ? "\u0645\u0648\u0627\u062f \u062e\u0627\u0645" : "\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a") + "</h1>" +
-      "<p class='m'>" + esc(filterText(f, wh)) + " \u00b7 " + fmt(f.list.length) + " \u0635\u0646\u0641</p>" +
-      "<table><thead><tr>" + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
-      "<tbody>" + rows + "</tbody><tfoot>" + foot + "</tfoot></table></body></html>";
-
-    var fr = document.createElement("iframe");
-    fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
-    document.body.appendChild(fr);
-    fr.onload = function () {
-      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {}
-      setTimeout(function () { fr.remove(); }, 60000);
-    };
-    var d = fr.contentWindow.document;
-    d.open(); d.write(html); d.close();
+    window.PS.print({
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: window.icon ? window.icon("layers") : "",
+      title: esc(wh.name) + " \u00b7 " + (f.kind === "raw" ? "\u0645\u0648\u0627\u062f \u062e\u0627\u0645" : "\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a"),
+      codeLabel: "\u0643\u0648\u062f \u0627\u0644\u0645\u062e\u0632\u0646", code: esc(wh.code || wh.short || wh.name),
+      blocks: [["\u0627\u0644\u0645\u062e\u0632\u0646", esc(wh.name)],
+        ["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(f.list.length) + " \u0635\u0646\u0641"],
+        ["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(A.todayISO())],
+        ["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(tQ) + " \u0642\u0637\u0639\u0629"]],
+      cols: cols, rows: rows, total: fmt(tQ) + " \u0642\u0637\u0639\u0629",
+      sign: ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639"],
+      footLine: esc(S.db.org.name) + " \u00b7 " + esc(wh.name) + " \u00b7 " + A.fmtDate(A.todayISO()),
+      perPage: 20
+    });
   };
 })();
 
@@ -431,7 +414,7 @@
     whs.forEach(function (w) { cols.push(w.short || w.name); });
     cols.push("وارد", "صادر");
 
-    var tQ = 0, tC = 0, tB = 0, tP = 0, tIn = 0, tOut = 0, tWh = {};
+    var tQ = 0, tC = 0, tB = 0, tP = 0, tIn = 0, tOut = 0;
     var body = list.map(function (g, i) {
       var it = (g.items && g.items[0]) || null;
       var pr = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
@@ -446,38 +429,25 @@
       whs.forEach(function (w) { cells.push("<td class='c'>" + fmt(g.by[w.id] || 0) + "</td>"); });
       cells.push("<td class='c'>" + fmt(g.inQ) + "</td><td class='c'>" + fmt(g.outQ) + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
-    }).join("");
+    });
 
     var foot = "<tr><td class='b' colspan='6'>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</td>" +
       "<td class='c b'>" + fmt(tQ) + "</td><td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" +
       whs.map(function (w) { return "<td class='c b'>" + fmt(list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0)) + "</td>"; }).join("") +
       "<td class='c b'>" + fmt(tIn) + "</td><td class='c b'>" + fmt(tOut) + "</td></tr>";
 
-    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0639\u0644\u0649 \u0627\u0644\u0645\u062e\u0627\u0632\u0646</title><style>" +
-      "@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}" +
-      "body{font-family:Almarai,Segoe UI,Arial,sans-serif;color:#0B1F3A;margin:0}" +
-      ".ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0A6BFF;padding-bottom:7px;margin-bottom:8px}" +
-      ".ph b{display:block;font-size:14px;font-weight:800}.ph span{display:block;font-size:9.5px;color:#64748B;margin-top:2px}" +
-      ".ph .d{font-size:10px;color:#64748B;font-weight:700}" +
-      "h1{font-size:13px;margin:0 0 3px}p.m{font-size:9.5px;color:#64748B;margin:0 0 7px}" +
-      "table{width:100%;border-collapse:collapse;font-size:8.6px}" +
-      "th{background:#0A6BFF;color:#fff;padding:4.5px 2px;font-size:8px;font-weight:800;text-align:center;white-space:nowrap}" +
-      "td{padding:4px 2px;border-bottom:1px solid #E7EEF9;text-align:center;white-space:nowrap}" +
-      "td.nm{text-align:right;font-weight:700;white-space:normal}" +
-      "td.n{font-variant-numeric:tabular-nums}td.b{font-weight:800}" +
-      "tbody tr:nth-child(even) td{background:#F7FAFF}" +
-      "tfoot td{border-top:2px solid #0A6BFF;border-bottom:0;padding-top:6px;font-size:9px}" +
-      "</style></head><body>" +
-      "<div class='ph'><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div><div class='d'>" + A.fmtDate(A.todayISO()) + "</div></div>" +
-      "<h1>\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0639\u0644\u0649 \u0627\u0644\u0645\u062e\u0627\u0632\u0646 \u00b7 " + esc(scopeName()) + "</h1>" +
-      "<p class='m'>" + fmt(list.length) + " \u0635\u0646\u0641</p>" +
-      "<table><thead><tr>" + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
-      "<tbody>" + body + "</tbody><tfoot>" + foot + "</tfoot></table></body></html>";
-
-    var fr = document.createElement("iframe");
-    fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
-    document.body.appendChild(fr);
-    fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(function () { fr.remove(); }, 60000); };
-    var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+    window.PS.print({
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: window.icon ? window.icon("layers") : "",
+      title: "\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0639\u0644\u0649 \u0627\u0644\u0645\u062e\u0627\u0632\u0646",
+      codeLabel: "\u0627\u0644\u0646\u0637\u0627\u0642", code: esc(scopeName()),
+      blocks: [["\u0627\u0644\u0646\u0637\u0627\u0642", esc(scopeName())],
+        ["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(list.length) + " \u0635\u0646\u0641"],
+        ["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(A.todayISO())],
+        ["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(tQ) + " \u0642\u0637\u0639\u0629"]],
+      cols: cols, rows: body, total: fmt(tQ) + " \u0642\u0637\u0639\u0629",
+      sign: ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639"],
+      footLine: esc(S.db.org.name) + " \u00b7 " + esc(scopeName()) + " \u00b7 " + A.fmtDate(A.todayISO()),
+      landscape: true, perPage: 18
+    });
   };
 })();
