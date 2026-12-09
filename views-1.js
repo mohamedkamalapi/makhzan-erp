@@ -259,14 +259,7 @@
       : [["items", "الأصناف", "layers", canStock], ["in", "مشتريات", "in", canBuy], ["out", "مبيعات", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
     var tabs = allTabs.filter(function (t) { return t[3]; });
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
-    html += '<div class="wh-layout"><nav class="wh-rail">' + tabs.map(function (t) {
-      return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
-    }).join("") + '</nav><div class="wh-main">';
-    if (!isProdWh) {
-      html += '<div class="seg wh-seg">' + tabs.map(function (t) {
-        return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
-      }).join("") + "</div>";
-    }
+    html += '<div class="wh-layout"><div class="wh-main">';
     if (tab === "items") {
       var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
       var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;

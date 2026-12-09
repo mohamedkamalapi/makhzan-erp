@@ -307,12 +307,21 @@
     var a = [0, 1, 2, 3].map(function (i) { var n = parseInt(e[i], 10); return isNaN(n) || n < 1 ? [120, 90, 60, 30][i] : n; });
     return a.sort(function (x, y) { return y - x; });
   }
+  function expiryWarnDays() {
+    var n = parseInt(S.db && S.db.settings && S.db.settings.expiryWarnDays, 10);
+    return isNaN(n) || n < 1 ? 30 : n;
+  }
+  function expiryColor() {
+    var c = S.db && S.db.settings && S.db.settings.expiryColor;
+    return /^#[0-9A-Fa-f]{6}$/.test(c || "") ? c : "#C0313A";
+  }
   function expState(item) {
     var d = daysLeft(item.exp);
     var T = expiryLimits();
+    var W = expiryWarnDays();
     var lbl = "باقي " + d + " يوم";
     if (d < 0) return { tone: "red", label: "منتهي", cls: "dead", days: d };
-    if (d <= T[3]) return { tone: "red", label: lbl, cls: "red", days: d };
+    if (d <= W) return { tone: "orange", label: lbl, cls: "warn", days: d };
     if (d <= T[2]) return { tone: "orange", label: lbl, cls: "deep", days: d };
     if (d <= T[1]) return { tone: "orange", label: lbl, cls: "orange", days: d };
     if (d <= T[0]) return { tone: "green", label: lbl, cls: "lime", days: d };
@@ -321,7 +330,8 @@
   function expDate(item, full) {
     if (!item || !item.exp) return "—";
     var ex = expState(item);
-    return '<span class="xd xd-' + ex.cls + '"><i></i>' + (full ? fmtDate(item.exp) : fmtDateShort(item.exp)) + "</span>";
+    var tint = ex.cls === "warn" ? ' style="color:' + expiryColor() + '"' : "";
+    return '<span class="xd xd-' + ex.cls + '"' + tint + "><i></i>" + (full ? fmtDate(item.exp) : fmtDateShort(item.exp)) + "</span>";
   }
   function stockState(item) {
     var q = itemStock(item);
@@ -675,16 +685,22 @@
       '<div class="nav-children">' + children + "</div></div>";
   }
 
-  function prodChildren(wid, active) {
-    var tabs = [["items", "layers", "الأصناف"], ["in", "in", "وارد"], ["out", "out", "صادر"], ["moves", "list", "سجل الحركات"], ["count", "check", "الجرد"], ["damages", "damage", "الهوالك"]];
-    return tabs.map(function (t) {
-      return '<a class="nav-item sub' + (active === t[0] ? " active" : "") + '" href="#/wh/' + wid + '?tab=' + t[0] + '" data-nav><span class="ico">' + icon(t[1]) + "</span><span>" + t[2] + "</span></a>";
+  function whTabDefs(w) {
+    var canStock = can("stock"), canBuy = can("purchases"), canSell = can("sales");
+    var defs = w.prod
+      ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock], ["damages", "الهوالك", "damage", canStock]]
+      : [["items", "الأصناف", "layers", canStock], ["in", "مشتريات", "in", canBuy], ["out", "مبيعات", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
+    return defs.filter(function (t) { return t[3]; });
+  }
+  function whChildren(w, active) {
+    return whTabDefs(w).map(function (t) {
+      return '<a class="nav-item sub' + (active === t[0] ? " active" : "") + '" href="#/wh/' + w.id + '?tab=' + t[0] + '" data-nav><span class="ico">' + icon(t[2]) + "</span><span>" + t[1] + "</span></a>";
     }).join("");
   }
-  function prodGroup(w, active) {
-    return '<div class="nav-group"><div class="nav-label" data-act="toggle-group" data-key="prod">' +
+  function whGroup(w, active) {
+    return '<div class="nav-group"><div class="nav-label" data-act="toggle-group" data-key="wh-' + w.id + '">' +
       '<span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + w.color + '"></span>' + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
-      '<div class="nav-children">' + prodChildren(w.id, active) + "</div></div>";
+      '<div class="nav-children">' + whChildren(w, active) + "</div></div>";
   }
 
   function sidebar() {
@@ -701,17 +717,11 @@
 
     if (can("stock") && u.role === "production") {
       var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];
-      if (pw) html += prodGroup(pw, r.name === "wh" && r.id === pw.id ? (r.q.tab || "items") : "");
+      if (pw) html += whGroup(pw, r.name === "wh" && r.id === pw.id ? (r.q.tab || "items") : "");
     } else if (can("stock") && u.role !== "accountant" && whs.length) {
       var kids = "";
       whs.forEach(function (w) {
-        if (w.id === "wprod") {
-          kids += prodGroup(w, r.name === "wh" && r.id === "wprod" ? (r.q.tab || "items") : "");
-          return;
-        }
-        kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
-          '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
-          '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
+        kids += whGroup(w, r.name === "wh" && r.id === w.id ? (r.q.tab || "items") : "");
       });
       html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
     }
@@ -756,17 +766,19 @@
     return "مستخدم";
   }
 
-  function prodBar() {
+  function whBar(w) {
     var cur = route().q.tab || "items";
-    var tabs = [["items", "layers", "الأصناف"], ["in", "in", "وارد"], ["out", "out", "صادر"], ["moves", "list", "سجل الحركات"], ["count", "check", "الجرد"], ["damages", "damage", "الهوالك"]];
-    return '<nav class="mobile-nav prod-nav">' + tabs.map(function (t) {
-      return '<a href="#/wh/wprod?tab=' + t[0] + '" data-nav class="' + (cur === t[0] ? "active" : "") + '">' + icon(t[1]) + "<span>" + t[2] + "</span></a>";
+    return '<nav class="mobile-nav prod-nav">' + whTabDefs(w).map(function (t) {
+      return '<a href="#/wh/' + w.id + '?tab=' + t[0] + '" data-nav class="' + (cur === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
     }).join("") + "</nav>";
   }
 
   function mobileNav() {
     var r = route();
-    if (r.name === "wh" && r.id === "wprod" && can("stock")) return prodBar();
+    if (r.name === "wh" && can("stock")) {
+      var cw = visibleWarehouses().filter(function (w) { return w.id === r.id; })[0];
+      if (cw) return whBar(cw);
+    }
     var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id || "w5000";
     var items = [
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
@@ -918,7 +930,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,

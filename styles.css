@@ -1238,3 +1238,16 @@ a.row{text-decoration:none;color:inherit}
 .wh-banner.compact p{margin-top:5px;line-height:1.5}
 .page-head .ttl h1{line-height:1.4}
 .page-head .ttl p{margin-top:6px;line-height:1.5}
+
+/* expiry warning: days + colour chosen in settings */
+.chip.warn{background:#FFEDEE;color:#C0313A}
+.exp-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.exp-field{display:flex;flex-direction:column;gap:6px;font-size:11.5px;font-weight:800;color:var(--blue-mid)}
+.exp-color-cell{gap:8px}
+.exp-color{width:38px;height:32px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:2px;cursor:pointer}
+.exp-field b{font-size:12px;font-weight:800}
+@media (max-width:520px){.exp-two{grid-template-columns:1fr}}
+
+/* warehouse screens: tabs live in the side menu (desktop) and the bottom bar (phone) */
+.wh-layout{display:block}
+.wh-layout > .wh-main{min-width:0}

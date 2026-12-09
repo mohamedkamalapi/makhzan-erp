@@ -853,6 +853,14 @@
     var html = '<div class="tabs-row"><h2>العرض والطباعة</h2><span class="spacer"></span><span class="small muted">بيتحفظ تلقائي</span></div>';
     var ex = A.expiryLimits();
     var tones = ["c-lime", "c-orange", "c-deep", "c-red"];
+    html += '<div class="card pad" style="margin-bottom:14px"><div class="exp-head"><b>تواريخ الصلاحية</b><span class="small muted">التنبيه واللون</span></div>' +
+      '<div class="exp-two">' +
+        '<label class="exp-field"><span>التنبيه يبدأ قبل الانتهاء بـ</span>' +
+          '<span class="exp-cell"><input class="input num exp-in" type="number" min="1" inputmode="numeric" data-chg="expwarn" value="' + A.expiryWarnDays() + '"><span class="exp-u">يوم</span></span></label>' +
+        '<label class="exp-field"><span>لون تاريخ الانتهاء</span>' +
+          '<span class="exp-cell exp-color-cell"><input type="color" class="exp-color" data-chg="expcolor" value="' + A.expiryColor() + '"><b class="num" style="color:' + A.expiryColor() + '">' + A.expiryColor().toUpperCase() + '</b></span></label>' +
+      "</div>" +
+      '<div class="small muted" style="margin-top:8px">أي صنف باقي له ' + A.expiryWarnDays() + ' يوم أو أقل يظهر تاريخه باللون اللي تختاره.</div></div>';
     html += '<div class="card pad" style="margin-bottom:14px"><div class="exp-head"><b>حدود الصلاحية</b><span class="small muted">بالأيام</span></div><div class="exp-row">' +
       ex.map(function (v, i) {
         return '<div class="exp-cell ' + (tones[i] || "c-red") + '"><span class="exp-dot"></span>' +
@@ -876,6 +884,20 @@
     return html;
   }
   document.addEventListener("change", function (e) {
+    var w = e.target.closest ? e.target.closest('[data-chg="expwarn"]') : null;
+    if (w) {
+      var n = parseInt(w.value, 10);
+      S.db.settings.expiryWarnDays = isNaN(n) || n < 1 ? 30 : n;
+      A.save(); A.toast("اتحفظ عدد أيام التنبيه", "ok"); A.render();
+      return;
+    }
+    var c = e.target.closest ? e.target.closest('[data-chg="expcolor"]') : null;
+    if (c) {
+      var v = String(c.value || "").trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(v)) S.db.settings.expiryColor = v;
+      A.save(); A.toast("اتحفظ لون تاريخ الانتهاء", "ok"); A.render();
+      return;
+    }
     var t = e.target.closest ? e.target.closest('[data-chg="exp"]') : null;
     if (!t) return;
     var arr = A.expiryLimits().slice();
