@@ -189,7 +189,7 @@
       var w = A.whById(d.wh);
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       return '<tr data-act="doc-open" data-id="' + d.id + '" style="cursor:pointer">' +
-        '<td class="num" style="font-weight:800">' + A.docNo(d) + "</td>" +
+        '<td class="num" style="font-weight:800">' + A.docNo(d) + (d.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "</td>" +
         "<td>" + esc(A.docTitle(d)) + "</td>" +
         "<td class=\"small muted\">" + esc(w ? w.name : "") + "</td>" +
         '<td class="num">' + d.lines.length + "</td>" +
