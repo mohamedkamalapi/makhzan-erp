@@ -1226,3 +1226,6 @@ a.row{text-decoration:none;color:inherit}
 /* production sub-items in the side menu (desktop) */
 .nav-item.sub{padding-inline-start:30px;font-size:12.5px}
 .nav-item.sub .ico svg{width:15px;height:15px}
+
+/* colour dot inside a side-menu group label */
+.nav-label .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
