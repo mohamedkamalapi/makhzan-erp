@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0}iframe{width:390px;height:844px;border:0}</style>
+<iframe id="f" src="index.html#/settings/users"></iframe>
+<script>
+var m=new URLSearchParams(location.search).get("mode")||"1",f=document.getElementById("f");
+f.onload=function(){setTimeout(function(){var d=f.contentDocument;
+ if(m==="1"){d.querySelector('[data-act="wh-edit"]').click();setTimeout(function(){var fr=f.contentDocument.getElementById("wh-form");fr.name.value="مخزن الـ5000 الجديد";fr.name.scrollIntoView();},500);}
+ if(m==="2"){d.querySelector('[data-act="wh-del"]').click();}
+ if(m==="3"){d.querySelector('[data-act="wh-edit"]').click();setTimeout(function(){var fr=f.contentDocument.getElementById("wh-form");fr.name.value="مخزن الـ5000 الجديد";f.contentDocument.querySelector('[data-act="wh-save"]').click();setTimeout(function(){f.contentDocument.querySelectorAll(".card")[1]&&f.contentDocument.querySelectorAll(".card")[1].scrollIntoView();},400)},500);}
+},900)};
+</script>
