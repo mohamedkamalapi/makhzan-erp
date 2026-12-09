@@ -33,7 +33,7 @@
     var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
     var exp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
     return '<a class="wh-card" href="#/wh/' + w.id + '?tab=items" data-nav>' +
-      '<div class="wh-card-top"><span class="wh-dot" style="background:' + A.whColor(w) + '"></span><b>' + esc(w.name) + "</b><span class=\"spacer\"></span>" + icon("chevron") + "</div>" +
+      '<div class="wh-card-top"><span class="wh-dot" style="background:' + w.color + '"></span><b>' + esc(w.name) + "</b><span class=\"spacer\"></span>" + icon("chevron") + "</div>" +
       '<div class="wh-card-num"><b class="num">' + fmt(pieces) + "</b><span>قطعة في المخزن</span></div>" +
       '<div class="wh-card-fields">' +
         '<div><span>أصناف</span><b class="num">' + items.length + "</b></div>" +
@@ -386,7 +386,7 @@
     return '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
       '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
       '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
-      A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + A.whColor(w) + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
+      A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
       '<th>\u0639\u062f\u062f \u0627\u0644\u062d\u0631\u0643\u0627\u062a</th></tr></thead><tbody>' +
       list.map(function (g) {
         var it = A.itemById(g.item) || {};
@@ -424,7 +424,7 @@
     if (A.visibleWarehouses().length > 1) html += '<div class="rep-wh-row">' +
       '<button class="rep-wh' + (scope === "all" ? " on" : "") + '" data-act="rep-wh" data-w="all">' + icon("layers") + "الإجمالي</button>" +
       A.visibleWarehouses().map(function (w) {
-        return '<button class="rep-wh' + (scope === w.id ? " on" : "") + '" data-act="rep-wh" data-w="' + w.id + '"><span class="wh-dot" style="background:' + A.whColor(w) + '"></span>' + esc(w.short || w.name) + "</button>";
+        return '<button class="rep-wh' + (scope === w.id ? " on" : "") + '" data-act="rep-wh" data-w="' + w.id + '"><span class="wh-dot" style="background:' + w.color + '"></span>' + esc(w.short || w.name) + "</button>";
       }).join("") + "</div>";
     html += A.filterBar("", true);
 
@@ -488,7 +488,7 @@
         (rows.length ? '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
           '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0642\u0637\u0639\u0629</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
           '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
-          A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + A.whColor(w) + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
+          A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
           '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th><th>الإجمالي المتاح</th></tr></thead><tbody>' +
           rows.map(function (g) {
             var it = (g.items && g.items[0]) || null;
@@ -528,7 +528,7 @@
       var whTab = tab === "out" ? "out" : tab === "in" ? "in" : tab === "ret" ? "ret" : "damages";
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>التوزيع على المخازن</h2></div><div class="rows">' +
         A.visibleWarehouses().map(function (w) {
-          return '<a class="row" href="#/wh/' + w.id + '?tab=' + whTab + '" data-nav><span class="wh-dot" style="background:' + A.whColor(w) + '"></span>' +
+          return '<a class="row" href="#/wh/' + w.id + '?tab=' + whTab + '" data-nav><span class="wh-dot" style="background:' + w.color + '"></span>' +
             '<div class="grow"><div class="title">' + esc(w.name) + '</div></div>' +
             '<div class="end"><b class="num">' + fmt(perWh[w.id] || 0) + '</b><span>قطعة</span></div></a>';
         }).join("") + "</div></div>";
@@ -660,7 +660,7 @@
     }).join("") + "</div></div>";
     html += '<div class="tabs-row" style="margin-top:18px"><h2>المخازن</h2><span class="chip line num">' + S.db.warehouses.length + '</span></div>' +
       '<div class="card"><div class="rows">' + S.db.warehouses.map(function (w) {
-        return '<div class="row"><span class="wh-dot" style="background:' + A.whColor(w) + '"></span>' +
+        return '<div class="row"><span class="wh-dot" style="background:' + w.color + '"></span>' +
           '<div class="grow"><div class="title">' + esc(w.name) + ' <span class="chip line num">' + esc(w.code) + '</span></div></div>' +
           '<div class="end" style="display:flex;gap:6px;align-items:center">' +
           '<button class="btn sm" data-act="wh-edit" data-id="' + w.id + '">' + icon("edit") + "تعديل</button>" +
@@ -795,7 +795,7 @@
   };
 
   /* ---- add warehouse ---- */
-  var WH_COLORS = ["#7A1F8C", "#8B3E9E", "#0E9AA7", "#12885B", "#EE7B1E", "#D6444B", "#5C1468", "#0F766E"];
+  var WH_COLORS = ["#2A5CD6", "#6B5ACD", "#128C9B", "#12885B", "#CF6239", "#D6444B", "#1E45A3", "#0F766E"];
   function whModal(ew) {
     var n = S.db.warehouses.length;
     var code = ew ? ew.code : "WH-" + (n + 1);
