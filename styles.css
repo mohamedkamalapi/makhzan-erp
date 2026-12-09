@@ -1286,3 +1286,6 @@ a.row{text-decoration:none;color:inherit}
 .lm-row .lm-u i{font-style:normal;font-size:11px;color:var(--muted)}
 .lm-row .lm-u b{font-weight:800;color:var(--ink)}
 .lm-row .lm-d{color:var(--muted)}
+
+/* quantity figures in brand blue (pending approval) */
+.q-num{color:var(--brand-ink)}
