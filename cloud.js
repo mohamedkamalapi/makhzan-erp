@@ -106,6 +106,10 @@
     return false;
   }
 
+  function persistDb() {
+    try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(S.db)); } catch (e) {}
+  }
+
   function safeRender() {
     var a = document.activeElement;
     if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { pendingRender = true; return; }
@@ -174,7 +178,7 @@
           revs[k] = nv;
           snap[k] = JSON.stringify(merged);
           delete outbox[k]; saveOB();
-          applyToDb(k, merged); safeRender();
+          applyToDb(k, merged); persistDb(); safeRender();
           toast("حد تاني كان بيعدّل نفس البيانات — اتحفظ الدمج");
           next();
         });
@@ -256,7 +260,7 @@
           delete snap[k]; delete revs[k];
           if (applyToDb(k, null)) changed = true;
         });
-        if (changed) { safeRender(); toast("وصل تحديث من مستخدم تاني"); }
+        if (changed) { persistDb(); safeRender(); toast("وصل تحديث من مستخدم تاني"); }
         if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
       })
       .catch(function () { setStatus("offline"); });
