@@ -224,12 +224,13 @@
     var isSupplier = kind === "supplier";
     var list = visibleParties(kind);
     var title = isSupplier ? "الموردين" : "العملاء";
-    var edit = canEditParties(kind);
+    var canAdd = canEditParties(kind);
+    var edit = canAdd;
     var html = '<div class="tabs-row"><h2>' + title + '</h2><span class="chip line num">' + list.length + "</span><span class=\"spacer\"></span>" +
-      (edit ? '<button class="btn primary" data-act="add-party" data-kind="' + kind + '">' + icon("plus") + "إضافة " + partyWord(kind) + "</button>" : "") + "</div>";
+      (canAdd ? '<button class="btn primary" data-act="add-party" data-kind="' + kind + '">' + icon("plus") + "إضافة " + partyWord(kind) + "</button>" : "") + "</div>";
     if (!list.length) {
       return html + '<div class="card"><div class="empty"><div class="ico">' + icon(isSupplier ? "truck" : "users") + "</div>مفيش " +
-        (isSupplier ? "موردين" : "عملاء") + ' مسجلين<br><span class="small">اضغط «إضافة ' + partyWord(kind) + "»</span></div></div>";
+        (isSupplier ? "موردين" : "عملاء") + ' مسجلين<br><span class="small">' + (canAdd ? 'اضغط «إضافة ' + partyWord(kind) + "»" : "") + "</span></div></div>";
     }
     html += '<div class="card"><div class="rows">' + list.map(function (p) {
       var docs = S.db.docs.filter(function (d) { return d.party === p.id; });
@@ -271,19 +272,20 @@
     var name = f.name.value.trim();
     if (!name) { A.toast("اكتب الاسم", "err"); return; }
     var data = { name: name, phone: f.phone.value.trim(), address: f.address.value.trim(), notes: f.notes.value.trim() };
-    /* a new party goes to the server for every role; the server checks the empty name and the duplicate */
-    if (!id && window.CloudSync && window.CloudSync.enabled()) {
+    /* every add and edit goes through the server function, for every role */
+    if (window.CloudSync && window.CloudSync.enabled()) {
       if (el) el.disabled = true;
-      window.CloudSync.addParty(kind, data).then(function (party) {
-        if (draft && draft.type && location.hash.indexOf("#/new-doc/") === 0) {
+      var call = id ? window.CloudSync.updateParty(kind, id, data) : window.CloudSync.addParty(kind, data);
+      call.then(function (party) {
+        if (!id && draft && draft.type && location.hash.indexOf("#/new-doc/") === 0) {
           var want = (draft.type === "purchase" || draft.type === "ret_supplier") ? "supplier" : "customer";
           if (want === kind) draft.party = party.id;
         }
         A.save(); A.closeModal(); A.render();
-        A.toast("تمت الإضافة", "ok");
+        A.toast(id ? "تم التعديل" : "تمت الإضافة", "ok");
       }).catch(function (err) {
         if (el) el.disabled = false;
-        A.toast((err && err.message) || "مش قادر يضيف دلوقتي", "err");
+        A.toast((err && err.message) || "مش قادر يحفظ دلوقتي", "err");
       });
       return;
     }
@@ -318,6 +320,14 @@
       ok: "حذف"
     }).then(function (ok) {
       if (!ok) return;
+      if (window.CloudSync && window.CloudSync.enabled()) {
+        window.CloudSync.deleteParty(kind, id).then(function () {
+          A.save(); A.closeModal(); A.toast("اتحذف", "ok"); A.render();
+        }).catch(function (err) {
+          A.toast((err && err.message) || "مش قادر يحذف دلوقتي", "err");
+        });
+        return;
+      }
       var list = partyListOf(kind), i = list.indexOf(p);
       if (used) { p.hidden = true; }
       else if (i > -1) { list.splice(i, 1); }
