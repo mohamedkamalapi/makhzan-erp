@@ -181,6 +181,16 @@
   };
   function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
   function docNo(doc) { return docMeta(doc.type).prefix + "-" + doc.no; }
+
+  /* document number: from the server-reserved block when we have one, else local max+1 */
+  function nextNo(type, wh) {
+    var n = (window.CloudSync && window.CloudSync.takeNumber) ? window.CloudSync.takeNumber(type) : null;
+    if (n) return n;
+    var max = 1000;
+    (S.db.docs || []).forEach(function (d) { if (d.type === type) max = Math.max(max, d.no || 0); });
+    if (wh && window.CloudSync && window.CloudSync.reserveBlock) { try { window.CloudSync.reserveBlock(type, wh, 20); } catch (e) {} }
+    return max + 1;
+  }
   function docTitle(doc) {
     if (doc.type === "damage") return doc.note || "هوالك";
     return partyName(doc);
@@ -1167,12 +1177,15 @@
 
   /* ---------- expose ---------- */
   window.App = {
-    startSync: function () { if (window.CloudSync && window.CloudSync.start) window.CloudSync.start(S, render); },
+    startSync: function () {
+      if (window.CloudSync && window.CloudSync.start) window.CloudSync.start(S, render);
+      if (window.CloudSync && window.CloudSync.reserveAll) { var _w = editableWarehouses()[0]; if (_w) { try { window.CloudSync.reserveAll(_w.id); } catch (e) {} } }
+    },
     S: S, load: load, save: save, setSession: setSession, invalidate: invalidate,
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
-    uid: uid, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    uid: uid, nextNo: nextNo, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
