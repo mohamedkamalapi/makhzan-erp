@@ -56,6 +56,10 @@
       var n = e.next; e.next = n + 1; e.left = e.left - 1; saveBlocks(b); return n;
     } catch (err) { return null; }
   }
+  function peekNumber(type) {
+    try { var b = loadBlocks(), e = b[type]; if (e && e.left > 0) return e.next; } catch (err) {}
+    return null;
+  }
   function reserveBlock(type, wh, count) {
     if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
     var k = count || BLOCK_N;
@@ -761,7 +765,7 @@
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
     flush: flush, poll: poll, verifyBal: verifyBal,
-    takeNumber: takeNumber, reserveBlock: reserveBlock, reserveAll: reserveAll,
+    takeNumber: takeNumber, peekNumber: peekNumber, reserveBlock: reserveBlock, reserveAll: reserveAll,
     whReport: function () { return whrep; }, loadWhReport: loadWhReport,
     ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
