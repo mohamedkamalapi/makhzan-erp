@@ -1286,6 +1286,14 @@
       by: S.user.name, status: "pending",
       lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; })
     });
+    var wDst = A.whById(tDraft.to);
+    S.db.docs.push({ id: A.uid("dTo"), type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
+      var bi = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
+      var row = { item: l.item, qty: l.qty, batch: l.batch || "" };
+      if (bi.pdate) row.pdate = bi.pdate;
+      if (bi.pexp) row.pexp = bi.pexp;
+      return row;
+    }) });
     A.save();
     tDraft = null;
     A.toast("اترسل التحويل للمخزن", "ok");
@@ -1375,13 +1383,6 @@
       return row;
     });
     S.db.docs.push({ id: A.uid("dT"), type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
-    S.db.docs.push({ id: A.uid("dTc"), type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) {
-      var bi2 = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
-      var r2 = { item: l.item, qty: l.qty, batch: l.batch || "" };
-      if (bi2.pdate) r2.pdate = bi2.pdate;
-      if (bi2.pexp) r2.pexp = bi2.pexp;
-      return r2;
-    }) });
     t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
@@ -1392,7 +1393,7 @@
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
     t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO();
-    S.db.docs.push({ id: A.uid("dTr"), type: "adjust", no: nextDocNo("adjust"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1 }; }) });
+    S.db.docs.push({ id: A.uid("dTr"), type: "adjust", no: nextDocNo("adjust"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1, batch: l.batch || "" }; }) });
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض الصادر ورجع للإنتاج", "ok"); A.render();
   };
 })();
