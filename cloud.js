@@ -158,6 +158,9 @@
             var merged = remote;
             merged.cloudStamp = remoteStamp;
             S.db = merged;
+            if (S.user) {
+              S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
+            }
             try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
             if (rerender) rerender();
           }
@@ -170,5 +173,5 @@
     });
   }
 
-  window.CloudSync = { start: start, push: push, _slices: slices, _assemble: assemble };
+  window.CloudSync = { start: start, push: push, enabled: function () { return !!cfg(); }, ready: function () { return ready; }, _slices: slices, _assemble: assemble };
 })();
