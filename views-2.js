@@ -13,7 +13,8 @@
     var seed = Date.now().toString().slice(-8);
     return "6221" + seed + String(Math.floor(Math.random() * 10));
   }
-  function nextNo(type) {
+  function nextNo(type, wh) {
+    if (A.nextNo) return A.nextNo(type, wh);
     var max = 1000;
     S.db.docs.forEach(function (d) { if (d.type === type) max = Math.max(max, d.no); });
     return max + 1;
@@ -158,7 +159,7 @@
       var q = (parseInt(f.oc.value, 10) || 0) * data.ppb * data.bpc + (parseInt(f.ob.value, 10) || 0) * data.ppb + (parseInt(f.op.value, 10) || 0);
       if (q > 0) {
         S.db.docs.push({
-          id: A.uid("d"), no: nextNo("purchase"), type: "purchase", wh: data.wh, party: null,
+          id: A.uid("d"), no: nextNo("purchase", data.wh), type: "purchase", wh: data.wh, party: null,
           date: A.todayISO(), note: "رصيد افتتاحي", by: S.user.name, lines: [{ item: data.id, qty: q }]
         });
       }
@@ -901,7 +902,7 @@
       return;
     }
     var doc = {
-      id: A.uid("d"), no: nextNo(draft.type), type: draft.type, wh: draft.wh,
+      id: A.uid("d"), no: nextNo(draft.type, draft.wh), type: draft.type, wh: draft.wh,
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
       by: S.user.name, lines: lines
     };
