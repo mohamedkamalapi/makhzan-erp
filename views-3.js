@@ -1241,6 +1241,15 @@
     var pend = mine.filter(function (t) { return t.status === "pending"; });
     var html = '<div class="page-head"><div class="ttl"><h1>تحويلات الإنتاج</h1><p>' + fmt(pend.length) + " منتظر موافقة</p></div>" +
       (A.canEditWh("wprod") ? '<a class="btn primary" href="#/transfer-new" data-nav>' + icon("plus") + "تحويل جديد</a>" : "") + "</div>";
+    var incoming = mine.filter(function (t) { return t.status === "pending" && A.canEditWh(t.to); });
+    if (incoming.length) {
+      html += '<div class="card" style="margin-bottom:12px"><div class="card-head"><h2>تحويل وارد</h2><span class="small muted">' + fmt(incoming.length) + ' منتظر استلام</span></div><div class="rows">' +
+        incoming.map(function (t) {
+          var iw = A.whById(t.to);
+          var iq = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+          return '<div class="row"><span class="doc-ico green">' + icon("in") + '</span><div class="grow"><div class="title">تحويل وارد ت-' + t.no + ' · ' + esc(iw ? iw.name : "") + '</div><div class="sub"><span>' + esc(t.by || "") + '</span><span>·</span><span>' + fmt(iq) + ' قطعة</span></div></div><a class="btn primary" href="#/transfer/' + t.id + '" data-nav>استلام</a></div>';
+        }).join("") + '</div></div>';
+    }
     html += '<div class="card"><div class="rows doc-grid">' + (mine.length ? mine.map(function (t) {
       var w = A.whById(t.to);
       var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
