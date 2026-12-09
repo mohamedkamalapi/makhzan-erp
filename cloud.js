@@ -7,6 +7,10 @@
   var OB_KEY = "makhzan_outbox_v2";
   var POLL_MS = 3000;
   var lastVer = 0;          /* global change counter: polling checks this one small row */
+  var lastAt = "";          /* newest row timestamp we already hold: refreshes read only rows newer than this */
+  var lastReconcile = 0;    /* last full read (catches deletions, which a delta read cannot see) */
+  var RECONCILE_MS = 180000;
+  var hiddenAt = 0;
   var VER_KEY = "state/version";
   var status = "ok";
 
@@ -270,7 +274,7 @@
   function fetchAllRows() {
     var rows = [], off = 0, PAGE = 1000;
     function step() {
-      return fetch(base() + "kv?select=k,v,rev&order=k.asc", {
+      return fetch(base() + "kv?select=k,v,rev,at&order=k.asc", {
         headers: hdr({ "Range-Unit": "items", Range: off + "-" + (off + PAGE - 1) })
       }).then(function (r) {
         if (!r.ok) throw new Error("read " + r.status);
@@ -285,27 +289,72 @@
     return step();
   }
 
-  /* full pull: the whole state in one request (boot, and whenever the version row says something changed) */
+  function noteAt(rows) {
+    var mx = 0;
+    (rows || []).forEach(function (r) { var t = Date.parse(r && r.at); if (t > mx) mx = t; });
+    if (!mx) return;
+    if (lastAt) { var cur = Date.parse(lastAt); if (cur && cur > mx) mx = cur; }
+    lastAt = new Date(mx - 3000).toISOString();   /* 3s overlap: a row written while we were reading is never skipped */
+  }
+
+  function applyRows(rows, sweep) {
+    var seen = {}, changed = false;
+    (rows || []).forEach(function (row) {
+      seen[row.k] = 1;
+      if (row.k === VER_KEY) { lastVer = Number((row.v || {}).n || 0); return; }
+      if (outbox[row.k]) return;
+      revs[row.k] = row.rev;
+      var json = JSON.stringify(row.v);
+      if (snap[row.k] === json) return;
+      snap[row.k] = json;
+      if (applyToDb(row.k, row.v)) changed = true;
+    });
+    if (sweep) {
+      Object.keys(snap).forEach(function (k) {
+        if (seen[k] || outbox[k]) return;
+        delete snap[k]; delete revs[k];
+        if (applyToDb(k, null)) changed = true;
+      });
+    }
+    return changed;
+  }
+
+  /* refresh: read only the rows that changed since the last read (a few KB instead of the whole state) */
+  function pullDelta() {
+    if (!cfg() || !ready || flushing) return;
+    if (navigator.onLine === false) { setStatus("offline"); return; }
+    var rows = [], off = 0, PAGE = 1000;
+    function step() {
+      return fetch(base() + "kv?select=k,v,rev,at&at=gt." + encodeURIComponent(lastAt) + "&order=at.asc", {
+        headers: hdr({ "Range-Unit": "items", Range: off + "-" + (off + PAGE - 1) })
+      }).then(function (r) {
+        if (!r.ok) throw new Error("delta " + r.status);
+        return r.json();
+      }).then(function (chunk) {
+        rows = rows.concat(chunk || []);
+        if (!chunk || chunk.length < PAGE) return rows;
+        off += PAGE;
+        return step();
+      });
+    }
+    step().then(function (all) {
+      noteAt(all);
+      var changed = applyRows(all, false);
+      if (changed) { persistDb(); safeRender(); toast("وصل تحديث من مستخدم تاني"); }
+      if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+      if (Date.now() - lastReconcile > RECONCILE_MS) pullAll();
+    }).catch(function () { pullAll(); });
+  }
+
+  /* full pull: the whole state in one request (boot, and an occasional reconcile for deletions) */
   function pullAll() {
     if (!cfg() || !ready || flushing) return;
     if (navigator.onLine === false) { setStatus("offline"); return; }
     fetchAllRows()
       .then(function (rows) {
-        var seen = {}, changed = false;
-        (rows || []).forEach(function (row) {
-          seen[row.k] = 1;
-          if (outbox[row.k]) return;
-          revs[row.k] = row.rev;
-          var json = JSON.stringify(row.v);
-          if (snap[row.k] === json) return;
-          snap[row.k] = json;
-          if (applyToDb(row.k, row.v)) changed = true;
-        });
-        Object.keys(snap).forEach(function (k) {
-          if (seen[k] || outbox[k]) return;
-          delete snap[k]; delete revs[k];
-          if (applyToDb(k, null)) changed = true;
-        });
+        noteAt(rows);
+        var changed = applyRows(rows, true);
+        lastReconcile = Date.now();
         if (changed) { persistDb(); safeRender(); toast("وصل تحديث من مستخدم تاني"); }
         if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
       })
@@ -317,7 +366,7 @@
     if (!cfg() || !ready || flushing) return;
     if (navigator.onLine === false) { setStatus("offline"); return; }
     readVer().then(function (n) {
-      if (n !== lastVer) { lastVer = n; pullAll(); return; }
+      if (n !== lastVer) { lastVer = n; pullDelta(); return; }
       if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
     }).catch(function () { setStatus("offline"); });
   }
@@ -342,6 +391,8 @@
           revs[row.k] = row.rev;
           snap[row.k] = JSON.stringify(row.v);
         });
+        noteAt(rows);
+        lastReconcile = Date.now();
         var remote = assemble(parts);
         var remoteHas = (remote.items || []).length || (remote.docs || []).length || (remote.warehouses || []).length;
         var localHas = (S.db.items || []).length || (S.db.docs || []).length;
@@ -359,6 +410,10 @@
         }
         sync();
         pollTimer = setInterval(poll, POLL_MS);
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) { hiddenAt = Date.now(); return; }
+          if (hiddenAt && Date.now() - hiddenAt > 60000) { hiddenAt = 0; poll(); }
+        });
         window.addEventListener("online", function () { setStatus("syncing"); sync(); flush(); poll(); });
         window.addEventListener("offline", function () { setStatus("offline"); });
         if (navigator.onLine === false) setStatus("offline");
