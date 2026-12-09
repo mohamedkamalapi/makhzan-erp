@@ -152,6 +152,9 @@
   V.count = function (r) {
     var c = countById(r.id);
     if (!c) return { html: A.shell("غير موجود", "", denied("الجرد مش موجود")) };
+    if (!A.visibleWarehouses().some(function (x) { return x.id === c.wh; })) {
+      return { html: A.shell("غير متاح", "", denied("الجرد ده مش من صلاحياتك")) };
+    }
     var w = A.whById(c.wh);
     var draft = c.status === "draft";
     var canEdit = A.canEditWh(c.wh) && draft;
