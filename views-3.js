@@ -1309,6 +1309,13 @@
     else tDraft.lines.splice(i, 1);
     A.render();
   };
+  /* snapshot of the source item, so the receiving warehouse can match or create its own item */
+  function lineSnap(itemId) {
+    var it = A.itemById(itemId);
+    if (!it) return {};
+    return { code: it.code || "", name: it.name || "", bc: it.barcode || "", cat: it.cat || "",
+      kind: it.kind || "final", ppb: it.ppb || 1, bpc: it.bpc || 1, prod: it.prod || "", exp: it.exp || "", min: it.min || 0 };
+  }
   ACT["t-send"] = function () {
     var lines = tDraft.lines.filter(function (l) { return l.item && l.qty > 0; });
     if (!lines.length) { A.toast("اختار صنف وكمية", "err"); return; }
@@ -1327,7 +1334,11 @@
     list.push({
       id: A.uid("t"), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
       by: S.user.name, status: "pending",
-      lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; })
+      lines: lines.map(function (l) {
+        var row = { item: l.item, qty: l.qty, batch: l.batch || "" };
+        var sn = lineSnap(l.item); for (var k in sn) row[k] = sn[k];
+        return row;
+      })
     });
     var wDst = A.whById(tDraft.to);
     S.db.docs.push({ id: A.uid("dTo"), type: "transfer_out", no: A.nextNo("transfer_out", "wprod"), wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
@@ -1410,11 +1421,17 @@
     var w = A.whById(t.to);
     var mapped = t.lines.map(function (l, k) {
       var src = A.itemById(l.item);
-      if (!src) return { item: l.item, qty: l.qty };
-      var key = src.code || src.barcode || src.name;
+      var key = (src && (src.code || src.barcode || src.name)) || l.code || l.bc || l.name;
       var twin = S.db.items.filter(function (x) { return x.wh === t.to && (x.code || x.barcode || x.name) === key; })[0];
       if (!twin) {
-        twin = JSON.parse(JSON.stringify(src));
+        if (src) {
+          twin = JSON.parse(JSON.stringify(src));
+        } else if (l.code || l.name) {
+          twin = { name: l.name || "", code: l.code || "", barcode: l.bc || "", cat: l.cat || "",
+            kind: l.kind || "final", ppb: l.ppb || 1, bpc: l.bpc || 1,
+            prod: l.prod || "", exp: l.exp || "", min: l.min || 0, batch: "" };
+        }
+        if (!twin) return { item: l.item, qty: l.qty };
         twin.id = A.uid("itT" + k);
         twin.wh = t.to;
         S.db.items.push(twin);
