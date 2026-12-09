@@ -533,6 +533,25 @@
             '<div class="end"><b class="num">' + fmt(perWh[w.id] || 0) + '</b><span>قطعة</span></div></a>';
         }).join("") + "</div></div>";
     }
+    /* أرقام المخازن التانية للأمين: أصناف وكميات بس، قراءة من السيرفر */
+    try {
+      var visIds = A.visibleWarehouses().map(function (w) { return w.id; });
+      var others = (S.db.warehouses || []).filter(function (w) { return visIds.indexOf(w.id) < 0; });
+      var wr = (A.whReport && A.whReport()) || [];
+      if (others.length && wr.length) {
+        html += '<div class="section-title" style="margin:20px 0 10px"><h2>أرقام المخازن التانية</h2></div>';
+        html += '<div class="small muted" style="margin:-4px 0 10px">الأصناف والكميات بس · قراءة</div>';
+        others.forEach(function (w) {
+          var rows = wr.filter(function (x) { return x.wh === w.id; });
+          var tot = rows.reduce(function (s, x) { return s + Number(x.qty || 0); }, 0);
+          html += '<div class="card" style="margin-bottom:10px"><div class="card-head"><h2>' + esc(w.name) + '</h2><span class="spacer"></span><span class="chip num">' + fmt(tot) + ' قطعة</span></div>';
+          html += rows.length ? '<div class="rows">' + rows.map(function (x) {
+            return '<div class="row"><div class="grow"><div class="title">' + esc(x.name) + '</div><div class="sub"><span class="num">' + esc(x.code || "") + '</span></div></div><div class="num b">' + fmt(Number(x.qty || 0)) + '</div></div>';
+          }).join("") + "</div>" : '<div class="pad muted small">مفيش كميات</div>';
+          html += "</div>";
+        });
+      }
+    } catch (e) {}
     return { html: A.shell("التقارير", "", html) };
   };
 
