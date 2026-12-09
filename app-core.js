@@ -554,7 +554,13 @@
     if (!vis.length) return null;
     var h = S.user && S.user.homeWh;
     var hit = h ? vis.filter(function (x) { return x.id === h; })[0] : null;
-    return hit || vis[0];
+    if (hit) return hit;
+    /* the owner opens on the plastic warehouse unless he chose another one */
+    if (S.user && S.user.role === "owner") {
+      var plast = vis.filter(function (x) { return x.id === "wplastic"; })[0];
+      if (plast) return plast;
+    }
+    return vis[0];
   }
   /* writing is limited to the user's own warehouse */
   function canEditWh(whId) {
