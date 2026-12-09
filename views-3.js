@@ -989,6 +989,9 @@
     if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629 (\u0642\u0637\u0639\u0629)");
     if (show("units")) cols.push("\u0643\u0631\u062a\u0648\u0646\u0629", "\u0639\u0644\u0628\u0629", "\u0642\u0637\u0639\u0629");
 
+    var anyBatch = doc.lines.some(function (l) { var it0 = A.itemById(l.item); return !!((l.batch || (it0 && it0.batch))); });
+    if (anyBatch) cols.push("\u0627\u0644\u0628\u0627\u062a\u0634");
+
     var rows = doc.lines.map(function (l, i) {
       var it = A.itemById(l.item);
       var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
@@ -1001,6 +1004,7 @@
         var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
         cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
       }
+      if (anyBatch) cells.push("<td class='c n'>" + esc(l.batch || (it && it.batch) || "") + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
     });
 
@@ -1103,7 +1107,8 @@
     A.openModal({
       title: "وارد من التصنيع",
       body: '<form id="prodin-form"><div class="field"><label>الصنف</label><select class="select" name="code">' + opts + "</select></div>" +
-        '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div></form>',
+        '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div>' +
+        '<div class="field" style="margin-top:12px"><label>رقم الباتش</label><input class="input num" name="batch" type="text" placeholder="اختياري" autocomplete="off"></div></form>',
       footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn" data-act="prod-in-new">' + icon("plus") + 'صنف جديد</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
     });
   };
@@ -1128,6 +1133,7 @@
   ACT["prod-in-save"] = function () {
     var f = document.getElementById("prodin-form");
     var code = f.code.value, qty = parseInt(f.qty.value, 10);
+    var batch = f.batch ? String(f.batch.value || "").trim() : "";
     if (!qty || qty < 1) { A.toast("اكتب كمية صحيحة", "err"); return; }
     var src = S.db.items.filter(function (i) { return i.code === code && i.wh !== "wprod"; })[0];
     if (!src) { A.toast("الصنف مش موجود", "err"); return; }
@@ -1138,9 +1144,10 @@
       target.wh = "wprod";
       S.db.items.push(target);
     }
+    if (batch) target.batch = batch;
     var no = 0;
     S.db.docs.forEach(function (d) { if (d.type === "adjust") no = Math.max(no, d.no || 0); });
-    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: A.todayISO(), note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1 }] });
+    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: A.todayISO(), note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "" }] });
     A.invalidate();
     A.save();
     A.closeModal();
