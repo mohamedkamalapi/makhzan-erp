@@ -503,7 +503,7 @@
     var isProdOut = type === "sale" && draft.wh === "wprod";
     var whs = isProdOut ? [A.whById("wprod")] : A.visibleWarehouses().filter(function (w) { return w.id !== "wprod"; });
     var title = "تسجيل " + meta.full;
-    var code = meta.prefix + "-" + nextNo(type);
+    var code = meta.prefix + "-" + (A.peekNo ? A.peekNo(type) : nextNo(type));
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "sale" ? "out" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
       "<h1>" + title + "</h1></div>" +
