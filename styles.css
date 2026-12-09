@@ -1213,3 +1213,13 @@ a.row{text-decoration:none;color:inherit}
   .mobile-nav.prod-nav a{flex:1 1 0;min-width:0;font-size:9.5px;padding:5px 1px;line-height:1.15;text-align:center}
   .mobile-nav.prod-nav a svg{width:19px;height:19px}
 }
+
+/* per-user accent colour */
+.hi-name{color:var(--user-accent,var(--brand))}
+.avatar.brand{background:color-mix(in srgb,var(--user-accent,var(--brand)) 12%,#fff);color:var(--user-accent,var(--brand));border-color:color-mix(in srgb,var(--user-accent,var(--brand)) 22%,#fff)}
+.nav-item.active{background:var(--user-accent,var(--brand))}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.swatch{position:relative;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#fff}
+.swatch span{width:24px;height:24px;border-radius:50%;display:block}
+.swatch input{position:absolute;opacity:0;pointer-events:none}
+.swatch.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--soft-2)}

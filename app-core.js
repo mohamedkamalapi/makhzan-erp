@@ -171,6 +171,13 @@
     return "المخزن";
   }
 
+  var USER_COLORS = [["", "أساسي", "#0A6BFF"], ["green", "أخضر", "#059669"], ["red", "أحمر", "#DC2626"], ["orange", "برتقالي", "#EA580C"], ["purple", "بنفسجي", "#7C3AED"], ["teal", "تركواز", "#0D9488"], ["grey", "رمادي", "#475569"]];
+  function userColor(u) {
+    var k = (u && u.color) || "";
+    var hit = USER_COLORS.filter(function (c) { return c[0] === k; })[0];
+    return hit ? hit[2] : "#0A6BFF";
+  }
+
   var DOC_META = {
     purchase: { label: "وارد", full: "فاتورة توريد", tone: "green", sign: 1, prefix: "و", icon: "in" },
     sale: { label: "صادر", full: "أمر صرف", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
@@ -814,6 +821,7 @@
     if (window.__upgradeDocCards) window.__upgradeDocCards(app);
     if (out && out.after) out.after();
     applyLang();
+    if (S.user) document.documentElement.style.setProperty("--user-accent", userColor(S.user));
     if (keepScroll) { keepScroll = false; }
     else if (backFlag) { backFlag = false; var y = scrollMem[location.hash] || 0; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 60); }
     else window.scrollTo(0, 0);
@@ -895,7 +903,7 @@
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
-    cats: cats, catKind: catKind, catName: catName,
+    cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,

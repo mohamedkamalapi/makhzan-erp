@@ -612,7 +612,7 @@
       '<button class="btn" data-act="wh-add">' + icon("plus") + "إضافة مخزن</button>" +
       '<button class="btn primary" data-act="user-add">' + icon("plus") + "مستخدم جديد</button></div>";
     html += '<div class="card"><div class="rows">' + S.db.users.map(function (u) {
-      return '<div class="row"><span class="avatar brand">' + esc(u.name.trim().charAt(0)) + "</span>" +
+      return '<div class="row"><span class="avatar brand" style="background:color-mix(in srgb,' + A.userColor(u) + ' 12%,#fff);color:' + A.userColor(u) + ';border-color:color-mix(in srgb,' + A.userColor(u) + ' 24%,#fff)">' + esc(u.name.trim().charAt(0)) + "</span>" +
         '<div class="grow"><div class="title">' + esc(u.name) + ' <span class="chip line num">' + esc(u.username) + "</span></div>" +
         '<div class="sub">' + A.roleLabel(u) + "</div>" +
         '<div class="sub" style="margin-top:5px;gap:5px">' + secTags(u) + "</div>" +
@@ -662,6 +662,11 @@
         return '<div class="perm-line"><span>' + s[1] + "</span>" +
           '<select class="select sm" name="sec_' + s[0] + '">' + op("none", "مفيش") + op("view", "يشوف بس") + op("edit", "يعدل") + "</select></div>";
       }).join("") + "</div>" +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>لون المستخدم</h2></div>' +
+      '<div class="swatches">' + A.USER_COLORS.map(function (c) {
+        var on = ((u.color || "") === c[0]);
+        return '<label class="swatch' + (on ? " on" : "") + '" title="' + c[1] + '"><input type="radio" name="ucolor" value="' + c[0] + '"' + (on ? " checked" : "") + '><span style="background:' + c[2] + '"></span></label>';
+      }).join("") + "</div>" +
       '<div class="section-title" style="margin:16px 0 8px"><h2>المخزن الأساسي (اللي بيفتح أول حاجة)</h2></div>' +
       '<select class="select" name="homeWh"><option value="">بدون مخزن (مشاهدة فقط)</option>' + S.db.warehouses.map(function (w) {
         return '<option value="' + w.id + '"' + (u.homeWh === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>";
@@ -675,6 +680,12 @@
       after: function () {
         document.querySelectorAll("#user-form .check input").forEach(function (cb) {
           cb.addEventListener("change", function () { cb.closest(".check").classList.toggle("on", cb.checked); });
+        });
+        document.querySelectorAll("#user-form .swatch input").forEach(function (r) {
+          r.addEventListener("change", function () {
+            document.querySelectorAll("#user-form .swatch").forEach(function (s) { s.classList.remove("on"); });
+            r.closest(".swatch").classList.add("on");
+          });
         });
       }
     });
@@ -705,7 +716,8 @@
     var data = {
       name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
       role: f.role.value, perms: secPerms, sections: sections, viewWhs: viewWhs, homeWh: homeWh,
-      editWhs: editWhs, whs: homeWh ? [homeWh] : [], branch: null
+      editWhs: editWhs, whs: homeWh ? [homeWh] : [], branch: null,
+      color: (function () { var c = f.querySelector('input[name="ucolor"]:checked'); return c ? c.value : ""; })()
     };
     if (!data.name || !data.username || !data.password) { A.toast("كمّل البيانات", "err"); return; }
     if (S.db.users.some(function (u) { return u.username.toLowerCase() === data.username.toLowerCase() && u.id !== id; })) {
