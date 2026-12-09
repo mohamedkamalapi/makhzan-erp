@@ -623,13 +623,18 @@
 
     html += navItem("#/", "home", "لوحة التحكم", r.name === "home");
 
-    var kids = "";
-    if (u.role !== "accountant") whs.forEach(function (w) {
-      kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
-        '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
-        '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
-    });
-    if (u.role !== "accountant") html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
+    if (u.role === "production") {
+      var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];
+      if (pw) html += '<div class="nav-group">' + navItem("#/wh/" + pw.id, "layers", pw.name, r.name === "wh" && r.id === pw.id) + "</div>";
+    } else if (u.role !== "accountant") {
+      var kids = "";
+      whs.forEach(function (w) {
+        kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
+          '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
+          '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
+      });
+      html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
+    }
 
     html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
@@ -680,7 +685,7 @@
     var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id || "w5000";
     var items = [
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
-      { href: "#/wh/" + own, ico: "layers", label: "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
+      { href: "#/wh/" + own, ico: "layers", label: (S.user && S.user.role === "production") ? "الإنتاج" : "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
       { href: "#/reports", ico: "receipt", label: "التقارير", on: r.name === "reports" },
       { href: "#/accounting", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
       { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
