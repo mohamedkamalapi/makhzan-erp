@@ -1108,8 +1108,8 @@
       title: "وارد من التصنيع",
       body: '<form id="prodin-form"><div class="field"><label>الصنف</label><select class="select" name="code">' + opts + "</select></div>" +
         '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div>' +
-        '<div class="field" style="margin-top:12px"><label>رقم الباتش</label><input class="input num" name="batch" type="text" placeholder="رقم الباتش" autocomplete="off"></div>' +
-        '<div class="field" style="margin-top:12px"><label>تاريخ الإنتاج</label>' + A.dateField('name="pdate"', A.todayISO()) + '</div></form>',
+        '<div class="field" style="margin-top:12px"><label>رقم الباتش</label><input class="input num" name="batch" type="text" placeholder="رقم الباتش · اختياري" autocomplete="off"></div>' +
+        '<div class="field" style="margin-top:12px"><label>تاريخ الإنتاج</label>' + A.dateField('name="pdate"', "") + '</div></form>',
       footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn" data-act="prod-in-new">' + icon("plus") + 'صنف جديد</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
     });
   };
@@ -1137,7 +1137,6 @@
     var batch = f.batch ? String(f.batch.value || "").trim() : "";
     var pdate = f.pdate ? String(f.pdate.value || "").trim() : "";
     if (!qty || qty < 1) { A.toast("اكتب كمية صحيحة", "err"); return; }
-    if (!batch) { A.toast("اكتب رقم الباتش", "err"); if (f.batch) f.batch.focus(); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(pdate)) { A.toast("اكتب تاريخ الإنتاج", "err"); return; }
     var src = S.db.items.filter(function (i) { return i.code === code && i.wh !== "wprod"; })[0];
     if (!src) { A.toast("الصنف مش موجود", "err"); return; }
