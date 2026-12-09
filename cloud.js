@@ -6,6 +6,8 @@
   var flushing = false, pushTimer = null, pollTimer = null, pendingRender = false;
   var OB_KEY = "makhzan_outbox_v2";
   var POLL_MS = 3000;
+  var lastVer = 0;          /* global change counter: polling checks this one small row */
+  var VER_KEY = "state/version";
   var status = "ok";
 
   function cfg() { return window.SUPABASE_CONFIG || null; }
@@ -191,11 +193,12 @@
     if (!keys.length) { setStatus("ok"); return; }
     if (navigator.onLine === false) { setStatus("offline"); return; }
     flushing = true; setStatus("syncing");
-    var i = 0;
+    var i = 0, wrote = false;
     function step() {
       if (i >= keys.length) {
         flushing = false; saveOB();
         setStatus(Object.keys(outbox).length ? "offline" : "ok");
+        if (wrote) bumpVer(0);
         return;
       }
       var k = keys[i++];
@@ -205,6 +208,7 @@
       var call = job.del ? delRow(k, rev) : putRow(k, job.v, rev);
       call.then(function (res) {
         if (res === null || res === undefined) { conflict(k, job, step); return; }
+        wrote = true;
         if (!job.del) { revs[k] = res; snap[k] = JSON.stringify(job.v); }
         else { delete snap[k]; delete revs[k]; }
         delete outbox[k]; saveOB();
@@ -232,6 +236,7 @@
       outbox[k] = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
     });
     Object.keys(snap).forEach(function (k) {
+      if (k === VER_KEY) return;
       if (now[k] !== undefined || outbox[k]) return;
       outbox[k] = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
     });
@@ -239,7 +244,30 @@
     if (Object.keys(outbox).length) { setStatus("syncing"); flush(); }
   }
 
-  function poll() {
+  function readVer() {
+    return fetch(base() + "kv?select=v&k=eq." + encodeURIComponent(VER_KEY), { headers: hdr() })
+      .then(function (r) { if (!r.ok) throw new Error("ver " + r.status); return r.json(); })
+      .then(function (rows) { return Number(((rows && rows[0] && rows[0].v) || {}).n || 0); });
+  }
+  function bumpVer(tries) {
+    return fetch(base() + "kv?select=v,rev&k=eq." + encodeURIComponent(VER_KEY), { headers: hdr() })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var row = (rows || [])[0];
+        var cur = Number((row && row.v && row.v.n) || 0);
+        var next = { n: cur + 1, at: Date.now() };
+        return putRow(VER_KEY, next, row ? row.rev : 0).then(function (nv) {
+          if (nv === null || nv === undefined) {
+            if ((tries || 0) < 2) return bumpVer((tries || 0) + 1);
+            return;
+          }
+          lastVer = next.n;
+        });
+      }).catch(function () {});
+  }
+
+  /* full pull: the whole state in one request (boot, and whenever the version row says something changed) */
+  function pullAll() {
     if (!cfg() || !ready || flushing) return;
     if (navigator.onLine === false) { setStatus("offline"); return; }
     fetch(base() + "kv?select=k,v,rev", { headers: hdr() })
@@ -266,6 +294,16 @@
       .catch(function () { setStatus("offline"); });
   }
 
+  /* cheap poll: ask one small row whether anything changed; pull everything only when it did */
+  function poll() {
+    if (!cfg() || !ready || flushing) return;
+    if (navigator.onLine === false) { setStatus("offline"); return; }
+    readVer().then(function (n) {
+      if (n !== lastVer) { lastVer = n; pullAll(); return; }
+      if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+    }).catch(function () { setStatus("offline"); });
+  }
+
   function push(d) {
     if (!cfg() || !ready) return;
     if (pushTimer) clearTimeout(pushTimer);
@@ -282,6 +320,7 @@
         ready = true;
         var parts = {};
         (rows || []).forEach(function (row) {
+          if (row.k === VER_KEY) { lastVer = Number((row.v || {}).n || 0); return; }
           parts[row.k] = row.v;
           revs[row.k] = row.rev;
           snap[row.k] = JSON.stringify(row.v);
