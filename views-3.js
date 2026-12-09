@@ -622,8 +622,26 @@
     return '<span class="tag">يشوف: ' + (vw.length ? names(vw) : "مفيش") + "</span>" +
       '<span class="tag">يعدل: ' + (ew.length ? names(ew) : "مفيش") + "</span>";
   }
+  function pwReqRows() {
+    var list = A.pwreqs();
+    if (!list.length) return "";
+    var rows = list.map(function (q) {
+      var u = S.db.users.filter(function (x) { return String(x.username).toLowerCase() === String(q.username).toLowerCase(); })[0];
+      var d = new Date(Number(q.at) || Date.now());
+      var iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      var hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+      var nm = u ? esc(u.name) : esc(q.username);
+      var col = A.userColor(u || {});
+      return '<div class="row"><span class="avatar brand" style="background:color-mix(in srgb,' + col + ' 12%,#fff);color:' + col + ';border-color:color-mix(in srgb,' + col + ' 24%,#fff)">' + esc((u ? u.name : q.username).trim().charAt(0)) + "</span>" +
+        '<div class="grow"><div class="title">' + nm + ' <span class="chip line num">' + esc(q.username) + "</span></div>" +
+        '<div class="sub">طلب تغيير كلمة المرور · ' + A.fmtDate(iso) + " · " + hh + "</div></div>" +
+        '<div class="end">' + (u ? '<button class="btn sm" data-act="user-edit" data-id="' + u.id + '">' + icon("edit") + "تغيير الباسورد</button>" : "") + "</div></div>";
+    }).join("");
+    return '<div class="card" style="margin-bottom:16px"><div class="rows">' + rows + "</div></div>";
+  }
   function usersView() {
-    var html = '<div class="tabs-row"><h2>المستخدمون والصلاحيات</h2><span class="chip line num">' + S.db.users.length + '</span><span class="spacer"></span>' +
+    var html = pwReqRows();
+    html += '<div class="tabs-row"><h2>المستخدمون والصلاحيات</h2><span class="chip line num">' + S.db.users.length + '</span><span class="spacer"></span>' +
       '<button class="btn" data-act="wh-add">' + icon("plus") + "إضافة مخزن</button>" +
       '<button class="btn primary" data-act="user-add">' + icon("plus") + "مستخدم جديد</button></div>";
     html += '<div class="card"><div class="rows">' + S.db.users.map(function (u) {
@@ -752,6 +770,7 @@
       S.db.users.push(target);
     }
     var finish = function () {
+      if (newPw && target && target.username) A.closePwReq(target.username);
       A.save();
       A.closeModal();
       A.toast("تم الحفظ", "ok");
