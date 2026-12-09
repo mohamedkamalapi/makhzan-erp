@@ -1257,7 +1257,7 @@
         '<div class="grow"><div class="title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
         '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.fmtDate(t.date) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
         '<div class="end">' + tStatusChip(t.status) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span>' +
-        (t.lines.length === 1 && A.itemById(t.lines[0].item) ? '<div class="qty-units">' + A.qtyChips(A.itemById(t.lines[0].item), q) + "</div>" : "") + "</div></div>";
+        "</div></div>";
     }).join("") : '<div class="empty"><div class="ico">' + icon("in") + "</div>مفيش تحويلات لسه</div>") + "</div></div>";
     return { html: A.shell("تحويلات الإنتاج", "", html) };
   };
