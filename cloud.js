@@ -41,6 +41,14 @@
   function loadBlocks() { try { return JSON.parse(localStorage.getItem(BLOCK_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function saveBlocks(b) { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(b)); } catch (e) {} }
   try { window.addEventListener("online", function () { try { if (window.A && A.editableWarehouses) { var w = A.editableWarehouses()[0]; if (w) reserveAll(w.id); } } catch (e) {} }); } catch (e) {}
+  var whrep = null;
+  function loadWhReport() {
+    if (!cfg() || !authTok || navigator.onLine === false) return;
+    fetch(base() + "rpc/wh_report", { method: "POST", headers: hdr(), body: "{}" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.length !== undefined) { whrep = j; try { if (rerender) rerender(); } catch (e) {} } })
+      .catch(function () {});
+  }
   function takeNumber(type) {
     try {
       var b = loadBlocks(), e = b[type];
@@ -66,6 +74,7 @@
       if ((tries || 0) < 8) setTimeout(function () { reserveAll(wh, (tries || 0) + 1); }, 1500);
       return;
     }
+    loadWhReport();
     var b = loadBlocks();
     DOC_TYPES.forEach(function (t) { if (!b[t] || !(b[t].left > 0)) reserveBlock(t, wh, BLOCK_N); });
   }
@@ -753,6 +762,7 @@
     pending: function () { return Object.keys(outbox).length; },
     flush: flush, poll: poll, verifyBal: verifyBal,
     takeNumber: takeNumber, reserveBlock: reserveBlock, reserveAll: reserveAll,
+    whReport: function () { return whrep; }, loadWhReport: loadWhReport,
     ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
     docsFrom: function () { return docsFrom; },
