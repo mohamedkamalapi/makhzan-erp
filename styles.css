@@ -561,3 +561,49 @@ button{font-family:inherit;font-size:inherit}
 .qty-line{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .qty-line .qty-eq{margin-inline-start:2px}
 @media print{.qty-eq .q{background:none;padding:0 2px;color:#000}.print-table .qty-eq .q b{font-size:12px}}
+
+/* ============ v2: dark blue menu + light blue tabs and stat cards ============ */
+.sidebar{background:linear-gradient(180deg,#0F3168 0%,#0A2350 100%);border-inline-end:1px solid #081C40}
+.brand-txt strong{color:#fff}
+.brand-txt span{color:#9DBCF0}
+.brand-mark{background:#2E6BFF}
+.nav-label{color:#BFD6FF}
+.nav-label:hover{background:rgba(255,255,255,.09)}
+.nav-label .chev{color:#7FA6E8}
+.nav-item{color:#DCE8FF}
+.nav-item .ico{color:#8FB8FF}
+.nav-item:hover{background:rgba(255,255,255,.09)}
+.nav-item.active{background:#2E6BFF;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+.nav-item.active .ico{color:#fff}
+.nav-item .badge{background:rgba(255,255,255,.16);color:#fff}
+.nav-item.active .badge{background:rgba(255,255,255,.26);color:#fff}
+.sidebar-foot{border-top-color:rgba(255,255,255,.14)}
+.user-mini:hover{background:rgba(255,255,255,.09)}
+.user-mini .who b{color:#fff}
+.user-mini .who span{color:#9DBCF0}
+.user-mini > svg{color:#9DBCF0}
+.avatar.brand{background:#2E6BFF;color:#fff}
+
+/* tabs: light blue everywhere, active tab dark blue */
+.seg{background:#D6E4FF}
+.seg a,.seg button{color:#12305F}
+.seg a.active,.seg button.active{background:#0F3168;color:#fff;box-shadow:0 4px 12px rgba(15,49,104,.25)}
+.seg a.active .num,.seg button.active .num{color:#fff;opacity:.85}
+.kind-btn.active{background:#0F3168 !important;color:#fff !important}
+
+/* stat cards: light blue, not white */
+.kpi{background:#E6F0FF;border-color:#C9DCFF}
+.kpi .lbl{color:#2A4C86}
+.kpi .sub{color:#5A76A6}
+.kpi .val{color:#0A4FCB}
+.kpis .kpi:nth-child(2){background:#E8F1FF}
+.kpis .kpi:nth-child(3){background:#E3EEFF}
+.kpis .kpi:nth-child(4){background:#EAF3FF}
+
+/* rows / list cards keep white body but tabbed heads get light blue */
+.card-head{background:#F2F7FF}
+.card-head h2{color:#0F3168}
+.rep{background:#E8F1FF;border:1px solid #C9DCFF}
+.rep b{color:#0A4FCB}
+.rep-lbl{color:#2A4C86}
+.rep i{color:#5A76A6}
