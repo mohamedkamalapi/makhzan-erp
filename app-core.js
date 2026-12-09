@@ -204,12 +204,17 @@
     return (S.user.perms || []).indexOf(perm) > -1;
   }
   function canWh(whId) {
-    if (!S.user) return false;
-    if (S.user.role === "owner") return true;
-    return (S.user.whs || []).indexOf(whId) > -1;
+    return !!S.user;
   }
-  function visibleWarehouses() {
-    return S.db.warehouses.filter(function (w) { return canWh(w.id); });
+  function visibleWarehouses() { return S.db.warehouses; }
+  /* writing is limited to the user's own warehouse */
+  function canEditWh(whId) {
+    if (!S.user) return false;
+    if (S.user.role === "accountant" || S.user.role === "branch") return false;
+    return !!whId && S.user.homeWh === whId;
+  }
+  function editableWarehouses() {
+    return S.db.warehouses.filter(function (w) { return canEditWh(w.id); });
   }
 
   /* ---------- icons ---------- */
@@ -355,31 +360,13 @@
 
     html += navItem("#/", "home", "لوحة التحكم", r.name === "home");
 
-    if (can("stock")) {
-      var kids = "";
-      whs.forEach(function (w) {
-        kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
-          '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
-          '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
-      });
-      kids += navItem("#/damages", "damage", "الهوالك", r.name === "damages");
-      kids += navItem("#/movements", "list", "سجل الحركات", r.name === "movements");
-      html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
-    }
-
-    if (can("purchases")) {
-      var pk = navItem("#/purchases/suppliers", "truck", "الموردين", r.name === "purchases" && r.tab === "suppliers") +
-        navItem("#/purchases/in", "in", "الوارد", r.name === "purchases" && r.tab === "in") +
-        navItem("#/purchases/returns", "ret", "مرتجع موردين", r.name === "purchases" && r.tab === "returns");
-      html += navGroup("purchases", "truck", "إدارة المشتريات", pk);
-    }
-
-    if (can("sales")) {
-      var sk = navItem("#/sales/customers", "users", "العملاء", r.name === "sales" && r.tab === "customers") +
-        navItem("#/sales/out", "out", "الصادر", r.name === "sales" && r.tab === "out") +
-        navItem("#/sales/returns", "ret", "مرتجع عملاء", r.name === "sales" && r.tab === "returns");
-      html += navGroup("sales", "cart", "إدارة المبيعات", sk);
-    }
+    var kids = "";
+    whs.forEach(function (w) {
+      kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
+        '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
+        '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
+    });
+    html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
 
     if (can("accounting")) {
       html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting/balances" data-nav>' +
@@ -406,7 +393,7 @@
 
   function roleLabel(u) {
     if (u.role === "owner") return "المالك · كل الصلاحيات";
-    if (u.role === "keeper") return "أمين مخزن";
+    if (u.role === "keeper") { var hw = S.db.warehouses.filter(function (x) { return x.id === u.homeWh; })[0]; return "أمين مخزن · " + (hw ? hw.name : ""); }
     if (u.role === "accountant") return "محاسب";
     if (u.role === "branch") {
       var b = S.db.branches.filter(function (x) { return x.id === u.branch; })[0];
@@ -417,10 +404,11 @@
 
   function mobileNav() {
     var r = route();
+    var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id || "w5000";
     var items = [
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
-      { href: "#/wh/" + (visibleWarehouses()[0] ? visibleWarehouses()[0].id : "w5000"), ico: "layers", label: "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
-      { href: "#/movements", ico: "list", label: "الحركات", on: r.name === "movements" },
+      { href: "#/wh/" + own, ico: "layers", label: "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
+      { href: "#/wh/" + own + "?tab=moves", ico: "list", label: "الحركات", on: r.name === "wh" && r.q.tab === "moves" },
       { href: "#/accounting/balances", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
       { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
     ];
@@ -459,6 +447,12 @@
     }
     if (S.user && r.name === "login") {
       location.replace("#/");
+      return;
+    }
+    var LEGACY = { movements: "moves", damages: "damages", purchases: "in", sales: "out" };
+    if (LEGACY[r.name]) {
+      var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id;
+      location.replace("#/wh/" + own + "?tab=" + LEGACY[r.name]);
       return;
     }
     var view = VIEWS[r.name] || VIEWS.home;
@@ -535,7 +529,7 @@
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyChips: qtyChips,
     cats: cats, catKind: catKind, catName: catName,
-    expState: expState, stockState: stockState, can: can, canWh: canWh, visibleWarehouses: visibleWarehouses,
+    expState: expState, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
     roleLabel: roleLabel, modalState: function () { return modalState; }

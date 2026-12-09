@@ -193,29 +193,29 @@
 
     var users = [
       {
-        id: "u1", name: "محمد كمال", username: "owner", password: "1234", role: "owner",
+        id: "u1", name: "محمد كمال", username: "owner", password: "1234", role: "owner", homeWh: "wplastic",
         perms: ["stock", "purchases", "sales", "accounting", "settings"], whs: ["w5000", "wglass", "wplastic"], branch: null
       },
       {
-        id: "u2", name: "أمين مخزن الـ5000", username: "store", password: "1234", role: "keeper",
-        perms: ["stock"], whs: ["w5000"], branch: null
+        id: "u2", name: "أمين مخزن الـ5000", username: "store", password: "1234", role: "keeper", homeWh: "w5000",
+        perms: ["stock", "purchases", "sales"], whs: ["w5000"], branch: null
       },
       {
-        id: "u3", name: "أمين مخزن جلاس بي", username: "glass", password: "1234", role: "keeper",
-        perms: ["stock"], whs: ["wglass"], branch: null
+        id: "u3", name: "أمين مخزن جلاس بي", username: "glass", password: "1234", role: "keeper", homeWh: "wglass",
+        perms: ["stock", "purchases", "sales"], whs: ["wglass"], branch: null
       },
       {
-        id: "u4", name: "المحاسب", username: "acc", password: "1234", role: "accountant",
+        id: "u4", name: "المحاسب", username: "acc", password: "1234", role: "accountant", homeWh: null,
         perms: ["accounting", "stock"], whs: ["w5000", "wglass", "wplastic"], branch: null
       },
       {
-        id: "u5", name: "فرع الرحاب", username: "branch", password: "1234", role: "branch",
+        id: "u5", name: "فرع الرحاب", username: "branch", password: "1234", role: "branch", homeWh: null,
         perms: ["sales"], whs: ["w5000", "wglass", "wplastic"], branch: "b1"
       }
     ];
 
     return {
-      version: 2,
+      version: 3,
       org: { name: "صناع السعادة", sub: "نظام المخازن والحسابات" },
       warehouses: warehouses,
       categories: categories,

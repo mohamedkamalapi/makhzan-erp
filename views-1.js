@@ -174,12 +174,12 @@
     return { html: A.shell("لوحة التحكم", "نظرة سريعة على المخازن", html) };
   };
 
-  /* ---------- warehouse ---------- */
+  /* ---------- warehouse (its own purchases, sales, movements, damages) ---------- */
   V.wh = function (r) {
     var w = A.whById(r.id) || A.visibleWarehouses()[0];
-    if (!w) return V.denied ? V.denied() : "";
-    if (!A.canWh(w.id)) return { html: A.shell("غير متاح", "", deniedCard("المخزن ده مش ضمن صلاحياتك")) };
-
+    if (!w) return { html: A.shell("غير متاح", "", deniedCard("مفيش مخازن")) };
+    var canEdit = A.canEditWh(w.id);
+    var tab = r.q.tab || "items";
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var items = A.whItems(w.id);
     var fin = items.filter(function (i) { return i.kind !== "raw"; });
@@ -188,47 +188,96 @@
     var q = (r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
-    var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
-    var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
-
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/">' + icon("arrowRight") + "لوحة التحكم</a>" +
       '<div style="display:flex;align-items:center;gap:11px">' + whMark(w, 44) + "<div><h1>" + esc(w.name) + '</h1><p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div></div></div>" +
       '<div style="display:flex;gap:8px">' +
         '<a class="btn" href="#/print/wh/' + w.id + '?kind=' + kind + '">' + icon("receipt") + "طباعة</a>" +
-        (A.can("stock") ? '<a class="btn primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
+        (canEdit && tab === "items" ? '<a class="btn primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
       "</div></div>";
 
-    html += '<div class="kpis">' +
-      kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن") +
-      kpi("منتج نهائي", fmt(fin.length) + " صنف", fmt(fin.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
-      kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
-      kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "var(--orange)" : "") +
-      "</div>";
+    var tabs = [["items", "الأصناف"], ["in", "مشتريات"], ["out", "مبيعات"], ["ret", "مرتجعات"], ["moves", "حركات"], ["damages", "هوالك"]];
+    html += '<div class="seg" style="margin-bottom:16px">' + tabs.map(function (t) {
+      return '<a href="#/wh/' + w.id + '?tab=' + t[0] + (t[0] === "items" ? "&kind=" + kind : "") + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
+    }).join("") + "</div>";
 
-    html += '<div class="tabs-row" style="margin-top:18px">' +
-      '<div class="seg">' +
-        '<a href="#/wh/' + w.id + "?kind=final\" data-nav class=\"" + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + fin.length + "</span></a>" +
-        '<a href="#/wh/' + w.id + "?kind=raw\" data-nav class=\"" + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + raw.length + "</span></a>" +
-      "</div>" +
-      '<div class="spacer"></div>' +
-      '<form class="search" data-form="wh-search" data-wh="' + w.id + '" data-kind="' + kind + '">' + icon("search") +
-        '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
-      "</div>";
+    if (tab === "items") {
+      var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
+      var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
+      html += '<div class="kpis">' +
+        kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن") +
+        kpi("منتج نهائي", fmt(fin.length) + " صنف", fmt(fin.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
+        kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
+        kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "var(--orange)" : "") +
+        "</div>";
+      html += '<div class="tabs-row" style="margin-top:18px">' +
+        '<div class="seg">' +
+          '<a href="#/wh/' + w.id + "?tab=items&kind=final\" data-nav class=\"" + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + fin.length + "</span></a>" +
+          '<a href="#/wh/' + w.id + "?tab=items&kind=raw\" data-nav class=\"" + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + raw.length + "</span></a>" +
+        "</div>" +
+        '<div class="spacer"></div>' +
+        '<form class="search" data-form="wh-search" data-wh="' + w.id + '" data-kind="' + kind + '">' + icon("search") +
+          '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
+        "</div>";
+      html += '<div class="card"><div class="card-head">' +
+        '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
+        "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
+        '<span class="chip line num">' + shown.length + " صنف</span><span class=\"spacer\"></span>" +
+        '<span class="small muted">' + esc(w.name) + "</span></div>" +
+        itemsTable(shown) + "</div>";
+    }
 
-    html += '<div class="card"><div class="card-head">' +
-      '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
-      "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
-      '<span class="chip line num">' + shown.length + " صنف</span><span class=\"spacer\"></span>" +
-      '<span class="small muted">' + esc(w.name) + "</span></div>" +
-      itemsTable(shown) + "</div>";
+    if (tab === "in" || tab === "out" || tab === "ret" || tab === "moves" || tab === "damages") {
+      var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer"];
+      var tf = r.q.t || "";
+      if (tab === "moves" && tf) types = [tf];
+      var docs = S.db.docs.filter(function (d) { return d.wh === w.id && types.indexOf(d.type) > -1; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
+      var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
 
-    return { html: A.shell(esc(w.name), "إدارة المخزون", html) };
+      var titles = { in: "مشتريات المخزن", out: "مبيعات المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
+      var adds = { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
+
+      if (tab === "moves") {
+        html += '<div class="tabs-row"><div class="seg">' +
+          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"]].map(function (c) {
+            return '<a href="#/wh/' + w.id + '?tab=moves' + (c[0] ? "&t=" + c[0] : "") + '" data-nav class="' + (tf === c[0] ? "active" : "") + '">' + c[1] + "</a>";
+          }).join("") + "</div></div>";
+      }
+
+      html += '<div class="kpis">' +
+        kpi("عدد الحركات", fmt(docs.length), "عملية") +
+        kpi("إجمالي القطع", fmt(qty), "قطعة") +
+        kpi("آخر حركة", docs.length ? A.fmtDateShort(docs[0].date) : "—", docs.length ? A.docMeta(docs[0].type).label : "مفيش") +
+        kpi("المخزن", esc(w.name), esc(w.code)) +
+        "</div>";
+
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2><span class="spacer"></span>' +
+        (canEdit && adds[tab] ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
+        "</div>" + whDocs(docs, "مفيش حركات في المخزن ده") + "</div>";
+    }
+
+    return { html: A.shell(esc(w.name), "", html) };
   };
+
+  function whDocs(docs, emptyMsg) {
+    if (!docs.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
+    return '<div class="rows">' + docs.map(function (d) {
+      var m = A.docMeta(d.type);
+      var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
+      return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
+        '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
+        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+        '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
+        '<div class="end"><b class="num">' + (m.sign > 0 ? "+" : "−") + fmt(q) + '</b><span>قطعة</span></div></div>';
+    }).join("") + "</div>";
+  }
+
   ACT["form:wh-search"] = function (form) {
     var q = form.q.value.trim();
     var wh = form.getAttribute("data-wh"), kind = form.getAttribute("data-kind");
-    A.go("#/wh/" + wh + "?kind=" + kind + (q ? "&q=" + encodeURIComponent(q) : ""));
+    A.go("#/wh/" + wh + "?tab=items&kind=" + kind + (q ? "&q=" + encodeURIComponent(q) : ""));
   };
 
   function itemsTable(items) {
@@ -307,15 +356,15 @@
     var ex = A.expState(it), st = A.stockState(it);
 
     var html = '<div class="page-head"><div class="ttl">' +
-      '<a class="back-link" href="#/wh/' + w.id + "?kind=" + (it.kind === "raw" ? "raw" : "final") + '" data-nav>' + icon("arrowRight") + esc(w.name) + "</a>" +
+      '<a class="back-link" href="#/wh/' + w.id + "?tab=items&kind=" + (it.kind === "raw" ? "raw" : "final") + '" data-nav>' + icon("arrowRight") + esc(w.name) + "</a>" +
       "<h1>" + esc(it.name) + "</h1>" +
       '<p>' + kindChip(it.kind) + " · " + esc(it.cat) + "</p></div>" +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<a class="btn" href="#/print/item/' + it.id + '">' + icon("receipt") + "طباعة</a>" +
-        '<a class="btn" href="#/item/' + it.id + '/edit">' + icon("edit") + "تعديل</a>" +
-        (A.can("purchases") ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "وارد</a>" : "") +
-        (A.can("sales") ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "صادر</a>" : "") +
-        '<a class="btn danger" href="#/new-doc/damage?item=' + it.id + '">' + icon("damage") + "هوالك</a>" +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/item/' + it.id + '/edit">' + icon("edit") + "تعديل</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "وارد</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "صادر</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn danger" href="#/new-doc/damage?item=' + it.id + '">' + icon("damage") + "هوالك</a>" : "") +
       "</div></div>";
 
     /* the card, in the exact order of the sketch */

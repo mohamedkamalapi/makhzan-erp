@@ -170,7 +170,7 @@
 
   function userModal(u) {
     var isNew = !u;
-    u = u || { id: "", name: "", username: "", password: "", role: "keeper", perms: ["stock"], whs: ["w5000"], branch: null };
+    u = u || { id: "", name: "", username: "", password: "", role: "keeper", perms: ["stock"], homeWh: (S.db.warehouses[0] || {}).id || null, whs: [], branch: null };
     var body = '<form id="user-form">' +
       '<div class="row-2"><div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(u.name) + '" required></div>' +
       '<div class="field"><label>الدور</label><select class="select" name="role">' + ROLES.map(function (r) {
@@ -183,11 +183,10 @@
         var on = (u.perms || []).indexOf(p[0]) > -1;
         return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="perm" value="' + p[0] + '"' + (on ? " checked" : "") + ">" + p[1] + "</label>";
       }).join("") + "</div>" +
-      '<div class="section-title" style="margin:16px 0 8px"><h2>المخازن المسموحة</h2></div>' +
-      '<div class="perm-grid">' + S.db.warehouses.map(function (w) {
-        var on = (u.whs || []).indexOf(w.id) > -1;
-        return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="wh" value="' + w.id + '"' + (on ? " checked" : "") + ">" + esc(w.name) + "</label>";
-      }).join("") + "</div>" +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>المخزن المسؤول عنه</h2></div>' +
+      '<select class="select" name="homeWh"><option value="">بدون مخزن (مشاهدة فقط)</option>' + S.db.warehouses.map(function (w) {
+        return '<option value="' + w.id + '"' + (u.homeWh === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>";
+      }).join("") + "</select>" +
       '<div class="section-title" style="margin:16px 0 8px"><h2>الفرع (لدخول الفروع)</h2></div>' +
       '<select class="select" name="branch"><option value="">بدون فرع</option>' + S.db.branches.map(function (b) {
         return '<option value="' + b.id + '"' + (u.branch === b.id ? " selected" : "") + ">" + esc(b.name) + " · " + esc(b.code) + "</option>";
@@ -211,10 +210,10 @@
     var id = el.getAttribute("data-id");
     var f = document.getElementById("user-form");
     var perms = [].slice.call(f.querySelectorAll('input[name="perm"]:checked')).map(function (c) { return c.value; });
-    var whs = [].slice.call(f.querySelectorAll('input[name="wh"]:checked')).map(function (c) { return c.value; });
+    var homeWh = f.homeWh ? (f.homeWh.value || null) : null;
     var data = {
       name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
-      role: f.role.value, perms: perms, whs: whs, branch: f.branch.value || null
+      role: f.role.value, perms: perms, homeWh: homeWh, whs: homeWh ? [homeWh] : [], branch: f.branch.value || null
     };
     if (!data.name || !data.username || !data.password) { A.toast("كمّل البيانات", "err"); return; }
     if (S.db.users.some(function (u) { return u.username.toLowerCase() === data.username.toLowerCase() && u.id !== id; })) {

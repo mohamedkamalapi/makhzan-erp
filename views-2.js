@@ -22,7 +22,8 @@
   /* ---------------- item form ---------------- */
   V["item-new"] = function (r) {
     if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("تعديل المخزون مش ضمن صلاحياتك")) };
-    var wh = A.whById(r.id) || A.visibleWarehouses()[0];
+    var wh = A.whById(r.id) || A.editableWarehouses()[0];
+    if (!wh || !A.canEditWh(wh.id)) return { html: A.shell("غير متاح", "", denied("الإضافة في المخزن ده مش من صلاحياتك")) };
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var it = {
       id: "", code: nextCode(), barcode: nextBarcode(), name: "", cat: (A.cats(kind)[0] || {}).name || "",
@@ -33,12 +34,12 @@
   V["item-edit"] = function (r) {
     var it = A.itemById(r.id);
     if (!it) return { html: A.shell("غير موجود", "", denied("الصنف مش موجود")) };
-    if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("تعديل المخزون مش ضمن صلاحياتك")) };
+    if (!A.canEditWh(it.wh)) return { html: A.shell("غير متاح", "", denied("التعديل على المخزن ده مش من صلاحياتك")) };
     return { html: itemForm(it, false), after: formAfter };
   };
 
   function itemForm(it, isNew) {
-    var whs = A.visibleWarehouses();
+    var whs = A.editableWarehouses();
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="' + (isNew ? "#/wh/" + it.wh : "#/item/" + it.id) + '" data-nav>' + icon("arrowRight") + (isNew ? "رجوع للمخزن" : "رجوع للصنف") + "</a>" +
       "<h1>" + (isNew ? "صنف جديد" : "تعديل الصنف") + "</h1><p>البيانات الأساسية والوحدات والتواريخ</p></div></div>";
@@ -131,6 +132,7 @@
     f.barcode.value = nextBarcode();
   };
   ACT["form:item-save"] = function (f) {
+    if (!A.canEditWh(f.wh.value)) { A.toast("المخزن ده مش من صلاحياتك", "err"); return; }
     var isNew = f.getAttribute("data-new") === "1";
     var id = f.getAttribute("data-id");
     var data = {
@@ -353,8 +355,10 @@
     if (!A.can(needPerm)) return { html: A.shell("غير متاح", "", denied("العملية دي مش ضمن صلاحياتك")) };
 
     var preItem = r.q.item ? A.itemById(r.q.item) : null;
-    var whs = A.visibleWarehouses();
-    var wh = preItem ? A.whById(preItem.wh) : whs[0];
+    var whs = A.editableWarehouses();
+    if (!whs.length) return { html: A.shell("غير متاح", "", denied("مفيش مخزن مسموح لك بالتسجيل فيه")) };
+    var wh = (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || whs[0];
+    if (!A.canEditWh(wh.id)) wh = whs[0];
     var meta = A.docMeta(type);
     draft = {
       type: type,
@@ -485,6 +489,7 @@
     f.date.addEventListener("change", function () { draft.date = f.date.value; });
   }
   ACT["form:doc-save"] = function (f) {
+    if (!A.canEditWh(f.wh.value)) { A.toast("المخزن ده مش من صلاحياتك", "err"); return; }
     draft.wh = f.wh.value;
     if (f.party) draft.party = f.party.value;
     draft.date = f.date.value;
