@@ -151,7 +151,7 @@
       '<div class="list-plain">' + soon.map(function (i) {
         var ex = A.expState(i);
         return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none"><span class="k" style="min-width:0;flex:1;color:var(--ink);font-weight:700">' + esc(i.name) + '</span>' +
-          '<span class="small muted num">' + A.fmtDateShort(i.exp) + '</span>' +
+          '<span class="small muted num">' + A.expDate(i) + '</span>' +
           '<span class="chip ' + ex.cls + '">' + (ex.days < 0 ? "منتهي" : "باقي " + fmt(ex.days) + " يوم") + "</span></a>";
       }).join("") + "</div></div></div>";
 
@@ -260,6 +260,9 @@
         kpi("صافي آخر جرد", lastStats ? ((lastStats.net > 0 ? "+" : lastStats.net < 0 ? "−" : "") + fmt(Math.abs(lastStats.net))) : "—",
             lastStats ? ("زيادة " + fmt(lastStats.plus) + " · عجز " + fmt(lastStats.minus)) : "—", lastStats && lastStats.net < 0 ? "var(--red)" : "") +
         "</div>";
+      html += '<div class="xl-bar"><button class="btn" data-act="xl-export" data-wh="' + w.id + '">' + icon("download") + "تصدير إكسيل</button>" +
+        (canEdit ? '<label class="btn" style="position:relative;overflow:hidden">' + icon("upload") + "استيراد إكسيل" +
+          '<input type="file" accept=".xlsx,.xls,.csv" data-chg="xl-import" data-wh="' + w.id + '" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>' : "") + "</div>";
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>جردات المخزن</h2><span class="spacer"></span>' +
         (canEdit ? '<button class="btn sm primary" data-act="count-new" data-wh="' + w.id + '">' + icon("plus") + "جرد جديد</button>" : "") +
         "</div>" + (counts.length ? '<div class="rows">' + counts.map(function (c) {
@@ -367,7 +370,7 @@
             (on("units") ? '<td style="white-space:nowrap">' + A.qtyEq(i, qty) + "</td>" : "") +
             (on("qty") ? '<td class="num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
             (on("prod") ? '<td class="num small muted">' + A.fmtDateShort(i.prod) + "</td>" : "") +
-            (on("exp") ? '<td class="num small muted">' + A.fmtDateShort(i.exp) + "</td>" : "") +
+            (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
             (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
               (st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
             '<td class="faint">' + icon("chevron") + "</td></tr>";
@@ -385,7 +388,7 @@
               (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + "</b></div>" : "") +
               (on("barcode") ? '<div class="ir-f"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
               (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
-              (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.fmtDateShort(i.exp) + "</b></div>" : "") +
+              (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
             "</div>" +
             '<div class="ir-foot">' +
               (on("units") ? A.qtyEqBig(i, qty) : "") +
@@ -429,8 +432,8 @@
       '<div class="spec-row"><span class="spec-label">اسم الصنف</span><span class="spec-value big">' + esc(it.name) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">الكمية بالقطعة</span><span class="spec-value qty-line"><b class="num huge">' + fmt(qty) + "</b>" + A.qtyEqBig(it, qty) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">تاريخ الإنتاج</span><span class="spec-value num">' + A.fmtDate(it.prod) + "</span></div>" +
-      '<div class="spec-row"><span class="spec-label">تاريخ الانتهاء</span><span class="spec-value num">' + A.fmtDate(it.exp) + " " +
-        (ex.cls !== "green" ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") + "</span></div>" +
+      '<div class="spec-row"><span class="spec-label">تاريخ الانتهاء</span><span class="spec-value num">' + A.expDate(it, 1) + " " +
+        '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" + "</span></div>" +
       '<div class="unit-strip">' + A.qtyEqBig(it, qty) + "</div></div>";
 
     html += '<div class="two-col" style="margin-top:16px">';

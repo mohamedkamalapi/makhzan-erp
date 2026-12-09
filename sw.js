@@ -1,7 +1,7 @@
-var CACHE = "makhzan-erp-v21";
+var CACHE = "makhzan-erp-v22";
 var ASSETS = [
   "./", "./index.html", "./styles.css", "./barcode.js", "./seed.js", "./app-core.js",
-  "./views-1.js", "./views-2.js", "./views-3.js", "./manifest.webmanifest",
+  "./views-1.js", "./views-2.js", "./views-3.js", "./excel.js", "./xlsx.mini.min.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./favicon.svg",
   "./almarai-400-arabic.woff2", "./almarai-700-arabic.woff2", "./almarai-800-arabic.woff2",
   "./almarai-400-latin.woff2", "./almarai-700-latin.woff2", "./almarai-800-latin.woff2"

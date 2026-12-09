@@ -1002,3 +1002,22 @@ a.row{text-decoration:none;color:inherit}
 .exp-in{text-align:center;font-weight:800}
 .card-head > svg{width:18px;height:18px;flex:0 0 auto}
 .ir-f b.num,td.num.tiny,td.num.small{white-space:nowrap}
+/* expiry colours: one per limit */
+.chip.lime{background:#EAF5D3;color:#4F7A0B}
+.chip.deep{background:#FBD9C8;color:#9E3B12}
+.chip.red{background:#FAD3D5;color:#B0262E}
+.chip.dead{background:#8B1A22;color:#fff}
+.xd{display:inline-flex;align-items:center;gap:5px;font-weight:800;white-space:nowrap}
+.xd i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.xd.xd-green{color:#0B7A45}.xd.xd-lime{color:#5E8A10}.xd.xd-orange{color:#C46A0A}.xd.xd-deep{color:#C2410C}.xd.xd-red{color:#C0313A}.xd.xd-dead{color:#8B1A22}
+.ir-f .xd{display:inline-flex;font-size:12.5px;font-weight:800}
+.xl-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.xl-bar .btn{justify-content:center;width:100%}
+.xl-prev{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.xl-n{background:var(--soft);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.xl-n b{font-size:20px;font-weight:800}.xl-n span{font-size:11px;color:var(--muted);font-weight:700}
+.xl-n.ok b{color:#0B7A45}.xl-n.bad b{color:var(--red)}
+.xl-list{border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin-bottom:10px}
+.xl-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:12.5px;border-bottom:1px solid var(--line)}
+.xl-row:last-child{border:0}
+.xl-errs{background:var(--red-soft);color:#C0313A;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700;line-height:1.8}

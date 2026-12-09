@@ -8,7 +8,7 @@
   /* ---------------- accounting (observer, read only) ---------------- */
   function acctTotals() {
     var t = { in: { c: 0, q: 0 }, out: { c: 0, q: 0 }, ret: { c: 0, q: 0 }, dmg: { c: 0, q: 0 }, adj: { c: 0, q: 0 } };
-    S.db.docs.forEach(function (d) {
+    S.db.docs.filter(A.docPass).forEach(function (d) {
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       var k = d.type === "purchase" ? "in" : d.type === "sale" ? "out" : (d.type === "ret_supplier" || d.type === "ret_customer") ? "ret" : d.type === "adjust" ? "adj" : "dmg";
       t[k].c += 1; t[k].q += q;
@@ -16,9 +16,9 @@
     return t;
   }
   function whAcctCard(w) {
-    var items = A.whItems(w.id);
+    var items = A.whItems(w.id).filter(A.itemPass);
     var pieces = items.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
-    var docs = S.db.docs.filter(function (d) { return d.wh === w.id; });
+    var docs = S.db.docs.filter(function (d) { return d.wh === w.id && A.docPass(d); });
     var q = function (types) {
       return docs.filter(function (d) { return types.indexOf(d.type) > -1; }).reduce(function (s, d) {
         return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
@@ -43,7 +43,7 @@
   };
   window.__acctDash = function () {
     var t = acctTotals();
-    var all = S.db.items;
+    var all = S.db.items.filter(A.itemPass);
     var low = all.filter(function (i) { return A.stockState(i).cls !== "green"; });
     var exp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
     var html = '<div class="kpis">' +
@@ -65,7 +65,7 @@
   V.accounting = function (r) {
     if (!A.can("accounting")) return { html: A.shell("غير متاح", "", denied("الحسابات مش ضمن صلاحياتك")) };
     var tab = r.tab || "";
-    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>';
+    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>' + A.filterBar();
     if (tab === "returns" || tab === "damages") {
       html += '<a class="back-link" href="#/accounting" data-nav>' + icon("arrowRight") + "الحسابات</a>";
     } else {
@@ -79,7 +79,7 @@
     }
 
     if (tab === "returns") {
-      var rets = S.db.docs.filter(function (d) { return d.type === "ret_supplier" || d.type === "ret_customer"; })
+      var rets = S.db.docs.filter(function (d) { return (d.type === "ret_supplier" || d.type === "ret_customer") && A.docPass(d); })
         .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       var totIn = rets.filter(function (d) { return d.type === "ret_customer"; }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
       var totOut = rets.filter(function (d) { return d.type === "ret_supplier"; }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
@@ -100,7 +100,7 @@
     }
 
     if (tab === "damages") {
-      var dmg = S.db.docs.filter(function (d) { return d.type === "damage"; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      var dmg = S.db.docs.filter(function (d) { return d.type === "damage" && A.docPass(d); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
       var tot = dmg.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
       html += '<div class="kpis"><div class="kpi"><div class="lbl">إجمالي الهوالك</div><div class="val num" style="color:var(--red)">' + fmt(tot) + '</div><div class="sub">قطعة</div></div>' +
         '<div class="kpi"><div class="lbl">عدد العمليات</div><div class="val num">' + dmg.length + '</div><div class="sub">حركة</div></div>' +
@@ -184,7 +184,7 @@
         var d = countDiff(l);
         return '<div class="count-row" data-item="' + l.item + '">' +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
-          '<div class="cr-sub num">' + esc(it.barcode || "") + (it.code ? " · " + esc(it.code) : "") + "</div></div>" +
+          '<div class="cr-sub num">' + esc(it.barcode || "") + (it.code ? " · " + esc(it.code) : "") + (it.exp ? " · " + A.expDate(it) : "") + "</div></div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit
             ? '<input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">'
@@ -721,6 +721,7 @@
           '<input type="file" accept="application/json" data-act="import-backup" style="position:absolute;inset:0;opacity:0"></label>' +
         '<button class="btn danger" data-act="reset-demo">' + icon("trash") + "إرجاع البيانات التجريبية</button>" +
       "</div></div>";
+    html += (window.__zeroCard ? window.__zeroCard() : "");
     html += '<div class="notice grey" style="margin-top:14px">' + icon("info") +
       "<div>البيانات محفوظة على الجهاز ده. النسخة الاحتياطية بتنزّل ملف تقدر ترجعه في أي وقت.</div></div>";
     return html;
@@ -780,7 +781,7 @@
         (d.name ? "<tr><th>اسم الصنف</th><td class=\"big\">" + esc(it.name) + "</td></tr>" : "") +
         (d.qty ? '<tr><th>الكمية بالقطعة</th><td class="num big">' + fmt(qty) + "</td></tr>" : "") +
         (d.dates ? "<tr><th>تاريخ الإنتاج</th><td class=\"num\">" + A.fmtDate(it.prod) + "</td></tr>" +
-          "<tr><th>تاريخ الانتهاء</th><td class=\"num\">" + A.fmtDate(it.exp) + "</td></tr>" : "") +
+          "<tr><th>تاريخ الانتهاء</th><td class=\"num\">" + A.expDate(it, 1) + "</td></tr>" : "") +
         (d.wh ? "<tr><th>المخزن</th><td>" + esc(A.whById(it.wh).name) + "</td></tr>" : "") +
         "</table>" +
         (d.units ? '<div class="print-units"><div><span>ر</span><b class="num">' + fmt(p.cartons) + "</b><i>كرتونة</i></div>" +
@@ -817,7 +818,7 @@
         if (show("name")) cells.push("<td>" + esc(it ? it.name : "—") + "</td>");
         if (show("code")) cells.push('<td class="num tiny">' + esc(it ? it.code : "") + "</td>");
         if (show("barcode")) cells.push('<td class="num tiny">' + esc(it ? it.barcode : "") + "</td>");
-        if (show("dates")) cells.push('<td class="num tiny">' + (it ? A.fmtDateShort(it.prod) : "") + '</td><td class="num tiny">' + (it ? A.fmtDateShort(it.exp) : "") + "</td>");
+        if (show("dates")) cells.push('<td class="num tiny">' + (it ? A.fmtDateShort(it.prod) : "") + '</td><td class="num tiny">' + (it ? A.expDate(it) : "") + "</td>");
         if (show("qty")) cells.push('<td class="c-qty num"><b>' + fmt(l.qty) + "</b></td>");
         if (show("units")) {
           var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
@@ -858,7 +859,7 @@
             (d.code ? '<td class="num">' + esc(i.code) + "</td>" : "") +
             (d.name ? "<td>" + esc(i.name) + "</td>" : "") +
             '<td class="num"><b>' + fmt(q) + "</b><br><span class=\"tiny muted\">" + A.qtyWords(i, q) + "</span></td>" +
-            (d.dates ? '<td class="num tiny">' + A.fmtDateShort(i.prod) + '</td><td class="num tiny">' + A.fmtDateShort(i.exp) + "</td>" : "") +
+            (d.dates ? '<td class="num tiny">' + A.fmtDateShort(i.prod) + '</td><td class="num tiny">' + A.expDate(i) + "</td>" : "") +
             "</tr>";
         }).join("") + "</tbody></table>" +
         (d.sign ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div></div>' : "") +

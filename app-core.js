@@ -226,11 +226,19 @@
   }
   function expState(item) {
     var d = daysLeft(item.exp);
-    if (d < 0) return { tone: "red", label: "منتهي", cls: "red", days: d };
     var T = expiryLimits();
-    if (d <= T[2]) return { tone: "red", label: "باقي " + d + " يوم", cls: "red", days: d };
-    if (d <= T[0]) return { tone: "orange", label: "باقي " + d + " يوم", cls: "orange", days: d };
+    var lbl = "باقي " + d + " يوم";
+    if (d < 0) return { tone: "red", label: "منتهي", cls: "dead", days: d };
+    if (d <= T[3]) return { tone: "red", label: lbl, cls: "red", days: d };
+    if (d <= T[2]) return { tone: "orange", label: lbl, cls: "deep", days: d };
+    if (d <= T[1]) return { tone: "orange", label: lbl, cls: "orange", days: d };
+    if (d <= T[0]) return { tone: "green", label: lbl, cls: "lime", days: d };
     return { tone: "green", label: "سليم · " + d + " يوم", cls: "green", days: d };
+  }
+  function expDate(item, full) {
+    if (!item || !item.exp) return "—";
+    var ex = expState(item);
+    return '<span class="xd xd-' + ex.cls + '"><i></i>' + (full ? fmtDate(item.exp) : fmtDateShort(item.exp)) + "</span>";
   }
   function stockState(item) {
     var q = itemStock(item);
@@ -742,7 +750,7 @@
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
     cats: cats, catKind: catKind, catName: catName,
-    expState: expState, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
+    expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
     roleLabel: roleLabel, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
