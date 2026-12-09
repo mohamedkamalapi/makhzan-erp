@@ -158,11 +158,16 @@
       var c = S.db.customers.filter(function (x) { return x.id === doc.party; })[0];
       return c ? c.name : "—";
     }
+    if (doc.type === "transfer_out" || doc.type === "transfer_in") {
+      var tw = (S.db.warehouses || []).filter(function (x) { return x.id === doc.party; })[0];
+      return tw ? tw.name : "—";
+    }
     return "هوالك داخلية";
   }
   function partyLabel(doc) {
     if (doc.type === "purchase" || doc.type === "ret_supplier") return "المورد";
     if (doc.type === "sale" || doc.type === "ret_customer") return "العميل";
+    if (doc.type === "transfer_out" || doc.type === "transfer_in") return "المخزن المستلم";
     return "المخزن";
   }
 
@@ -269,6 +274,11 @@
     return '<span class="qty-eq qty-eq-lg">' + cells.map(function (c) {
       return '<span class="q' + (c[2] ? "" : " zero") + '"><em>' + c[1] + '</em><b class="num">' + fmt(c[2]) + '</b><span class="ic">' + icon(c[0]) + "</span></span>";
     }).join("") + "</span>";
+  }
+  function convNote(item) {
+    if (!item) return "";
+    var ppb = item.ppb || 1, bpc = item.bpc || 1;
+    return '<div class="conv-note">الكرتونة = ' + fmt(bpc) + " علبة · العلبة = " + fmt(ppb) + " قطعة</div>";
   }
   function qtyWords(item, qty) { return qtyEq(item, qty); }
   function qtyChips(item, qty) {
@@ -723,8 +733,17 @@
     return "مستخدم";
   }
 
+  function prodBar() {
+    var cur = route().q.tab || "items";
+    var tabs = [["items", "layers", "الأصناف"], ["in", "in", "وارد"], ["out", "out", "صادر"], ["moves", "list", "سجل الحركات"], ["count", "check", "الجرد"], ["damages", "damage", "الهوالك"]];
+    return '<nav class="mobile-nav prod-nav">' + tabs.map(function (t) {
+      return '<a href="#/wh/wprod?tab=' + t[0] + '" data-nav class="' + (cur === t[0] ? "active" : "") + '">' + icon(t[1]) + "<span>" + t[2] + "</span></a>";
+    }).join("") + "</nav>";
+  }
+
   function mobileNav() {
     var r = route();
+    if (r.name === "wh" && r.id === "wprod" && can("stock")) return prodBar();
     var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id || "w5000";
     var items = [
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
@@ -875,7 +894,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,

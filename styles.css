@@ -1203,3 +1203,13 @@ a.row{text-decoration:none;color:inherit}
 .perm-line{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px}
 .perm-line>span{font-weight:700;font-size:13px;color:var(--ink)}
 .perm-line .select{max-width:150px}
+
+/* production bottom tabs + unit notice */
+.line-edit .conv{display:flex;flex-direction:column;gap:5px;align-items:flex-start;padding-bottom:12px}
+.conv-note{font-size:10.5px;font-weight:600;color:var(--faint);line-height:1.5;white-space:nowrap}
+@media (max-width:920px){
+  .mobile-nav.prod-nav{overflow-x:auto;gap:0;padding-inline:2px;scrollbar-width:none}
+  .mobile-nav.prod-nav::-webkit-scrollbar{display:none}
+  .mobile-nav.prod-nav a{flex:1 1 0;min-width:0;font-size:9.5px;padding:5px 1px;line-height:1.15;text-align:center}
+  .mobile-nav.prod-nav a svg{width:19px;height:19px}
+}

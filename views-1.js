@@ -155,7 +155,6 @@
       '<div style="display:flex;gap:8px">' +
         (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
         (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
-        (u.role === "production" ? '<a class="btn primary" href="#/transfer-new">' + icon("out") + "تحويل لمخزن</a>" : "") +
       "</div></div>";
 
     html += '<div class="kpis">' +
@@ -253,26 +252,21 @@
         (S.user && S.user.role === "keeper" ? "" :
           '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>") +
       "</div></div>";
-    if (isProdWh) {
-      var pendT = A.pendingTransfers();
-      html += '<div class="xl-bar"><a class="btn primary" href="#/transfer-new" data-nav>' + icon("out") + "تحويل لمخزن</a>" +
-        '<a class="btn" href="#/transfers" data-nav>' + icon("list") + "التحويلات" +
-        (pendT ? ' <span class="badge num">' + fmt(pendT) + "</span>" : "") + "</a></div>";
-    }
 
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh
-      ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock]]
+      ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock], ["damages", "الهوالك", "damage", canStock]]
       : [["items", "الأصناف", "layers", canStock], ["in", "مشتريات", "in", canBuy], ["out", "مبيعات", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
     var tabs = allTabs.filter(function (t) { return t[3]; });
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><nav class="wh-rail">' + tabs.map(function (t) {
       return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
     }).join("") + '</nav><div class="wh-main">';
-    html += '<div class="seg wh-seg">' + tabs.map(function (t) {
-      return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
-    }).join("") + "</div>";
-
+    if (!isProdWh) {
+      html += '<div class="seg wh-seg">' + tabs.map(function (t) {
+        return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
+      }).join("") + "</div>";
+    }
     if (tab === "items") {
       var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
       var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
@@ -333,6 +327,30 @@
     }
 
     if (tab === "in" || tab === "out" || tab === "ret" || tab === "moves" || tab === "damages") {
+      if (isProdWh && tab === "out") {
+        var tlist = (A.transfers() || []).slice().sort(function (a, b) { return (b.no || 0) - (a.no || 0); });
+        var tq = tlist.reduce(function (s, t) { return s + t.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+        var tpend = tlist.filter(function (t) { return t.status === "pending"; }).length;
+        html += '<div class="kpis">' +
+          kpi("عدد الأذون", fmt(tlist.length), "إذن صرف") +
+          kpi("إجمالي القطع", fmt(tq), "قطعة") +
+          kpi("منتظر الاستلام", fmt(tpend), "عند المخازن") +
+          kpi("آخر صادر", tlist.length ? A.fmtDateShort(tlist[0].date) : "—", tlist.length ? ("ت-" + tlist[0].no) : "مفيش") +
+          "</div>";
+        html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>صادر للمخازن</h2><span class="spacer"></span>' +
+          (canEdit && A.canEdit("stock") ? '<a class="btn sm primary" href="#/new-doc/sale?wh=wprod">' + icon("out") + "صادر جديد</a>" : "") +
+          "</div>" + (tlist.length ? '<div class="rows doc-grid">' + tlist.map(function (t) {
+            var dw = A.whById(t.to);
+            var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+            var chip = t.status === "approved" ? '<span class="chip green">اتستلم</span>' : t.status === "rejected" ? '<span class="chip red">مرفوض</span>' : '<span class="chip orange">منتظر الموافقة</span>';
+            return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("out") + "</span>" +
+              '<div class="grow"><div class="title">صادر للمخزن · ' + esc(dw ? dw.name : "") + "</div>" +
+              '<div class="sub"><span class="num">ت-' + t.no + "</span><span>·</span><span>" + A.fmtDate(t.date) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
+              '<div class="end">' + chip + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
+          }).join("") + "</div>" : '<div class="empty"><div class="ico">' + icon("out") + '</div>مفيش صادر لسه</div>') + "</div>";
+        html += "</div></div>";
+        return { html: A.shell("", "", html) };
+      }
       var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer", "adjust"];
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = [tf];
@@ -341,7 +359,7 @@
         if (isProdWh) {
           var dn = A.docNet(d);
           if (tab === "in") return dn > 0;
-          if (tab === "out") return dn < 0;
+          if (tab === "damages") return d.type === "damage";
           return true;
         }
         return types.indexOf(d.type) > -1;
@@ -350,10 +368,10 @@
       var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
 
       var titles = isProdWh
-        ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج" }
+        ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج", damages: "هوالك الإنتاج" }
         : { in: "مشتريات المخزن", out: "مبيعات المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
       var adds = isProdWh
-        ? { out: ["#/transfer-new", "out", "تحويل لمخزن"] }
+        ? { damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] }
         : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
       var addOk = { in: A.canEdit("purchases"), out: A.canEdit("sales"), ret: A.canEdit("sales") || A.canEdit("purchases"), damages: A.canEdit("stock") };
 

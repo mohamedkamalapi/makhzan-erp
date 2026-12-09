@@ -1070,7 +1070,25 @@
       title: "وارد من التصنيع",
       body: '<form id="prodin-form"><div class="field"><label>الصنف</label><select class="select" name="code">' + opts + "</select></div>" +
         '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div></form>',
-      footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
+      footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn" data-act="prod-in-new">' + icon("plus") + 'صنف جديد</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
+    });
+  };
+  ACT["prod-in-new"] = function () {
+    A.closeModal();
+    window.__itemQuick("wprod", function (id) {
+      var it = A.itemById(id);
+      if (!it) return;
+      ACT["prod-in"]();
+      setTimeout(function () {
+        var f = document.getElementById("prodin-form");
+        if (!f) return;
+        var opt = document.createElement("option");
+        opt.value = it.code;
+        opt.textContent = it.name + " · " + it.code;
+        opt.selected = true;
+        f.code.appendChild(opt);
+        if (f.qty) f.qty.focus();
+      }, 80);
     });
   };
   ACT["prod-in-save"] = function () {
@@ -1114,7 +1132,7 @@
     var items = prodStockItems();
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/wprod" data-nav>' + icon("arrowRight") + "الإنتاج</a>" +
-      "<h1>تحويل للمخزن</h1><p>الكمية تتخصم من الإنتاج بعد موافقة المخزن</p></div></div>";
+      "<h1>صادر للمخزن</h1></div></div>";
     html += '<div class="card"><div class="card-body">' +
       '<div class="field"><label>المخزن المستلم</label><select class="input" data-role="t-wh">' +
         whs.map(function (w) { return '<option value="' + w.id + '"' + (tDraft.to === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
@@ -1231,9 +1249,20 @@
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
     var w = A.whById(t.to);
-    var lines = t.lines.map(function (l) { return { item: l.item, qty: l.qty }; });
-    S.db.docs.push({ id: "dT" + Date.now() + "a", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: null, date: A.todayISO(), note: "تحويل ت-" + t.no + " إلى " + (w ? w.name : ""), by: t.by, lines: lines });
-    S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: null, date: A.todayISO(), note: "استلام تحويل ت-" + t.no + " من الإنتاج", by: S.user.name, lines: lines });
+    var mapped = t.lines.map(function (l, k) {
+      var src = A.itemById(l.item);
+      if (!src) return { item: l.item, qty: l.qty };
+      var key = src.code || src.barcode || src.name;
+      var twin = S.db.items.filter(function (x) { return x.wh === t.to && (x.code || x.barcode || x.name) === key; })[0];
+      if (!twin) {
+        twin = JSON.parse(JSON.stringify(src));
+        twin.id = "itT" + String(Date.now()).slice(-6) + k;
+        twin.wh = t.to;
+        S.db.items.push(twin);
+      }
+      return { item: twin.id, qty: l.qty };
+    });
+    S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
     t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
@@ -1244,6 +1273,7 @@
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
     t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO();
-    A.save(); A.toast("اترفض التحويل", "ok"); A.render();
+    S.db.docs.push({ id: "dTr" + Date.now(), type: "adjust", no: nextDocNo("adjust"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1 }; }) });
+    A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض الصادر ورجع للإنتاج", "ok"); A.render();
   };
 })();
