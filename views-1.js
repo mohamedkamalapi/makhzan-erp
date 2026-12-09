@@ -239,6 +239,8 @@
           '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
         "</div>";
       html += A.filterBar(w.id);
+      html += '<div class="xl-bar"><button class="btn" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة PDF</button>" +
+        '<button class="btn" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "تصدير إكسل</button></div>";
       html += '<div class="card"><div class="card-head">' +
         '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
         "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
@@ -260,8 +262,10 @@
         kpi("صافي آخر جرد", lastStats ? ((lastStats.net > 0 ? "+" : lastStats.net < 0 ? "−" : "") + fmt(Math.abs(lastStats.net))) : "—",
             lastStats ? ("زيادة " + fmt(lastStats.plus) + " · عجز " + fmt(lastStats.minus)) : "—", lastStats && lastStats.net < 0 ? "var(--red)" : "") +
         "</div>";
-      html += '<div class="xl-bar"><button class="btn" data-act="xl-export" data-wh="' + w.id + '">' + icon("download") + "تصدير إكسيل</button>" +
-        (canEdit ? '<label class="btn" style="position:relative;overflow:hidden">' + icon("upload") + "استيراد إكسيل" +
+      html += '<div class="xl-bar">' +
+        '<button class="btn" data-act="xl-template" data-wh="' + w.id + '">' + icon("download") + "تحميل نموذج إكسيل</button>" +
+        '<button class="btn" data-act="xl-export" data-wh="' + w.id + '">' + icon("download") + "تصدير الأصناف</button>" +
+        (canEdit ? '<label class="btn primary xl-wide" style="position:relative;overflow:hidden">' + icon("upload") + "استيراد إكسيل" +
           '<input type="file" accept=".xlsx,.xls,.csv" data-chg="xl-import" data-wh="' + w.id + '" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>' : "") + "</div>";
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>جردات المخزن</h2><span class="spacer"></span>' +
         (canEdit ? '<button class="btn sm primary" data-act="count-new" data-wh="' + w.id + '">' + icon("plus") + "جرد جديد</button>" : "") +
