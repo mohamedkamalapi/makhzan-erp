@@ -162,11 +162,11 @@
     return "المخزن";
   }
 
-  var USER_COLORS = [["", "أساسي", "#0A6BFF"], ["green", "أخضر", "#059669"], ["red", "أحمر", "#DC2626"], ["orange", "برتقالي", "#EA580C"], ["purple", "بنفسجي", "#7C3AED"], ["teal", "تركواز", "#0D9488"], ["grey", "رمادي", "#475569"]];
+  var USER_COLORS = [["", "أساسي", "#7A1F8C"], ["green", "أخضر", "#059669"], ["red", "أحمر", "#DC2626"], ["orange", "برتقالي", "#EA580C"], ["purple", "بنفسجي", "#7C3AED"], ["teal", "تركواز", "#0D9488"], ["grey", "رمادي", "#475569"]];
   function userColor(u) {
     var k = (u && u.color) || "";
     var hit = USER_COLORS.filter(function (c) { return c[0] === k; })[0];
-    return hit ? hit[2] : "#0A6BFF";
+    return hit ? hit[2] : "#7A1F8C";
   }
 
   var DOC_META = {
@@ -542,6 +542,20 @@
     var ids = S.user.viewWhs || defaultViewWhs(S.user);
     return all.filter(function (w) { return ids.indexOf(w.id) > -1; });
   }
+  /* warehouse identity colours follow the logo palette */
+  var WH_COLOR_MAP = { "#0A6BFF": "#7A1F8C", "#6E56CF": "#8B3E9E", "#C2410C": "#EE7B1E", "#2A5CD6": "#7A1F8C", "#1E45A3": "#5C1468" };
+  function whColor(w) {
+    var c = ((w && w.color) || "").toUpperCase();
+    return WH_COLOR_MAP[c] || (w && w.color) || "#7A1F8C";
+  }
+  /* the warehouse a user lands on: his own, else the first one he can see */
+  function defaultWh() {
+    var vis = visibleWarehouses();
+    if (!vis.length) return null;
+    var h = S.user && S.user.homeWh;
+    var hit = h ? vis.filter(function (x) { return x.id === h; })[0] : null;
+    return hit || vis[0];
+  }
   /* writing is limited to the user's own warehouse */
   function canEditWh(whId) {
     if (!S.user || !whId) return false;
@@ -880,7 +894,7 @@
   function whGroup(w, active) {
     var open = S.ui.groupOpen['wh-' + w.id] === true;
     return '<div class="nav-group' + (open ? '' : ' collapsed') + '"><div class="nav-label" data-act="toggle-group" data-key="wh-' + w.id + '">' +
-      '<span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + w.color + '"></span>' + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
+      '<span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + whColor(w) + '"></span>' + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
       '<div class="nav-children">' + whChildren(w, active) + "</div></div>";
   }
 
@@ -890,7 +904,7 @@
     var whs = visibleWarehouses();
     var stockActive = whs.some(function (w) { return r.name === "wh" && r.id === w.id; }) || r.name === "item" || r.name === "item-new";
     var html = "";
-    html += '<div class="brand"><div class="brand-mark">' + icon("layers", "") + "</div>" +
+    html += '<div class="brand"><img class="brand-logo" src="logo-mark.png" alt="">' +
       '<div class="brand-txt"><strong>' + esc(S.db.org.name) + "</strong><span>" + esc(S.db.org.sub) + "</span></div></div>" +
       '<div class="nav-scroll">';
 
@@ -960,7 +974,7 @@
       var cw = visibleWarehouses().filter(function (w) { return w.id === r.id; })[0];
       if (cw) return whBar(cw);
     }
-    var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id || "w5000";
+    var own = (defaultWh() || {}).id || "w5000";
     var items = [
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
       { href: "#/wh/" + own, ico: "layers", label: (S.user && S.user.role === "production") ? "الإنتاج" : "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
@@ -1023,7 +1037,7 @@
     }
     var LEGACY = { movements: "moves", damages: "damages", purchases: "in", sales: "out" };
     if (LEGACY[r.name]) {
-      var own = (S.user && S.user.homeWh) || (visibleWarehouses()[0] || {}).id;
+      var own = (defaultWh() || {}).id;
       location.replace("#/wh/" + own + "?tab=" + LEGACY[r.name]);
       return;
     }
@@ -1160,7 +1174,7 @@
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,
-    expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
+    expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses, defaultWh: defaultWh, whColor: whColor,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
     roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
