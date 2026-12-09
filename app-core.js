@@ -718,8 +718,13 @@
       return;
     }
     if (act === "logout") {
-      setSession(null);
-      S.user = null;
+      if (e && e.preventDefault) e.preventDefault();
+      confirmDialog({ title: "تسجيل الخروج", text: "متأكد إنك عايز تسجل الخروج من <b>" + esc(S.user ? S.user.name : "") + "</b>؟", ok: "تسجيل الخروج" }).then(function (ok) {
+        if (!ok) return;
+        setSession(null);
+        S.user = null;
+        render();
+      });
       return;
     }
     var fn = ACTIONS[act];
