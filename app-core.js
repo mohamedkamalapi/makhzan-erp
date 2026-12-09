@@ -81,13 +81,7 @@
       S.db = window.buildSeed();
       save();
     }
-    if (S.db && S.db.users) {
-      /* one-time upgrade: any password still stored as text becomes salt + hash */
-      var legacy = S.db.users.filter(function (u) { return u.password; });
-      if (legacy.length) {
-        Promise.all(legacy.map(function (u) { return setPassword(u, u.password); })).then(function () { save(); });
-      }
-    }
+    upgradePasswords();
     var uid = null;
     try { uid = localStorage.getItem(SESSION_KEY); } catch (e) {}
     if (uid) S.user = S.db.users.filter(function (u) { return u.id === uid; })[0] || null;
@@ -234,6 +228,18 @@
     });
   }
   function needsUpgrade(u) { return !!(u && (u.password || (u.pwHash && !u.pwSalt))); }
+  /* any password still stored as text becomes salt + hash, once */
+  var _pwUpgrading = false;
+  function upgradePasswords() {
+    if (_pwUpgrading || !S.db || !S.db.users) return;
+    var legacy = S.db.users.filter(function (u) { return u.password; });
+    if (!legacy.length) return;
+    _pwUpgrading = true;
+    Promise.all(legacy.map(function (u) { return setPassword(u, u.password); })).then(function () {
+      _pwUpgrading = false;
+      save();
+    }).catch(function () { _pwUpgrading = false; });
+  }
 
   var _stockCache = null;
   function invalidate() { _stockCache = null; }
@@ -1136,7 +1142,7 @@
     uid: uid, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
-    pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade,
+    pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
