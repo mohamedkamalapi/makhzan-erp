@@ -270,7 +270,7 @@
     }
 
     html += "</div></div>";
-    return { html: A.shell(esc(w.name), "", html) };
+    return { html: A.shell("", "", html) };
   };
 
   function whDocs(docs, emptyMsg) {

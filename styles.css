@@ -769,3 +769,14 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
 .ir-f b{display:block;font-size:12px;font-weight:800;color:#12305F;margin-top:1px;letter-spacing:.2px}
 .ir-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ir-chips{display:flex;gap:5px;flex-wrap:wrap}
+
+/* tabs back on top, side rail off, slightly bigger tabs */
+.wh-layout{display:block}
+.wh-rail{display:none !important}
+.seg.wh-seg{display:inline-flex;margin-bottom:16px}
+.seg.wh-seg a{padding:12px 20px;font-size:14px;border-radius:11px}
+@media (max-width:920px){
+  .seg.wh-seg a{padding:11px 16px;font-size:13.5px}
+}
+/* print: unit columns */
+.inv-table .c-u{width:64px;text-align:center}

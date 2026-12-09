@@ -465,7 +465,7 @@
       if (show("barcode")) cols.push("<th>الباركود</th>");
       if (show("dates")) cols.push("<th>الإنتاج</th><th>الانتهاء</th>");
       if (show("qty")) cols.push('<th class="c-qty">الكمية (قطعة)</th>');
-      if (show("units")) cols.push("<th>التفصيل</th>");
+      if (show("units")) cols.push('<th class="c-u">كرتونة</th><th class="c-u">علبة</th><th class="c-u">قطعة</th>');
 
       var rows = doc.lines.map(function (l, i) {
         var it = A.itemById(l.item);
@@ -475,7 +475,10 @@
         if (show("barcode")) cells.push('<td class="num tiny">' + esc(it ? it.barcode : "") + "</td>");
         if (show("dates")) cells.push('<td class="num tiny">' + (it ? A.fmtDateShort(it.prod) : "") + '</td><td class="num tiny">' + (it ? A.fmtDateShort(it.exp) : "") + "</td>");
         if (show("qty")) cells.push('<td class="c-qty num"><b>' + fmt(l.qty) + "</b></td>");
-        if (show("units")) cells.push("<td>" + (it ? A.qtyEq(it, l.qty) : "") + "</td>");
+        if (show("units")) {
+          var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
+          cells.push('<td class="c-u num">' + fmt(pr.cartons) + '</td><td class="c-u num">' + fmt(pr.boxes) + '</td><td class="c-u num">' + fmt(pr.pieces) + "</td>");
+        }
         return "<tr>" + cells.join("") + "</tr>";
       }).join("");
 
