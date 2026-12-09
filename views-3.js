@@ -4,6 +4,9 @@
   var esc = A.esc, fmt = A.fmt, icon = A.icon;
   var denied = window.__deniedCard;
   var kpi = window.__kpi || function () { return ""; };
+  function bchip(it) {
+    return it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
+  }
 
   /* ---------------- accounting (observer, read only) ---------------- */
   function acctTotals() {
@@ -477,7 +480,7 @@
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
             return "<tr><td class='st-name'>" + esc(g.name) + "</td>" +
               "<td class='b'>" + fmt(g.bal) + "</td>" +
-              "<td class='n'>" + esc(g.code || "\u2014") + "</td>" +
+              "<td class='n'>" + esc(g.code || "\u2014") + (it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "") + "</td>" +
               "<td class='n'>" + esc(it && it.barcode ? it.barcode : "\u2014") + "</td>" +
               "<td>" + (it ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
               "<td>" + (it ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
@@ -1048,7 +1051,7 @@
         '<h2 class="print-title">بطاقة صنف</h2>' +
         '<table class="print-table">' +
         (d.barcode ? "<tr><th>الباركود</th><td>" + window.Barcode.block(it.barcode) + "</td></tr>" : "") +
-        (d.code ? '<tr><th>كود الصنف</th><td class="num big">' + esc(it.code) + "</td></tr>" : "") +
+        (d.code ? '<tr><th>كود الصنف</th><td class="num big">' + esc(it.code) + bchip(it) + "</td></tr>" : "") +
         (d.name ? "<tr><th>اسم الصنف</th><td class=\"big\">" + esc(it.name) + "</td></tr>" : "") +
         (d.qty ? '<tr><th>الكمية بالقطعة</th><td class="num big">' + fmt(qty) + "</td></tr>" : "") +
         (d.dates ? "<tr><th>تاريخ الإنتاج</th><td class=\"num\">" + A.fmtDate(it.prod) + "</td></tr>" +
@@ -1077,7 +1080,7 @@
         items.map(function (i) {
           var q = A.itemStock(i);
           return "<tr>" + (d.barcode ? '<td class="num tiny">' + esc(i.barcode) + "</td>" : "") +
-            (d.code ? '<td class="num">' + esc(i.code) + "</td>" : "") +
+            (d.code ? '<td class="num">' + esc(i.code) + bchip(i) + "</td>" : "") +
             (d.name ? "<td>" + esc(i.name) + "</td>" : "") +
             '<td class="num"><b>' + fmt(q) + "</b><br><span class=\"tiny muted\">" + A.qtyWords(i, q) + "</span></td>" +
             (d.dates ? '<td class="num tiny">' + A.fmtDateShort(i.prod) + '</td><td class="num tiny">' + A.expDate(i) + "</td>" : "") +
