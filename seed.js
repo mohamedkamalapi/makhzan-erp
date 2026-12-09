@@ -214,11 +214,6 @@
     });
     items = items.concat(prodItems);
 
-    users.push({
-      id: "u6", name: "إدارة الإنتاج", username: "prod", password: "1234", role: "production",
-      homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null
-    });
-
     docs.push({
       id: "dP1", type: "adjust", no: 1, wh: "wprod", party: null, date: daysAgo(0), note: "رصيد افتتاحي عند الإنتاج",
       by: "مسؤول الإنتاج", lines: [{ item: "itP1", qty: 240, dir: 1 }, { item: "itP2", qty: 120, dir: 1 }]
