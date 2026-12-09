@@ -655,7 +655,12 @@
     if (!location.hash) location.hash = S.user ? "#/" : "#/login";
     render();
     if ("serviceWorker" in navigator && location.protocol === "https:") {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+        reg.update().catch(function () {});
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") reg.update().catch(function () {});
+        });
+      }).catch(function () {});
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

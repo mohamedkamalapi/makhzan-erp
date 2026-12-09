@@ -1,4 +1,4 @@
-var CACHE = "makhzan-erp-v7";
+var CACHE = "makhzan-erp-v8";
 var ASSETS = [
   "./", "./index.html", "./styles.css", "./barcode.js", "./seed.js", "./app-core.js",
   "./views-1.js", "./views-2.js", "./views-3.js", "./manifest.webmanifest",
@@ -15,15 +15,33 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener("fetch", function (e) {
-  if (e.request.method !== "GET") return;
-  e.respondWith(caches.match(e.request).then(function (hit) {
-    if (hit) return hit;
-    return fetch(e.request).then(function (res) {
-      if (res && res.ok && e.request.url.indexOf(location.origin) === 0) {
+  var req = e.request;
+  if (req.method !== "GET") return;
+  var url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== location.origin) return;
+  var isNav = req.mode === "navigate";
+  var isCode = /\.(?:js|css|html|webmanifest)$/.test(url.pathname) || url.pathname === "/";
+  if (isNav || isCode) {
+    e.respondWith(fetch(req, { cache: "no-store" }).then(function (res) {
+      if (res && res.ok) {
         var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
       }
       return res;
-    }).catch(function () { return caches.match("./index.html"); });
+    }).catch(function () {
+      return caches.match(req).then(function (hit) { return hit || caches.match("./index.html"); });
+    }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function (hit) {
+    if (hit) return hit;
+    return fetch(req).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    });
   }));
 });

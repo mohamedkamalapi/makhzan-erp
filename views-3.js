@@ -406,6 +406,30 @@
           "<div><span>ق</span><b class=\"num\">" + fmt(p.pieces) + "</b><i>قطعة</i></div></div>" : "") +
         (d.sign ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div></div>' : "") +
         "</div>";
+    } else if (what === "doc") {
+      var doc = S.db.docs.filter(function (x) { return x.id === id; })[0];
+      if (!doc) return { html: A.shell("غير موجود", "", denied("الحركة مش موجودة")) };
+      var dm = A.docMeta(doc.type);
+      var dwh = A.whById(doc.wh);
+      body = '<div class="print-sheet">' +
+        (d.org ? '<div class="print-head"><div class="print-logo">' + icon("layers") + "</div><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
+          '<div class="print-meta">' + A.fmtDate(doc.date) + "</div></div>" : "") +
+        '<h2 class="print-title">' + dm.full + "</h2>" +
+        '<div class="print-code">كود الفاتورة <b class="num">' + A.docNo(doc) + "</b></div>" +
+        '<table class="print-table">' +
+        "<tr><th>المخزن</th><td>" + esc(dwh ? dwh.name : "") + "</td></tr>" +
+        (doc.type !== "damage" ? "<tr><th>" + A.partyLabel(doc) + "</th><td>" + esc(A.partyName(doc)) + "</td></tr>" : "") +
+        (doc.note ? "<tr><th>ملاحظة</th><td>" + esc(doc.note) + "</td></tr>" : "") +
+        "</table>" +
+        '<table class="print-table print-list" style="margin-top:14px"><thead><tr><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>التفصيل</th></tr></thead><tbody>' +
+        doc.lines.map(function (l) {
+          var it = A.itemById(l.item);
+          return "<tr><td>" + esc(it ? it.name : "—") + '</td><td class="num tiny">' + esc(it ? it.barcode : "") + "</td>" +
+            '<td class="num"><b>' + fmt(l.qty) + "</b></td><td>" + (it ? A.qtyEq(it, l.qty) : "") + "</td></tr>";
+        }).join("") +
+        '</tbody><tfoot><tr><th colspan="2">الإجمالي</th><th class="num">' + fmt(doc.lines.reduce(function (x, l) { return x + l.qty; }, 0)) + "</th><th>قطعة</th></tr></tfoot></table>" +
+        (d.sign ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div></div>' : "") +
+        "</div>";
     } else {
       var w = A.whById(id) || S.db.warehouses[0];
       var items = A.whItems(w.id).filter(function (i) { return i.kind === (r.q.kind === "raw" ? "raw" : "final"); });

@@ -46,7 +46,8 @@
         "<dt>الملاحظة</dt><dd>" + esc(doc.note || "—") + "</dd>" +
         "<dt>بواسطة</dt><dd>" + esc(doc.by || "—") + "</dd></div>" +
         '<div class="section-title" style="margin-top:4px"><h2>الأصناف</h2><span class="chip line num">' + doc.lines.length + " صنف</span></div>" + rows,
-      footer: '<button class="btn" data-act="modal-close">إغلاق</button>'
+      footer: '<a class="btn primary" href="#/print/doc/' + doc.id + '" data-act="modal-close">' + icon("receipt") + "طباعة</a>" +
+        '<button class="btn ghost" data-act="modal-close">إغلاق</button>'
     });
   }
   ACT["doc-open"] = function (el) {
