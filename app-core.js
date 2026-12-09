@@ -10,6 +10,14 @@
   };
 
   /* ---------- storage ---------- */
+  function fixNames(o) {
+    if (!o || typeof o !== "object") return;
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (typeof v === "string") { if (v.indexOf("جلاس بي") > -1) o[k] = v.split("جلاس بي").join("جلاسبي"); }
+      else if (v && typeof v === "object") fixNames(v);
+    });
+  }
   function load() {
     var raw = null;
     try { raw = localStorage.getItem(DB_KEY); } catch (e) { raw = null; }
@@ -17,6 +25,7 @@
       try { S.db = JSON.parse(raw); } catch (e) { S.db = null; }
     }
     if (S.db && S.db.org && /صناع السعادة/.test(S.db.org.name || "")) { S.db.org.name = "جلاسبي فارما"; }
+    if (S.db) fixNames(S.db);
     if (S.db && S.db.users) {
       S.db.users.forEach(function (u) {
         if (!u.editWhs) {
@@ -566,12 +575,12 @@
     html += navItem("#/", "home", "لوحة التحكم", r.name === "home");
 
     var kids = "";
-    whs.forEach(function (w) {
+    if (u.role !== "accountant") whs.forEach(function (w) {
       kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
         '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
         '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
     });
-    html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
+    if (u.role !== "accountant") html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
 
     html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
@@ -589,11 +598,16 @@
 
     html += "</div>"; /* /nav-scroll */
     html += '<div class="sidebar-foot">' +
-      '<a class="user-mini" href="#/settings/users" data-nav>' +
-        '<span class="avatar brand">' + esc((u.name || "م").trim().charAt(0)) + "</span>" +
-        '<span class="who"><b>' + esc(u.name) + "</b><span>" + roleLabel(u) + "</span></span>" +
-        icon("chevron", "") +
-      "</a>" +
+      (can("settings")
+        ? '<a class="user-mini" href="#/settings/users" data-nav>' +
+            '<span class="avatar brand">' + esc((u.name || "م").trim().charAt(0)) + "</span>" +
+            '<span class="who"><b>' + esc(u.name) + "</b><span>" + roleLabel(u) + "</span></span>" +
+            icon("chevron", "") +
+          "</a>"
+        : '<div class="user-mini">' +
+            '<span class="avatar brand">' + esc((u.name || "م").trim().charAt(0)) + "</span>" +
+            '<span class="who"><b>' + esc(u.name) + "</b><span>" + roleLabel(u) + "</span></span>" +
+          "</div>") +
       '<a class="nav-item" data-act="logout" href="#/login" style="margin-top:4px">' + icon("logout", "ico") + "<span>خروج</span></a>" +
       "</div>";
     return html;
@@ -622,6 +636,7 @@
     ].filter(function (i) {
       if (i.href.indexOf("#/accounting") === 0) return S.user && can("accounting");
       if (i.href.indexOf("#/settings") === 0) return S.user && can("settings");
+      if (i.href.indexOf("#/wh/") === 0) return !(S.user && S.user.role === "accountant");
       return true;
     });
     return '<nav class="mobile-nav">' + items.map(function (i) {

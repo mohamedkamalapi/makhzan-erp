@@ -20,7 +20,7 @@
   window.buildSeed = function () {
     var warehouses = [
       { id: "w5000", name: "مخزن الـ5000", short: "5000", color: "#0A6BFF", code: "WH-5000" },
-      { id: "wglass", name: "مخزن جلاس بي", short: "جلاس بي", color: "#6E56CF", code: "WH-GL" },
+      { id: "wglass", name: "مخزن جلاسبي", short: "جلاسبي", color: "#6E56CF", code: "WH-GL" },
       { id: "wplastic", name: "مخزن البلاستيك", short: "بلاستيك", color: "#0E9AA7", code: "WH-PL" }
     ];
 
@@ -45,7 +45,7 @@
       ["جيلي فراولة", "جيلي", "wplastic", 12, 10, 110, 400, 480, "final"],
       ["جيلي مشمش", "جيلي", "wplastic", 12, 10, 80, 365, 720, "final"],
       ["جيلي ليمون", "جيلي", "wplastic", 12, 8, 30, 60, 480, "final"],
-      /* ---- مخزن جلاس بي · منتج نهائي ---- */
+      /* ---- مخزن جلاسبي · منتج نهائي ---- */
       ["شيكولاتة سادة 150 جم برطمان", "شيكولاتة 150 جرام", "wglass", 12, 10, 200, 540, 600, "final"],
       ["شيكولاتة باللبن 90 جم برطمان", "شيكولاتة 90 جرام", "wglass", 24, 8, 180, 480, 480, "final"],
       ["جيلي أناناس", "جيلي", "wglass", 12, 10, 210, 365, 480, "final"],
@@ -201,7 +201,7 @@
         perms: ["stock", "purchases", "sales"], whs: ["w5000"], branch: null
       },
       {
-        id: "u3", name: "أمين مخزن جلاس بي", username: "glass", password: "1234", role: "keeper", homeWh: "wglass", editWhs: ["wglass"],
+        id: "u3", name: "أمين مخزن جلاسبي", username: "glass", password: "1234", role: "keeper", homeWh: "wglass", editWhs: ["wglass"],
         perms: ["stock", "purchases", "sales"], whs: ["wglass"], branch: null
       },
       {
