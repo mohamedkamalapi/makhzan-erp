@@ -1,13 +1,15 @@
-var CACHE = "makhzan-erp-v93";
+var CACHE = "makhzan-erp-v94";
 var ASSETS = [
-  "./", "./index.html", "./styles.css", "./barcode.js", "./seed.js", "./firebase-config.js", "./cloud.js", "./app-core.js",
+  "./", "./index.html", "./styles.css", "./barcode.js", "./seed.js", "./supabase-config.js", "./cloud.js", "./app-core.js",
   "./views-1.js", "./views-2.js", "./views-3.js", "./excel.js", "./print-sheet.js", "./xlsx-write.js", "./xlsx.mini.min.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./favicon.svg",
   "./almarai-400-arabic.woff2", "./almarai-700-arabic.woff2", "./almarai-800-arabic.woff2",
   "./almarai-400-latin.woff2", "./almarai-700-latin.woff2", "./almarai-800-latin.woff2"
 ];
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(ASSETS.map(function (u) { return c.add(u).catch(function () {}); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
