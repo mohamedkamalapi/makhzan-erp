@@ -144,7 +144,12 @@
       return d.type === "damage" && A.daysLeft(d.date) > -30 && inScope(d);
     }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
     var recent = S.db.docs.filter(inScope).sort(function (a, b) { return b.date < a.date ? -1 : b.date > a.date ? 1 : 0; }).slice(0, 7);
-    var rawCount = all.filter(function (i) { return i.kind === "raw"; }).length;
+    var stockItems = all.filter(function (i) { return i.wh !== "wprod"; });
+    var prodItems = all.filter(function (i) { return i.wh === "wprod"; });
+    var mainItems = stockItems.length ? stockItems : all;
+    var rawCount = mainItems.filter(function (i) { return i.kind === "raw"; }).length;
+    var itemSub = fmt(mainItems.length - rawCount) + " منتج نهائي · " + fmt(rawCount) + " مواد خام" +
+      (stockItems.length && prodItems.length ? " · " + fmt(prodItems.length) + " في الإنتاج" : "");
 
     var d = new Date();
     var dateLine = A.fmtDate(A.todayISO()) + " · " + ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][d.getDay()];
@@ -158,7 +163,7 @@
       "</div></div>";
 
     html += '<div class="kpis">' +
-      kpi("إجمالي الأصناف", fmt(all.length), fmt(all.length - rawCount) + " منتج نهائي · " + fmt(rawCount) + " مواد خام", "blue") +
+      kpi("إجمالي الأصناف", fmt(mainItems.length), itemSub, "blue") +
       kpi("إجمالي القطع", fmt(totalPieces), whs.length === 1 ? "في " + esc(whs[0].name) : "في " + whs.length + " مخازن", "green") +
       kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
