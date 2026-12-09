@@ -1350,3 +1350,10 @@ a.row{text-decoration:none;color:inherit}
 @media screen and (max-width:520px){
   .dc-total span{font-size:10.5px}
 }
+
+/* ============ mobile font floors for the last small labels (v113) ============ */
+@media screen and (max-width:520px){
+  .item-row .qty-eq-lg .q em{font-size:10.5px}
+  .mobile-nav a{font-size:10.5px}
+  .mobile-nav.prod-nav a span{font-size:10.5px}
+}
