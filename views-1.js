@@ -145,6 +145,7 @@
     var done = function () {
       S.user = user;
       A.setSession(user.id);
+      if (A.startSync) A.startSync();
       A.go("#/");
     };
     /* the local hash stays as the fallback: a server hiccup never locks anyone out */
