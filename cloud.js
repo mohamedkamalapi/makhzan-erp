@@ -548,10 +548,12 @@
     pushTimer = setTimeout(function () { pushTimer = null; sync(); }, 500);
   }
 
+  var started = false;
   function start(state, rerenderFn) {
     S = state; rerender = rerenderFn;
     loadOB();
-    if (!cfg()) return;
+    if (!cfg() || started) return;
+    started = true;
     var fromISO = windowFrom(DOCS_DAYS);
     Promise.all([
       fetchPaged("select=k,v,rev,at&k=not.like.doc/*"),
