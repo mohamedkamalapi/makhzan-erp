@@ -1269,3 +1269,9 @@ a.row{text-decoration:none;color:inherit}
 .sync-chip.offline{color:#6B7280;border-color:#E3E7ED}
 .sync-chip.offline::before{background:#9CA3AF}
 @media (max-width:640px){.sync-chip{font-size:10px;padding:5px 8px}}
+
+/* quantity breakdown inside transfer rows */
+.qty-units{display:flex;gap:6px;margin-top:6px;justify-content:flex-start;flex-wrap:wrap}
+.qty-units .qty-unit{min-width:0;padding:4px 8px;border-radius:9px;gap:0}
+.qty-units .qty-unit b{font-size:13px}
+.qty-units .qty-unit span{font-size:9.5px}

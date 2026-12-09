@@ -1247,7 +1247,8 @@
       return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("in") + "</span>" +
         '<div class="grow"><div class="title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
         '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.fmtDate(t.date) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
-        '<div class="end">' + tStatusChip(t.status) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
+        '<div class="end">' + tStatusChip(t.status) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span>' +
+        (t.lines.length === 1 && A.itemById(t.lines[0].item) ? '<div class="qty-units">' + A.qtyChips(A.itemById(t.lines[0].item), q) + "</div>" : "") + "</div></div>";
     }).join("") : '<div class="empty"><div class="ico">' + icon("in") + "</div>مفيش تحويلات لسه</div>") + "</div></div>";
     return { html: A.shell("تحويلات الإنتاج", "", html) };
   };
@@ -1271,7 +1272,9 @@
       '<th class="st-name">الصنف</th><th>الكمية</th><th>كود الصنف</th><th>الباركود</th><th>الانتهاء</th></tr></thead><tbody>' +
       t.lines.map(function (l) {
         var it = A.itemById(l.item) || {};
-        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td><td class='b'>" + fmt(l.qty) + "</td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
+        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td><td class='b'>" + fmt(l.qty) +
+          (it.ppb ? '<div class="qty-units">' + A.qtyChips(it, l.qty) + "</div>" : "") +
+          "</td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div></div>";
     if (t.status !== "pending") {
       html += '<div class="small muted" style="margin-top:12px">' + (t.status === "approved" ? "اتستلم بواسطة " + esc(t.by2 || "") : "اترفض بواسطة " + esc(t.by2 || "")) + "</div>";
