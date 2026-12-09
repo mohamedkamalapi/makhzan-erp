@@ -655,7 +655,7 @@
       '<div class="field" style="margin-top:12px"><label>المستخدم</label><select class="select" id="af-uid"><option value="">الكل</option>' +
         (auditState.users || []).map(function (u) {
           return '<option value="' + esc(u.uid) + '"' + (auditState.uid === u.uid ? " selected" : "") + ">" +
-            esc(u.uname) + " (" + fmt(u.n) + ")</option>";
+            esc(u.uname || "غير معروف") + " (" + fmt(u.n) + ")</option>";
         }).join("") + "</select></div>" +
       '<div class="field" style="margin-top:12px"><label>نوع العملية</label><select class="select" id="af-op">' +
         ["", "insert", "update", "delete"].map(function (o) {
@@ -676,7 +676,7 @@
       html += '<div class="card" style="margin-top:14px"><div class="rows">' + auditState.rows.map(function (r) {
         var ico = r.op === "delete" ? "trash" : (r.op === "insert" ? "plus" : "edit");
         return '<div class="row"><span class="row-ico">' + icon(ico) + "</span>" +
-          '<div class="grow"><div class="title">' + esc(r.uname || "—") + " · " + auditOp(r.op) + "</div>" +
+          '<div class="grow"><div class="title">' + esc(r.uname || "غير معروف") + " · " + auditOp(r.op) + "</div>" +
             '<div class="sub num">' + auditWhen(r.at) + " · " + auditKind(r.k) +
             (r.wh ? " · " + esc(r.wh) : "") + "</div></div>" +
           '<div class="end"><b class="num" style="font-size:11px">' + esc(auditKey(r.k)) + "</b></div></div>";
