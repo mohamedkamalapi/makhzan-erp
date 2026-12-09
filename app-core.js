@@ -741,9 +741,28 @@
   document.addEventListener("change", function (e) {
     var t = e.target.closest ? e.target.closest("[data-chg=\"flt\"]") : null;
     if (!t) return;
-    S.ui.flt[t.getAttribute("data-k")] = t.value;
+    var k = t.getAttribute("data-k");
+    S.ui.flt[k] = t.value;
     keepScroll = true; render();
+    if (k === "from" && t.value) ensureDocsBack(t.value);
   });
+
+  /* the app opens with the recent movements only; asking for an older range fetches just that range */
+  function ensureDocsBack(fromISO) {
+    if (!window.CloudSync || !CloudSync.ensureDocs) return;
+    var have = CloudSync.docsFrom ? CloudSync.docsFrom() : "";
+    if (!have || fromISO >= have) return;
+    CloudSync.ensureDocs(fromISO, function (ok) { if (ok) { invalidate(); render(); } });
+  }
+
+  /* screens that show totals across all time call this first: it fills in the older movements once */
+  function needAllDocs() {
+    if (!window.CloudSync || !CloudSync.ensureAllDocs) return false;
+    var have = CloudSync.docsFrom ? CloudSync.docsFrom() : "";
+    if (have && have <= "1971-01-01") return false;
+    CloudSync.ensureAllDocs(function (ok) { if (ok) { invalidate(); render(); } });
+    return true;
+  }
   var keepScroll = false, backFlag = false, scrollMem = {};
   window.addEventListener("scroll", function () { scrollMem[location.hash] = window.pageYOffset; }, { passive: true });
 
@@ -1067,7 +1086,7 @@
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
-    route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
+    ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
     roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
