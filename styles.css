@@ -1001,3 +1001,4 @@ a.row{text-decoration:none;color:inherit}
 .exp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .exp-in{text-align:center;font-weight:800}
 .card-head > svg{width:18px;height:18px;flex:0 0 auto}
+.ir-f b.num,td.num.tiny,td.num.small{white-space:nowrap}

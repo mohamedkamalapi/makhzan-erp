@@ -89,7 +89,7 @@
   function fmtDateShort(s) {
     if (!s) return "—";
     var d = parseD(s);
-    return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 5) + " " + String(d.getFullYear()).slice(2);
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + String(d.getFullYear()).slice(2);
   }
   function daysBetween(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
   function daysLeft(dateStr) { return daysBetween(todayISO(), dateStr); }
