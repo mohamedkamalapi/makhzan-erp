@@ -858,7 +858,7 @@
         '<label class="exp-field"><span>التنبيه يبدأ قبل الانتهاء بـ</span>' +
           '<span class="exp-cell"><input class="input num exp-in" type="number" min="1" inputmode="numeric" data-chg="expwarn" value="' + A.expiryWarnDays() + '"><span class="exp-u">يوم</span></span></label>' +
         '<label class="exp-field"><span>لون تاريخ الانتهاء</span>' +
-          '<span class="exp-cell exp-color-cell"><input type="color" class="exp-color" data-chg="expcolor" value="' + A.expiryColor() + '"><b class="num" style="color:' + A.expiryColor() + '">' + A.expiryColor().toUpperCase() + '</b></span></label>' +
+          '<span class="exp-cell exp-color-cell"><input type="color" class="exp-color" data-chg="expcolor" value="' + A.expiryColor() + '"><b class="num" dir="ltr" style="color:' + A.expiryColor() + ';unicode-bidi:isolate">' + A.expiryColor().toUpperCase() + '</b></span></label>' +
       "</div>" +
       '<div class="small muted" style="margin-top:8px">أي صنف باقي له ' + A.expiryWarnDays() + ' يوم أو أقل يظهر تاريخه باللون اللي تختاره.</div></div>';
     html += '<div class="card pad" style="margin-bottom:14px"><div class="exp-head"><b>حدود الصلاحية</b><span class="small muted">بالأيام</span></div><div class="exp-row">' +

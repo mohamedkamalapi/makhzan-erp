@@ -1251,3 +1251,4 @@ a.row{text-decoration:none;color:inherit}
 /* warehouse screens: tabs live in the side menu (desktop) and the bottom bar (phone) */
 .wh-layout{display:block}
 .wh-layout > .wh-main{min-width:0}
+.exp-color-cell b{direction:ltr;unicode-bidi:isolate;font-family:inherit;letter-spacing:.3px}
