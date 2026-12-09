@@ -165,6 +165,7 @@
       (canEdit ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn" data-act="count-save" data-id="' + c.id + '">' + icon("check") + "حفظ الجرد</button>" +
         '<button class="btn primary" data-act="count-settle" data-id="' + c.id + '">' + icon("download") + "تسوية</button>" +
+        '<button class="btn" data-act="count-item-quick" data-id="' + c.id + '">' + icon("plus") + "صنف جديد</button>" +
         "</div>" : "") + "</div>";
 
     html += '<div class="kpis compact4">' +
@@ -221,6 +222,16 @@
     return { html: A.shell("", esc(w.name), html), after: after };
   };
 
+  ACT["count-item-quick"] = function (el) {
+    var c = countById(el.getAttribute("data-id"));
+    if (!c) return;
+    if (!window.__itemQuick) { A.toast("مش متاح دلوقتي", "err"); return; }
+    window.__itemQuick(c.wh, function (itemId) {
+      c.lines.push({ item: itemId, sys: 0, act: null });
+      A.save();
+      if (A.render) A.render();
+    });
+  };
   ACT["count-new"] = function (el) {
     var wh = el.getAttribute("data-wh");
     if (!A.canEditWh(wh)) { A.toast("الجرد للمالك أو أمين المخزن المسموح له", "err"); return; }
