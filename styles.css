@@ -1336,3 +1336,17 @@ a.row{text-decoration:none;color:inherit}
   .tag,.chip{font-size:11px}
   .back-link{font-size:12.5px}
 }
+
+/* ============ topbar title must never widen the page (v112) ============ */
+.topbar{min-width:0}
+.topbar>div{min-width:0;flex:1 1 auto}
+.topbar h1{min-width:0}
+.topbar .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar-actions{flex:0 0 auto}
+.shell,.main{min-width:0}
+@media screen and (max-width:920px){
+  .topbar .spacer{display:none}
+}
+@media screen and (max-width:520px){
+  .dc-total span{font-size:10.5px}
+}
