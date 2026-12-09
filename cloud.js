@@ -185,6 +185,19 @@
     return out;
   }
 
+  /* a queued operation whose document no longer exists is refused as a whole:
+     it leaves the queue, it never touches the balance, and the user is told. */
+  function rejectJob(k, job) {
+    delete outbox[k]; saveOB();
+    delete snap[k]; delete revs[k];
+    if (job && !job.del) {
+      applyToDb(k, null);
+      persistDb(); safeRender();
+      toast("العملية دي اترفضت — المستند بتاعها اتمسح، والرصيد ما اتغيرش");
+    }
+    pullAll();
+  }
+
   function conflict(k, job, next) {
     return fetch(base() + "kv?select=k,v,rev&k=eq." + encodeURIComponent(k), { headers: hdr() })
       .then(function (r) { return r.json(); })
@@ -196,6 +209,7 @@
           /* the row is gone: write it again through the same call, so its effect on the balance is applied too */
           var again = (job.inc !== undefined) ? applyDoc(k, job) : putRow(k, job.v, 0);
           return again.then(function (res) {
+            if (res && res.gone) { rejectJob(k, job); next(); return; }
             var nv2 = (res && typeof res === "object" && res.bal !== undefined) ? res.rev : res;
             if (res && typeof res === "object" && res.bal) {
               S.db.bal = res.bal; snap["state/bal"] = JSON.stringify(res.bal);
@@ -215,6 +229,7 @@
         if (job.inc !== undefined && window.App && App.balDelta) job.inc = App.balDelta(row.v, job.del ? null : merged);
         var retry = (job.inc !== undefined) ? applyDoc(k, job) : putRow(k, merged, row.rev);
         return retry.then(function (res) {
+          if (res && res.gone) { rejectJob(k, job); next(); return; }
           var nv = (res && typeof res === "object" && res.bal !== undefined) ? res.rev : res;
           if (res && typeof res === "object" && res.bal !== undefined && res.bal) {
             S.db.bal = res.bal; snap["state/bal"] = JSON.stringify(res.bal);
@@ -241,7 +256,11 @@
     }).then(function (r) {
       if (!r.ok) {
         return r.text().then(function (t) {
-          try { var j = JSON.parse(t); if (j && String(j.code) === "40001") return null; } catch (e) {}
+          try {
+            var j = JSON.parse(t);
+            if (j && String(j.code) === "40001") return null;
+            if (j && String(j.code) === "40009") return { gone: true };
+          } catch (e) {}
           throw new Error("apply " + r.status);
         });
       }
@@ -296,6 +315,7 @@
       var rev = revs[k] === undefined ? 0 : revs[k];
       var call = (job.inc !== undefined) ? applyDoc(k, job) : (job.del ? delRow(k, rev) : putRow(k, job.v, rev));
       call.then(function (res) {
+        if (res && res.gone) { rejectJob(k, job); step(); return; }
         if (res === null || res === undefined) { conflict(k, job, step); return; }
         wrote = true;
         if (res && typeof res === "object" && res.bal !== undefined) {
@@ -336,7 +356,7 @@
       outbox[k] = job;
     });
     Object.keys(snap).forEach(function (k) {
-      if (k === VER_KEY || k === "state/bal" || k === "state/balcheck") return;
+      if (k === VER_KEY || k === "state/bal" || k === "state/balcheck" || k === "state/tomb") return;
       if (now[k] !== undefined || outbox[k]) return;
       var djob = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
       if (k.indexOf("doc/") === 0 && window.App && App.balDelta) { djob.inc = App.balDelta(djob.base, null); applyBalInc(djob.inc); }
