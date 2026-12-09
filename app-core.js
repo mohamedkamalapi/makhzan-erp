@@ -340,6 +340,19 @@
   }
   function whItems(whId) { return S.db.items.filter(function (i) { return i.wh === whId; }); }
   function transfers() { return S.db.transfers || (S.db.transfers = []); }
+  /* طلبات تغيير كلمة المرور: وجودها في القائمة يعني إنها مفتوحة ولسه ما اتغيرتش */
+  function pwreqs() { return S.db.pwreq || (S.db.pwreq = []); }
+  function pwReqFor(username) {
+    var u = String(username || "").toLowerCase();
+    return pwreqs().filter(function (r) { return String(r.username || "").toLowerCase() === u; })[0] || null;
+  }
+  function closePwReq(username) {
+    var u = String(username || "").toLowerCase();
+    var before = pwreqs().length;
+    S.db.pwreq = pwreqs().filter(function (r) { return String(r.username || "").toLowerCase() !== u; });
+    if (S.db.pwreq.length !== before) { save(); return true; }
+    return false;
+  }
   function pendingTransfers() {
     if (!S.user) return 0;
     return transfers().filter(function (t) {
@@ -979,8 +992,11 @@
               '<span class="sync-chip ok" id="sync-chip">متزامن</span>' +
               (function () {
                 var n = pendingTransfers();
-                return '<a class="btn icon ghost bell-btn" href="#/transfers" data-nav aria-label="التحويلات">' + icon("bell") +
-                  (n ? '<span class="bell-dot num">' + n + "</span>" : "") + "</a>";
+                var pw = (S.user && S.user.role === "owner") ? pwreqs().length : 0;
+                var total = n + pw;
+                var href = (!n && pw) ? "#/settings/users" : "#/transfers";
+                return '<a class="btn icon ghost bell-btn" href="' + href + '" data-nav aria-label="التحويلات">' + icon("bell") +
+                  (total ? '<span class="bell-dot num">' + total + "</span>" : "") + "</a>";
               })() +
               (opts.actions || "") + "</div>" +
             (route().name !== "home" && route().name !== "login" ? '<button class="btn icon ghost back-btn" data-act="go-back" aria-label="رجوع">' + icon("arrowRight") + "</button>" : "") +
@@ -997,7 +1013,7 @@
     var app = document.getElementById("app");
     var r = route();
 
-    if (!S.user && r.name !== "login") {
+    if (!S.user && r.name !== "login" && r.name !== "forgot") {
       location.replace("#/login");
       return;
     }
@@ -1143,6 +1159,7 @@
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
+    pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
