@@ -387,7 +387,7 @@
       if (!wd.length) return;
       any = true;
       var wq = wd.reduce(function (s, d) { return s + qtyOf(d); }, 0);
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><span class="kind-dot" style="background:' + A.whColor(w) + '"></span>' +
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><span class="kind-dot" style="background:' + w.color + '"></span>' +
         "<h2>" + esc(w.name) + '</h2><span class="chip line num">' + fmt(wq) + ' قطعة</span><span class="spacer"></span>' +
         '<span class="small muted num">' + wd.length + ' عملية</span></div><div class="rows">' +
         wd.sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (d) {
