@@ -283,6 +283,24 @@
       return '<span class="q' + (c[2] ? "" : " zero") + '"><em>' + c[1] + '</em><b class="num">' + fmt(c[2]) + '</b><span class="ic">' + icon(c[0]) + "</span></span>";
     }).join("") + "</span>";
   }
+  /* one row pattern for an item line: batch · pieces · cartons/boxes/pieces · production · expiry */
+  function lineMeta(o) {
+    var it = o && o.it ? o.it : {};
+    var q = (o && o.qty) || 0;
+    var p = parts(it, q);
+    var batch = (o && o.batch) || it.batch || "";
+    var prod = (o && o.prod) || it.prod || "";
+    var exp = (o && o.exp) || it.exp || "";
+    return '<div class="lm-row">' +
+      '<span class="lm-b num">' + (batch ? "\u0628\u0627\u062a\u0634 " + esc(batch) : "\u0628\u0627\u062a\u0634 \u2014") + "</span>" +
+      '<span class="lm-b num">' + fmt(q) + " \u0642\u0637\u0639\u0629</span>" +
+      '<span class="lm-u"><i>\u0643\u0631\u062a\u0648\u0646\u0629</i><b class="num">' + fmt(p.cartons) + "</b></span>" +
+      '<span class="lm-u"><i>\u0639\u0644\u0628\u0629</i><b class="num">' + fmt(p.boxes) + "</b></span>" +
+      '<span class="lm-u"><i>\u0642\u0637\u0639\u0629</i><b class="num">' + fmt(p.pieces) + "</b></span>" +
+      '<span class="lm-d num">' + (prod ? fmtDate(prod) : "\u2014") + "</span>" +
+      '<span class="lm-d num">' + (exp ? fmtDate(exp) : "\u2014") + "</span>" +
+      "</div>";
+  }
   function convNote(item) {
     if (!item) return "";
     var ppb = item.ppb || 1, bpc = item.bpc || 1;
@@ -999,7 +1017,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
