@@ -265,6 +265,7 @@
   function docInc(doc) {
     var m = {};
     if (!doc || !doc.lines) return m;
+    if (doc.cancelled) return m;   /* a cancelled document stops moving stock */
     var sign = docMeta(doc.type).sign;
     doc.lines.forEach(function (l) {
       var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
