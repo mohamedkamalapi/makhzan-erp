@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;background:#fff}iframe{width:390px;height:844px;border:0;display:block}</style>
+<iframe id="f" src="index.html#/settings/users"></iframe>
+<script>
+var q = new URLSearchParams(location.search);
+var mode = q.get("mode") || "1";
+var f = document.getElementById("f");
+f.onload = function () {
+  var w = f.contentWindow;
+  setTimeout(function () {
+    var d = f.contentDocument;
+    var b = d.querySelector('[data-act="wh-add"]');
+    if (!b) return;
+    b.click();
+    if (mode === "1") return;
+    setTimeout(function () {
+      d = f.contentDocument;
+      var frm = d.getElementById("wh-form");
+      if (!frm) return;
+      frm.name.value = "مخزن المعادي";
+      frm.code.value = "WH-MAADI";
+      var sw = frm.querySelectorAll(".wh-color input")[2];
+      if (sw) { sw.checked = true; sw.dispatchEvent(new w.Event("change", { bubbles: true })); }
+      var sv = d.querySelector('[data-act="wh-save"]');
+      if (sv) sv.click();
+    }, 600);
+  }, 900);
+};
+</script>

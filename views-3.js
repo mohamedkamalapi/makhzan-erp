@@ -426,6 +426,7 @@
 
   function usersView() {
     var html = '<div class="tabs-row"><h2>المستخدمون والصلاحيات</h2><span class="chip line num">' + S.db.users.length + '</span><span class="spacer"></span>' +
+      '<button class="btn" data-act="wh-add">' + icon("plus") + "إضافة مخزن</button>" +
       '<button class="btn primary" data-act="user-add">' + icon("plus") + "مستخدم جديد</button></div>";
     html += '<div class="card"><div class="rows">' + S.db.users.map(function (u) {
       return '<div class="row"><span class="avatar brand">' + esc(u.name.trim().charAt(0)) + "</span>" +
@@ -541,6 +542,61 @@
       "<div>دخول الفرع بيتعمل من «المستخدمون»: حساب بدور «فرع» ومربوط بالفرع هنا، وبيشوف المبيعات بس.</div></div>";
     return html;
   }
+  /* ---- add warehouse ---- */
+  var WH_COLORS = ["#2A5CD6", "#6B5ACD", "#128C9B", "#12885B", "#CF6239", "#D6444B", "#1E45A3", "#0F766E"];
+  function whModal() {
+    var n = S.db.warehouses.length;
+    var code = "WH-" + (n + 1);
+    var body = '<form id="wh-form">' +
+      '<div class="field"><label>اسم المخزن</label><input class="input" name="name" placeholder="مثال: مخزن المعادي" required></div>' +
+      '<div class="field" style="margin-top:12px"><label>الكود</label><input class="input num" name="code" value="' + esc(code) + '"></div>' +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>اللون</h2></div>' +
+      '<div class="wh-colors">' + WH_COLORS.map(function (c, i) {
+        return '<label class="wh-color' + (i === 0 ? " on" : "") + '" style="background:' + c + ';color:' + c + '">' +
+          '<input type="radio" name="whcolor" value="' + c + '"' + (i === 0 ? " checked" : "") + "></label>";
+      }).join("") + "</div>" +
+      '<div class="notice grey" style="margin-top:16px">' + icon("info") +
+      "<div>المخزن الجديد بيبقى لوحده: أصنافه ومشترياته ومبيعاته ومرتجعاته وسجل حركاته وهوالكه وجرده. وبعد ما تحفظ تقدر تروح لشاشة المستخدمين وتخلي أمين المخزن بتاعه يشوفه.</div></div>" +
+      "</form>";
+    A.openModal({
+      title: "إضافة مخزن",
+      body: body,
+      footer: '<button class="btn primary" data-act="wh-save">حفظ المخزن</button>' +
+        '<button class="btn ghost" data-act="modal-close">إلغاء</button>',
+      after: function () {
+        document.querySelectorAll("#wh-form .wh-color input").forEach(function (r) {
+          r.addEventListener("change", function () {
+            document.querySelectorAll("#wh-form .wh-color").forEach(function (l) { l.classList.remove("on"); });
+            r.closest(".wh-color").classList.add("on");
+          });
+        });
+      }
+    });
+  }
+  ACT["wh-add"] = function () { whModal(); };
+  ACT["wh-save"] = function () {
+    var f = document.getElementById("wh-form");
+    var name = f.name.value.trim();
+    if (!name) { A.toast("اكتب اسم المخزن", "err"); return; }
+    var dup = S.db.warehouses.filter(function (w) { return w.name === name; })[0];
+    if (dup) { A.toast("فيه مخزن بالاسم ده", "err"); return; }
+    var code = (f.code.value || "").trim() || ("WH-" + (S.db.warehouses.length + 1));
+    var cEl = f.querySelector('input[name="whcolor"]:checked');
+    var color = cEl ? cEl.value : WH_COLORS[0];
+    var id = "w" + Date.now();
+    S.db.warehouses.push({ id: id, name: name, short: name.replace(/^مخزن\s*/, ""), color: color, code: code });
+    S.db.users.forEach(function (u) {
+      if (u.role === "owner") {
+        u.editWhs = (u.editWhs || []).concat([id]);
+        u.whs = (u.whs || []).concat([id]);
+      }
+    });
+    A.save();
+    A.closeModal();
+    A.toast("اتضاف " + name, "ok");
+    A.go("#/wh/" + id + "?tab=items");
+  };
+
   ACT["branch-add"] = function () {
     A.openModal({
       title: "فرع جديد",

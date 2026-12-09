@@ -983,3 +983,10 @@ a.row{text-decoration:none;color:inherit}
   .tabs-row{flex-wrap:wrap}
   .tabs-row .search{flex:1 1 100%;max-width:none}
 }
+
+/* add warehouse: colour swatches */
+.wh-colors{display:flex;gap:10px;flex-wrap:wrap}
+.wh-color{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;cursor:pointer;position:relative;box-shadow:inset 0 0 0 2px rgba(255,255,255,.75);transition:transform .1s ease,box-shadow .14s ease}
+.wh-color input{position:absolute;opacity:0;pointer-events:none}
+.wh-color.on{transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 0 0 5px currentColor}
+.wh-color.on::after{content:"";width:11px;height:11px;border-radius:50%;background:#fff}
