@@ -45,7 +45,7 @@
     var net = A.docNet(d);
     var party = d.type === "damage" ? "" : '<span>' + A.partyLabel(d) + ' <b>' + esc(A.partyName(d)) + "</b></span>";
     return '<div class="dc-top"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-        '<div class="dc-ttl"><div class="title">' + m.label + ' · <span class="num">' + A.docNo(d) + "</span></div></div>" +
+        '<div class="dc-ttl"><div class="title">' + m.label + ' · <span class="num">' + A.docNo(d) + "</span>" + (d.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "</div></div>" +
         '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "\u2212" : "") + fmt(Math.abs(net)) + '</b><span>\u0642\u0637\u0639\u0629</span></div></div>' +
       '<div class="dc-meta">' + party +
         "<span>\u0627\u0644\u0645\u062e\u0632\u0646 <b>" + esc(w ? w.name : "\u2014") + "</b></span>" +
@@ -72,7 +72,7 @@
     return '<div class="row" data-act="doc-open" data-id="' + doc.id + '">' +
       '<span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
       '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(doc)) + "</div>" +
-        '<div class="sub"><span class="num">' + A.docNo(doc) + "</span><span>·</span>" + (doc.type === "damage" ? "" : "<span>" + esc(A.partyName(doc)) + "</span><span>·</span>") + "<span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(doc) + "</span>" + (doc.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "<span>·</span>" + (doc.type === "damage" ? "" : "<span>" + esc(A.partyName(doc)) + "</span><span>·</span>") + "<span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
       '<div class="end"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div>' +
       "</div>";
   }
