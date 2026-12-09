@@ -117,8 +117,8 @@
             '<button class="btn primary block" style="margin-top:16px;height:44px" type="submit">دخول</button>' +
           "</form>" +
         "</div>" +
-        '<div class="login-foot">دخول المالك أو حساب المخزن أو الإنتاج<br><span class="num">owner · 1234</span>' +
-          '<br><button class="btn ghost sm" style="margin-top:10px" data-act="toggle-lang">' + (A.lang() === "en" ? "العربية" : "English") + "</button></div>" +
+        '<div class="login-foot">' +
+          '<button class="btn ghost sm" style="margin-top:10px" data-act="toggle-lang">' + (A.lang() === "en" ? "العربية" : "English") + "</button></div>" +
       "</div></div>"
     };
   };
@@ -127,19 +127,39 @@
       return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
     });
   }
+  function same(a, b) {
+    a = String(a || ""); b = String(b || "");
+    if (a.length !== b.length) return false;
+    var r = 0;
+    for (var i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return r === 0;
+  }
   ACT["form:login"] = function (form) {
     var u = form.username.value.trim(), p = form.password.value;
-    var cands = S.db.users.filter(function (x) { return x.username.toLowerCase() === u.toLowerCase(); });
-    var hasHash = cands.some(function (x) { return x.pwHash; });
-    (hasHash ? sha256hex("makhzan:" + p) : Promise.resolve("")).then(function (h) {
-      var user = cands.filter(function (x) { return x.pwHash ? x.pwHash === h : x.password === p; })[0];
-      if (!user) {
-        document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
-        return;
-      }
-      S.user = user;
-      A.setSession(user.id);
-      A.go("#/");
+    var user = S.db.users.filter(function (x) { return x.username.toLowerCase() === u.toLowerCase(); })[0];
+    var fail = function () {
+      document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
+    };
+    if (!user) { fail(); return; }
+    var check;
+    if (user.pwSalt && user.pwHash) {
+      check = A.pwHash(p, user.pwSalt).then(function (h) { return same(h, user.pwHash); });
+    } else if (user.pwHash) {
+      check = sha256hex("makhzan:" + p).then(function (h) { return same(h, user.pwHash); });
+    } else {
+      check = Promise.resolve(same(p, user.password));
+    }
+    check.then(function (ok) {
+      if (!ok) { fail(); return; }
+      var done = function () {
+        S.user = user;
+        A.setSession(user.id);
+        A.go("#/");
+      };
+      /* a password still stored as text becomes a hash at this first sign-in */
+      if (user.password || (user.pwHash && !user.pwSalt)) {
+        A.setPassword(user, p).then(function () { A.save(); done(); });
+      } else { done(); }
     });
   };
 
