@@ -63,13 +63,14 @@
       settings: meta.settings || {},
       categories: meta.categories || [],
       dataReset: meta.dataReset || "",
-      items: [], docs: [], counts: [], transfers: []
+      items: [], docs: [], counts: [], transfers: [], bal: {}
     };
     Object.keys(parts).forEach(function (k) {
       if (k.indexOf("it/") === 0) out.items.push(parts[k]);
       else if (k.indexOf("items/") === 0) out.items = out.items.concat(parts[k] || []);   /* legacy whole-warehouse row */
       else if (k.indexOf("doc/") === 0) out.docs.push(parts[k]);
       else if (k.indexOf("months/") === 0) out.docs = out.docs.concat(parts[k] || []);    /* legacy month row */
+      else if (k === "state/bal") out.bal = parts[k] || {};
       else if (k === "state/counts") out.counts = parts[k] || [];
       else if (k === "state/transfers") out.transfers = parts[k] || [];
     });
@@ -97,6 +98,7 @@
       if (jx > -1) ds[jx] = v; else ds.push(v);
       return true;
     }
+    if (k === "state/bal") { S.db.bal = v || {}; if (window.App && App.invalidate) App.invalidate(); return true; }
     if (k === "state/counts") { S.db.counts = v || []; return true; }
     if (k === "state/transfers") { S.db.transfers = v || []; return true; }
     if (k === "state/meta") {
@@ -179,7 +181,15 @@
         }
         var merged = mergeObj(job.base, job.v, row.v);
         revs[k] = row.rev;
-        return putRow(k, merged, row.rev).then(function (nv) {
+        if (job.inc !== undefined && window.App && App.balDelta) job.inc = App.balDelta(row.v, job.del ? null : merged);
+        var retry = (job.inc !== undefined) ? applyDoc(k, job) : putRow(k, merged, row.rev);
+        return retry.then(function (res) {
+          var nv = (res && typeof res === "object" && res.bal !== undefined) ? res.rev : res;
+          if (res && typeof res === "object" && res.bal !== undefined && res.bal) {
+            S.db.bal = res.bal; snap["state/bal"] = JSON.stringify(res.bal);
+            if (res.brev) revs["state/bal"] = res.brev;
+            if (window.App && App.invalidate) App.invalidate();
+          }
           if (nv === null || nv === undefined) { next(); return; }
           revs[k] = nv;
           snap[k] = JSON.stringify(merged);
@@ -189,6 +199,64 @@
           next();
         });
       });
+  }
+
+  /* one call = one database transaction: the movement row and the balance move together */
+  function applyDoc(k, job) {
+    var rev = revs[k] === undefined ? 0 : revs[k];
+    return fetch(base() + "rpc/kv_apply_doc", {
+      method: "POST", headers: hdr(),
+      body: JSON.stringify({ p_k: k, p_v: job.del ? null : job.v, p_rev: rev, p_del: !!job.del, p_inc: job.inc || {} })
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          try { var j = JSON.parse(t); if (j && String(j.code) === "40001") return null; } catch (e) {}
+          throw new Error("apply " + r.status);
+        });
+      }
+      return r.json().then(function (j) { return { rev: j && j.rev, bal: j && j.bal, brev: j && j.brev }; });
+    });
+  }
+
+  function setBal(map, cb) {
+    var rev = revs["state/bal"] === undefined ? 0 : revs["state/bal"];
+    putRow("state/bal", map, rev).then(function (nv) {
+      if (nv === null || nv === undefined) { if (cb) cb(false); return; }
+      revs["state/bal"] = nv;
+      snap["state/bal"] = JSON.stringify(map);
+      if (S && S.db) { S.db.bal = map; if (window.App && App.invalidate) App.invalidate(); }
+      persistDb(); safeRender();
+      if (cb) cb(true);
+    }).catch(function () { if (cb) cb(false); });
+  }
+
+  /* periodic audit: count the movements again and compare with the stored balance.
+     Any difference is repaired here and reported, never left for someone to notice later. */
+  function verifyBal(cb) {
+    if (!S || !S.db || !window.App || !App.balFromDocs) { if (cb) cb(null); return; }
+    if (!(S.db.docs || []).length) { if (cb) cb(null); return; }
+    var computed = App.balNormalize(App.balFromDocs());
+    var stored = App.balNormalize(S.db.bal);
+    var keys = {}, diffs = [];
+    Object.keys(computed).forEach(function (k) { keys[k] = 1; });
+    Object.keys(stored).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var a = stored[k] || 0, b = computed[k] || 0;
+      if (a !== b) diffs.push({ k: k, stored: a, computed: b });
+    });
+    if (!diffs.length) { if (cb) cb({ ok: true, checked: Object.keys(keys).length }); return; }
+    setBal(computed, function (ok) {
+      if (ok) toast("اتصلح فرق في الأرصدة");
+      if (ok) {
+        try {
+          fetch(base() + "rpc/kv_put", {
+            method: "POST", headers: hdr(),
+            body: JSON.stringify({ p_k: "state/balcheck", p_v: { at: Date.now(), fixed: diffs.length, sample: diffs.slice(0, 5) }, p_rev: revs["state/balcheck"] || 0 })
+          }).then(function (r) { return r.json(); }).then(function (nv) { if (nv) revs["state/balcheck"] = nv; }).catch(function () {});
+        } catch (e) {}
+      }
+      if (cb) cb({ ok: false, fixed: ok, diffs: diffs });
+    });
   }
 
   function flush() {
@@ -209,11 +277,19 @@
       var job = outbox[k];
       if (!job) return step();
       var rev = revs[k] === undefined ? 0 : revs[k];
-      var call = job.del ? delRow(k, rev) : putRow(k, job.v, rev);
+      var call = (job.inc !== undefined) ? applyDoc(k, job) : (job.del ? delRow(k, rev) : putRow(k, job.v, rev));
       call.then(function (res) {
         if (res === null || res === undefined) { conflict(k, job, step); return; }
         wrote = true;
-        if (!job.del) { revs[k] = res; snap[k] = JSON.stringify(job.v); }
+        if (res && typeof res === "object" && res.bal !== undefined) {
+          if (!job.del) { revs[k] = res.rev; snap[k] = JSON.stringify(job.v); }
+          else { delete snap[k]; delete revs[k]; }
+          if (res.bal) {
+            S.db.bal = res.bal; snap["state/bal"] = JSON.stringify(res.bal);
+            if (res.brev) revs["state/bal"] = res.brev;
+            if (window.App && App.invalidate) App.invalidate();
+          }
+        } else if (!job.del) { revs[k] = res; snap[k] = JSON.stringify(job.v); }
         else { delete snap[k]; delete revs[k]; }
         delete outbox[k]; saveOB();
         step();
@@ -234,15 +310,20 @@
     });
     if (dirty) now["state/meta"].stamp = Date.now();
     Object.keys(now).forEach(function (k) {
+      if (k === "state/bal") return;                 /* the server keeps the balance, not the client */
       var json = JSON.stringify(now[k]);
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
-      outbox[k] = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
+      var job = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
+      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) job.inc = App.balDelta(job.base, now[k]);
+      outbox[k] = job;
     });
     Object.keys(snap).forEach(function (k) {
-      if (k === VER_KEY) return;
+      if (k === VER_KEY || k === "state/bal") return;
       if (now[k] !== undefined || outbox[k]) return;
-      outbox[k] = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
+      var djob = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
+      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) djob.inc = App.balDelta(djob.base, null);
+      outbox[k] = djob;
     });
     saveOB();
     if (Object.keys(outbox).length) { setStatus("syncing"); flush(); }
@@ -410,6 +491,8 @@
         }
         sync();
         pollTimer = setInterval(poll, POLL_MS);
+        setTimeout(function () { verifyBal(); }, 1200);
+        setInterval(function () { if (!flushing) verifyBal(); }, 600000);
         document.addEventListener("visibilitychange", function () {
           if (document.hidden) { hiddenAt = Date.now(); return; }
           if (hiddenAt && Date.now() - hiddenAt > 60000) { hiddenAt = 0; poll(); }
@@ -432,7 +515,7 @@
     ready: function () { return ready; },
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
-    flush: flush, poll: poll,
+    flush: flush, poll: poll, setBal: setBal, verifyBal: verifyBal,
     _slices: slices, _assemble: assemble
   };
 })();
