@@ -98,6 +98,7 @@
   }
   function save() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
+    if (window.CloudSync) window.CloudSync.push(S.db);
   }
   function setSession(uid) {
     try {
@@ -930,6 +931,7 @@
     load();
     if (!location.hash) location.hash = S.user ? "#/" : "#/login";
     render();
+    if (window.CloudSync) window.CloudSync.start(S, render);
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
         reg.update().catch(function () {});
