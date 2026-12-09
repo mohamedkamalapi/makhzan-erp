@@ -22,7 +22,7 @@
       : '<span class="chip blue"><span class="dot"></span>منتج نهائي</span>';
   }
   function whMark(w, size) {
-    return '<span class="wh-mark" style="background:' + w.color + ';width:' + (size || 38) + "px;height:" + (size || 38) + 'px">' + icon("layers") + "</span>";
+    return '<span class="wh-mark" style="background:' + A.whColor(w) + ';width:' + (size || 38) + "px;height:" + (size || 38) + 'px">' + icon("layers") + "</span>";
   }
   var KPI_TONES = { blue: "#0A4FCB", green: "#0E8F5B", red: "#D14343", orange: "#C77A16" };
   function kpiTone(tone) {
@@ -107,7 +107,7 @@
   V.login = function () {
     return {
       html: '<div class="login-wrap"><div class="login-card">' +
-        '<div class="login-head"><div class="brand-mark">' + icon("layers") + "</div>" +
+        '<div class="login-head"><img class="login-logo" src="logo-lockup.png" alt="' + esc(S.db.org.name) + '">' +
         "<h1>" + esc(S.db.org.name) + "</h1><p>" + esc(S.db.org.sub) + "</p></div>" +
         '<div class="login-box">' +
           '<div id="login-err"></div>' +
@@ -168,7 +168,7 @@
   V.forgot = function () {
     return {
       html: '<div class="login-wrap"><div class="login-card">' +
-        '<div class="login-head"><div class="brand-mark">' + icon("layers") + "</div>" +
+        '<div class="login-head"><img class="login-logo" src="logo-lockup.png" alt="' + esc(S.db.org.name) + '">' +
         "<h1>" + esc(S.db.org.name) + "</h1><p>" + esc(S.db.org.sub) + "</p></div>" +
         '<div class="login-box">' +
           '<div id="forgot-msg"></div>' +
@@ -268,7 +268,7 @@
       var fin = items.filter(function (i) { return i.kind !== "raw"; });
       var raw = items.filter(function (i) { return i.kind === "raw"; });
       var exp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
-      return '<a class="wh-card" href="#/wh/' + w.id + '" data-nav><span class="bar" style="background:' + w.color + '"></span>' +
+      return '<a class="wh-card" href="#/wh/' + w.id + '" data-nav><span class="bar" style="background:' + A.whColor(w) + '"></span>' +
         '<div class="top">' + whMark(w) + '<div><div class="nm">' + esc(w.name) + '</div><div class="cd num">' + esc(w.code) + "</div></div>" +
         (exp ? '<span class="chip orange" style="margin-inline-start:auto">' + exp + " تنبيه</span>" : "") + "</div>" +
         '<div class="stats"><div><b class="num">' + fmt(fin.length) + "</b><span>منتج نهائي</span></div>" +
@@ -305,7 +305,7 @@
     if (r.id && (!asked || !visW.some(function (x) { return x.id === asked.id; }))) {
       return { html: A.shell("غير متاح", "", deniedCard("المخزن ده مش من صلاحياتك")) };
     }
-    var w = asked || visW[0];
+    var w = asked || A.defaultWh() || visW[0];
     if (!w) return { html: A.shell("غير متاح", "", deniedCard("مفيش مخازن")) };
     var canEdit = A.canEditWh(w.id);
     var isProdWh = w.id === "wprod";
@@ -328,6 +328,13 @@
         (S.user && S.user.role === "keeper" ? "" :
           '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>") +
       "</div></div>";
+    var allWhs = A.visibleWarehouses();
+    if (allWhs.length > 1) {
+      html += '<div class="wh-switch" role="tablist">' + allWhs.map(function (x) {
+        return '<a href="#/wh/' + x.id + '" data-nav class="wh-sw' + (x.id === w.id ? " active" : "") + '" role="tab">' +
+          '<span class="wh-dot" style="background:' + esc(A.whColor(x)) + '"></span>' + esc(x.short || x.name) + "</a>";
+      }).join("") + "</div>";
+    }
 
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh
