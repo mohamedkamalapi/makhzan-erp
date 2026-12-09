@@ -570,12 +570,16 @@
         noteAt(rows);
         lastReconcile = Date.now();
         var remote = assemble(parts);
-        /* one-time move of the parties that used to live only in this browser: if the server has no
-           parties row yet, keep what this device holds and let sync() push it up */
-        var partiesOnServer = parts["state/parties"] !== undefined;
-        var preSup = (S.db && S.db.suppliers) || [];
-        var preCus = (S.db && S.db.customers) || [];
-        if (!partiesOnServer) { remote.suppliers = preSup; remote.customers = preCus; }
+        /* first load on a device that still holds parties from the browser-only days: merge them into
+           the server list once (union by id). After that the server copy is the source of truth. */
+        var preDb = S.db || {};
+        if (!preDb.partiesStamp) {
+          var haveS = {}; (remote.suppliers || []).forEach(function (p) { haveS[p.id] = 1; });
+          (preDb.suppliers || []).forEach(function (p) { if (p && p.id && !haveS[p.id]) remote.suppliers.push(p); });
+          var haveC = {}; (remote.customers || []).forEach(function (p) { haveC[p.id] = 1; });
+          (preDb.customers || []).forEach(function (p) { if (p && p.id && !haveC[p.id]) remote.customers.push(p); });
+        }
+        remote.partiesStamp = Date.now();
         var remoteHas = (remote.items || []).length || (remote.docs || []).length || (remote.warehouses || []).length;
         var localHas = (S.db.items || []).length || (S.db.docs || []).length;
         if (remoteHas) {
@@ -593,6 +597,8 @@
             if (window.App && App.upgradePasswords) App.upgradePasswords();
           }
         }
+        if (!S.db.partiesStamp) S.db.partiesStamp = Date.now();
+        persistDb();
         sync();
         pollTimer = setInterval(poll, POLL_MS);
         setTimeout(function () { verifyBal(); }, 1200);
