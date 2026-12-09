@@ -486,7 +486,7 @@
     html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
 
     if (can("accounting")) {
-      html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting/balances" data-nav>' +
+      html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting" data-nav>' +
         '<span class="ico">' + icon("wallet") + "</span><span>الحسابات</span>" +
         "</a></div>";
     }
@@ -526,7 +526,7 @@
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
       { href: "#/wh/" + own, ico: "layers", label: "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
       { href: "#/wh/" + own + "?tab=moves", ico: "list", label: "الحركات", on: r.name === "wh" && r.q.tab === "moves" },
-      { href: "#/accounting/balances", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
+      { href: "#/accounting", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
       { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
     ];
     return '<nav class="mobile-nav">' + items.map(function (i) {

@@ -15,7 +15,8 @@
   function kpi(label, val, sub, tone) {
     return '<div class="kpi"><div class="lbl">' + label + '</div><div class="val num"' + (tone ? ' style="color:' + tone + '"' : "") + ">" + val + "</div>" +
       (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
-  }
+  }  window.__kpi = kpi;
+
   function docRow(doc, opts) {
     opts = opts || {};
     var m = A.docMeta(doc.type);
@@ -116,6 +117,10 @@
       kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "") +
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", monthDamages ? "var(--red)" : "") +
       "</div>";
+
+    if (A.can("accounting") && window.__whCards) {
+      html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2><span class="small muted">دوس على المخزن تشوف تفاصيله</span></div>' + window.__whCards();
+    }
 
     /* quick reports */
     var inDocs = S.db.docs.filter(function (d) { return d.type === "purchase"; });
@@ -339,14 +344,21 @@
       return '<div class="cat-head"><span class="bar"></span>' + esc(g.name) + '<span class="ccount">' + g.items.length + "</span></div>" +
         g.items.map(function (i) {
           var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
-          return '<a class="row" href="#/item/' + i.id + '" data-nav>' +
-            '<span class="row-ico">' + icon("box") + "</span>" +
-            '<div class="grow"><div class="title">' + esc(i.name) + "</div>" +
-            '<div class="sub">' + (on("code") ? '<span class="num">' + esc(i.code) + "</span><span>·</span>" : "") +
-            A.qtyEq(i, qty) + "</div>" +
-            '<div class="sub" style="margin-top:4px;gap:5px"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
-            (st.cls !== "green" ? '<span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</div></div>" +
-            '<div class="end"><b class="num">' + fmt(qty) + "</b><span>قطعة</span></div></a>";
+          return '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
+            '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
+              '<div class="ir-qty"><b class="num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
+            '<div class="ir-fields">' +
+              (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + "</b></div>" : "") +
+              (on("barcode") ? '<div class="ir-f"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
+              (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
+              (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.fmtDateShort(i.exp) + "</b></div>" : "") +
+            "</div>" +
+            '<div class="ir-foot">' +
+              (on("units") ? A.qtyEq(i, qty) : "") +
+              '<span class="ir-chips">' +
+                (on("status") ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") +
+                (on("status") && st.cls !== "green" ? '<span class="chip ' + st.cls + '">' + st.label + "</span>" : "") +
+              "</span></div></a>";
         }).join("");
     }).join("") + "</div>";
     return head + body + "</tbody></table></div>" + cards;

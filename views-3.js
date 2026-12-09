@@ -3,40 +3,78 @@
   var A = window.App, S = A.S, V = A.VIEWS, ACT = A.ACTIONS;
   var esc = A.esc, fmt = A.fmt, icon = A.icon;
   var denied = window.__deniedCard;
+  var kpi = window.__kpi || function () { return ""; };
 
   /* ---------------- accounting (observer, read only) ---------------- */
+  function acctTotals() {
+    var t = { in: { c: 0, q: 0 }, out: { c: 0, q: 0 }, ret: { c: 0, q: 0 }, dmg: { c: 0, q: 0 } };
+    S.db.docs.forEach(function (d) {
+      var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      var k = d.type === "purchase" ? "in" : d.type === "sale" ? "out" : (d.type === "ret_supplier" || d.type === "ret_customer") ? "ret" : "dmg";
+      t[k].c += 1; t[k].q += q;
+    });
+    return t;
+  }
+  function whAcctCard(w) {
+    var items = A.whItems(w.id);
+    var pieces = items.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
+    var docs = S.db.docs.filter(function (d) { return d.wh === w.id; });
+    var q = function (types) {
+      return docs.filter(function (d) { return types.indexOf(d.type) > -1; }).reduce(function (s, d) {
+        return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      }, 0);
+    };
+    var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
+    var exp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
+    return '<a class="wh-card" href="#/wh/' + w.id + '?tab=items" data-nav>' +
+      '<div class="wh-card-top"><span class="wh-dot" style="background:' + w.color + '"></span><b>' + esc(w.name) + "</b><span class=\"spacer\"></span>" + icon("chevron") + "</div>" +
+      '<div class="wh-card-num"><b class="num">' + fmt(pieces) + "</b><span>قطعة في المخزن</span></div>" +
+      '<div class="wh-card-fields">' +
+        '<div><span>أصناف</span><b class="num">' + items.length + "</b></div>" +
+        '<div><span>وارد</span><b class="num">' + fmt(q(["purchase"])) + "</b></div>" +
+        '<div><span>صادر</span><b class="num">' + fmt(q(["sale"])) + "</b></div>" +
+        '<div><span>مرتجع</span><b class="num">' + fmt(q(["ret_supplier", "ret_customer"])) + "</b></div>" +
+        '<div><span>هوالك</span><b class="num">' + fmt(q(["damage"])) + "</b></div>" +
+        '<div><span>تنبيهات</span><b class="num">' + (low + exp) + "</b></div>" +
+      "</div></a>";
+  }
+  window.__whCards = function () {
+    return '<div class="wh-cards">' + A.visibleWarehouses().map(whAcctCard).join("") + "</div>";
+  };
+  window.__acctDash = function () {
+    var t = acctTotals();
+    var all = S.db.items;
+    var low = all.filter(function (i) { return A.stockState(i).cls !== "green"; });
+    var exp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
+    var html = '<div class="kpis">' +
+      kpi("أذون صرف", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت") +
+      kpi("فواتير توريد", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت") +
+      kpi("مرتجعات", fmt(t.ret.c) + " مرتجع", fmt(t.ret.q) + " قطعة") +
+      kpi("هوالك", fmt(t.dmg.c) + " تسجيل", fmt(t.dmg.q) + " قطعة", t.dmg.q ? "var(--red)" : "") +
+      "</div>";
+    html += '<div class="kpis" style="margin-top:12px">' +
+      kpi("نواقص", fmt(low.length) + " صنف", "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "") +
+      kpi("قرب الانتهاء", fmt(exp.length) + " صنف", "محتاجة متابعة", exp.length ? "var(--red)" : "") +
+      "</div>";
+    html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2><span class="small muted">دوس على المخزن تشوف تفاصيله</span></div>';
+    html += window.__whCards();
+    return html;
+  };
+
   V.accounting = function (r) {
     if (!A.can("accounting")) return { html: A.shell("غير متاح", "", denied("الحسابات مش ضمن صلاحياتك")) };
-    var tab = r.tab || "balances";
-    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>';
-    html += '<div class="seg" style="margin-bottom:16px">' +
-      '<a href="#/accounting/balances" data-nav class="' + (tab === "balances" ? "active" : "") + '">الأرصدة</a>' +
-      '<a href="#/accounting/returns" data-nav class="' + (tab === "returns" ? "active" : "") + '">المرتجعات</a>' +
-      '<a href="#/accounting/damages" data-nav class="' + (tab === "damages" ? "active" : "") + '">الهوالك</a>' +
-      "</div>";
+    var tab = r.tab || "";
+    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1><p>مراقب · عرض فقط · كل المخازن</p></div></div>';
+    if (tab === "returns" || tab === "damages") {
+      html += '<a class="back-link" href="#/accounting" data-nav>' + icon("arrowRight") + "الحسابات</a>";
+    } else {
+      html += window.__acctDash();
+    }
 
     function itemLine(l) {
       var it = A.itemById(l.item);
       if (!it) return "";
       return '<div class="sub" style="margin-top:3px">' + esc(it.name) + ' <span class="num muted small">' + esc(it.barcode) + "</span></div>";
-    }
-
-    if (tab === "balances") {
-      S.db.warehouses.forEach(function (w) {
-        var items = A.whItems(w.id);
-        var total = items.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
-        html += '<div class="card" style="margin-top:16px"><div class="card-head"><span class="kind-dot" style="background:' + w.color + '"></span>' +
-          "<h2>" + esc(w.name) + '</h2><span class="chip line num">' + fmt(total) + ' قطعة</span><span class="spacer"></span>' +
-          '<span class="small muted num">' + items.length + ' صنف</span></div><div class="rows">' +
-          items.map(function (i) {
-            var q = A.itemStock(i);
-            return '<a class="row" href="#/item/' + i.id + '" data-nav><span class="row-ico">' + icon("box") + "</span>" +
-              '<div class="grow"><div class="title">' + esc(i.name) + "</div>" +
-              '<div class="sub"><span class="num">' + esc(i.barcode) + "</span><span>·</span><span class=\'num\'>" + esc(i.code) + "</span></div>" +
-              '<div class="sub" style="margin-top:3px">' + A.qtyEq(i, q) + "</div></div>" +
-              '<div class="end"><b class="num">' + fmt(q) + "</b><span>قطعة</span></div></a>";
-          }).join("") + "</div></div>";
-      });
     }
 
     if (tab === "returns") {
