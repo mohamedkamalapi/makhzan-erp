@@ -270,8 +270,24 @@
     var f = document.getElementById("party-form");
     var name = f.name.value.trim();
     if (!name) { A.toast("اكتب الاسم", "err"); return; }
-    var list = partyListOf(kind);
     var data = { name: name, phone: f.phone.value.trim(), address: f.address.value.trim(), notes: f.notes.value.trim() };
+    /* a new party goes to the server for every role; the server checks the empty name and the duplicate */
+    if (!id && window.CloudSync && window.CloudSync.enabled()) {
+      if (el) el.disabled = true;
+      window.CloudSync.addParty(kind, data).then(function (party) {
+        if (draft && draft.type && location.hash.indexOf("#/new-doc/") === 0) {
+          var want = (draft.type === "purchase" || draft.type === "ret_supplier") ? "supplier" : "customer";
+          if (want === kind) draft.party = party.id;
+        }
+        A.save(); A.closeModal(); A.render();
+        A.toast("تمت الإضافة", "ok");
+      }).catch(function (err) {
+        if (el) el.disabled = false;
+        A.toast((err && err.message) || "مش قادر يضيف دلوقتي", "err");
+      });
+      return;
+    }
+    var list = partyListOf(kind);
     var target = id ? partyById(kind, id) : null;
     var savedId = id;
     if (target) {
