@@ -135,14 +135,16 @@
   V.home = function () {
     var u = S.user;
     var whs = A.visibleWarehouses();
-    var all = S.db.items;
+    var inScope = function (d) { return whs.some(function (w) { return w.id === d.wh; }); };
+    var all = whs.length ? S.db.items.filter(function (i) { return whs.some(function (w) { return w.id === i.wh; }); })
+      : (u.role === "branch" ? [] : S.db.items);
     var totalPieces = all.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
     var low = all.filter(function (i) { return (i.min || 0) > 0 && A.availByCode(i.code || i.barcode || i.name) < i.min; });
     var nearExp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
     var monthDamages = S.db.docs.filter(function (d) {
-      return d.type === "damage" && A.daysLeft(d.date) > -30;
+      return d.type === "damage" && A.daysLeft(d.date) > -30 && inScope(d);
     }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
-    var recent = S.db.docs.slice().sort(function (a, b) { return b.date < a.date ? -1 : b.date > a.date ? 1 : 0; }).slice(0, 7);
+    var recent = S.db.docs.filter(inScope).sort(function (a, b) { return b.date < a.date ? -1 : b.date > a.date ? 1 : 0; }).slice(0, 7);
     var rawCount = all.filter(function (i) { return i.kind === "raw"; }).length;
 
     var d = new Date();
@@ -154,11 +156,12 @@
       '<div style="display:flex;gap:8px">' +
         (A.can("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
         (A.can("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
+        (u.role === "production" ? '<a class="btn primary" href="#/transfer-new">' + icon("out") + "تحويل لمخزن</a>" : "") +
       "</div></div>";
 
     html += '<div class="kpis">' +
       kpi("إجمالي الأصناف", fmt(all.length), fmt(all.length - rawCount) + " منتج نهائي · " + fmt(rawCount) + " مواد خام", "blue") +
-      kpi("إجمالي القطع", fmt(totalPieces), "في " + whs.length + " مخازن", "green") +
+      kpi("إجمالي القطع", fmt(totalPieces), whs.length === 1 ? "في " + esc(whs[0].name) : "في " + whs.length + " مخازن", "green") +
       kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
       "</div>";
@@ -168,10 +171,10 @@
     }
 
     /* quick reports */
-    var inDocs = S.db.docs.filter(function (d) { return d.type === "purchase"; });
-    var outDocs = S.db.docs.filter(function (d) { return d.type === "sale"; });
-    var retDocs = S.db.docs.filter(function (d) { return d.type === "ret_customer" || d.type === "ret_supplier"; });
-    var dmgDocs = S.db.docs.filter(function (d) { return d.type === "damage"; });
+    var inDocs = S.db.docs.filter(function (d) { return d.type === "purchase" && inScope(d); });
+    var outDocs = S.db.docs.filter(function (d) { return d.type === "sale" && inScope(d); });
+    var retDocs = S.db.docs.filter(function (d) { return (d.type === "ret_customer" || d.type === "ret_supplier") && inScope(d); });
+    var dmgDocs = S.db.docs.filter(function (d) { return d.type === "damage" && inScope(d); });
     function sumQty(list) { return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0); }
     var soon = all.filter(function (i) { return A.itemStock(i) > 0; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; }).slice(0, 3);
 
@@ -231,6 +234,7 @@
     var w = A.whById(r.id) || A.visibleWarehouses()[0];
     if (!w) return { html: A.shell("غير متاح", "", deniedCard("مفيش مخازن")) };
     var canEdit = A.canEditWh(w.id);
+    var isProdWh = w.id === "wprod";
     var tab = r.q.tab || "items";
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var items = A.whItems(w.id);
@@ -247,10 +251,19 @@
         '<div class="wh-banner-txt"><h1>' + esc(w.name) + '</h1>' +
         '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div>" +
         '<span class="spacer"></span>' +
-        '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>" +
+        (S.user && S.user.role === "keeper" ? "" :
+          '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>") +
       "</div></div>";
+    if (isProdWh) {
+      var pendT = A.pendingTransfers();
+      html += '<div class="xl-bar"><a class="btn primary" href="#/transfer-new" data-nav>' + icon("out") + "تحويل لمخزن</a>" +
+        '<a class="btn" href="#/transfers" data-nav>' + icon("list") + "التحويلات" +
+        (pendT ? ' <span class="badge num">' + fmt(pendT) + "</span>" : "") + "</a></div>";
+    }
 
-    var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"], ["count", "الجرد", "check"]];
+    var tabs = isProdWh
+      ? [["items", "الأصناف", "layers"], ["in", "وارد", "in"], ["out", "صادر", "out"], ["moves", "سجل الحركات", "list"], ["count", "الجرد", "check"]]
+      : [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"], ["count", "الجرد", "check"]];
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><nav class="wh-rail">' + tabs.map(function (t) {
       return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
@@ -322,12 +335,25 @@
       var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer", "adjust"];
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = [tf];
-      var docs = S.db.docs.filter(function (d) { return d.wh === w.id && types.indexOf(d.type) > -1 && A.docPass(d); })
+      var docs = S.db.docs.filter(function (d) {
+        if (d.wh !== w.id || !A.docPass(d)) return false;
+        if (isProdWh) {
+          var dn = A.docNet(d);
+          if (tab === "in") return dn > 0;
+          if (tab === "out") return dn < 0;
+          return true;
+        }
+        return types.indexOf(d.type) > -1;
+      })
         .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
       var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
 
-      var titles = { in: "مشتريات المخزن", out: "مبيعات المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
-      var adds = { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
+      var titles = isProdWh
+        ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج" }
+        : { in: "مشتريات المخزن", out: "مبيعات المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
+      var adds = isProdWh
+        ? { out: ["#/transfer-new", "out", "تحويل لمخزن"] }
+        : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
 
       if (tab === "moves") {
         html += '<div class="tabs-row"><div class="seg">' +

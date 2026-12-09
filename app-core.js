@@ -151,7 +151,7 @@
     ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
     damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" },
     adjust: { label: "تسوية جرد", full: "تسوية جرد", tone: "violet", sign: 1, prefix: "ج", icon: "check" },
-    transfer_out: { label: "تحويل للإنتاج", full: "تحويل من الإنتاج", tone: "orange", sign: -1, prefix: "ت", icon: "out" },
+    transfer_out: { label: "صادر للمخزن", full: "تحويل من الإنتاج للمخزن", tone: "orange", sign: -1, prefix: "ت", icon: "out" },
     transfer_in: { label: "استلام من الإنتاج", full: "استلام من الإنتاج", tone: "green", sign: 1, prefix: "س", icon: "in" }
   };
   function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
@@ -310,7 +310,13 @@
   function canWh(whId) {
     return !!S.user;
   }
-  function visibleWarehouses() { return S.db.warehouses; }
+  function visibleWarehouses() {
+    var all = S.db.warehouses;
+    if (!S.user) return all;
+    if (S.user.role === "keeper") return all.filter(function (w) { return w.id === S.user.homeWh; });
+    if (S.user.role === "branch") return [];
+    return all;
+  }
   /* writing is limited to the user's own warehouse */
   function canEditWh(whId) {
     if (!S.user || !whId) return false;
@@ -630,7 +636,7 @@
       var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];
       if (pw) html += '<div class="nav-group"><a class="nav-item' + (r.name === "wh" && r.id === pw.id ? " active" : "") + '" href="#/wh/' + pw.id + '" data-nav>' +
         '<span class="dot" style="background:' + pw.color + '"></span><span>' + esc(pw.name) + "</span></a></div>";
-    } else if (u.role !== "accountant") {
+    } else if (u.role !== "accountant" && whs.length) {
       var kids = "";
       whs.forEach(function (w) {
         kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
@@ -674,7 +680,7 @@
 
   function roleLabel(u) {
     if (u.role === "owner") return "المالك · كل الصلاحيات";
-    if (u.role === "keeper") { var hw = S.db.warehouses.filter(function (x) { return x.id === u.homeWh; })[0]; return "أمين مخزن · " + (hw ? hw.name : ""); }
+    if (u.role === "keeper") return "أمين مخزن";
     if (u.role === "accountant") return "محاسب";
     if (u.role === "production") return "إنتاج";
     if (u.role === "branch") {
@@ -696,7 +702,7 @@
     ].filter(function (i) {
       if (i.href.indexOf("#/accounting") === 0) return false;
       if (i.href.indexOf("#/settings") === 0) return S.user && can("settings");
-      if (i.href.indexOf("#/wh/") === 0) return !(S.user && S.user.role === "accountant");
+      if (i.href.indexOf("#/wh/") === 0) return !(S.user && (S.user.role === "accountant" || S.user.role === "branch")) && visibleWarehouses().length > 0;
       return true;
     });
     return '<nav class="mobile-nav">' + items.map(function (i) {

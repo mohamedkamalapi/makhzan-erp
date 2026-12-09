@@ -368,7 +368,7 @@
 
     html += '<div class="tabs-row"><div class="seg">' +
       '<a href="#/damages" data-nav class="' + (!whFilter ? "active" : "") + '">كل المخازن <span class="num">' + all.length + "</span></a>" +
-      S.db.warehouses.map(function (w) {
+      A.visibleWarehouses().map(function (w) {
         var n = all.filter(function (d) { return d.wh === w.id; }).length;
         return '<a href="#/damages?wh=' + w.id + '" data-nav class="' + (whFilter === w.id ? "active" : "") + '">' + esc(w.name) + ' <span class="num">' + n + "</span></a>";
       }).join("") + "</div></div>";
@@ -380,7 +380,7 @@
       '<div class="kpi"><div class="lbl">أكثر مخزن</div><div class="val" style="font-size:16px">' + esc(topWh(docs)) + '</div><div class="sub">هوالك</div></div>' +
       "</div>";
 
-    var list = whFilter ? S.db.warehouses.filter(function (w) { return w.id === whFilter; }) : S.db.warehouses;
+    var list = whFilter ? A.visibleWarehouses().filter(function (w) { return w.id === whFilter; }) : A.visibleWarehouses();
     var any = false;
     list.forEach(function (w) {
       var wd = docs.filter(function (d) { return d.wh === w.id; });

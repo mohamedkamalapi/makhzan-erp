@@ -289,8 +289,14 @@
     ret: { label: "المرتجعات", types: ["ret_customer", "ret_supplier"], word: "قطعة" },
     damage: { label: "الهوالك", types: ["damage"], word: "قطعة" }
   };
+  function repScope() {
+    var vw = A.visibleWarehouses();
+    if (!vw.length) return "__none";
+    if (vw.length === 1) return vw[0].id;
+    return S.ui.repWh || "all";
+  }
   function repDocs(types) {
-    var scope = S.ui.repWh || "all";
+    var scope = repScope();
     return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1 && A.docPass(d) && (scope === "all" || d.wh === scope); })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
@@ -299,7 +305,7 @@
   }
   /* per item across warehouses, grouped by code/barcode/name */
   function stockRows() {
-    var scope = S.ui.repWh || "all";
+    var scope = repScope();
     var groups = {}, ids = {};
     S.db.items.filter(function (i) { return A.itemPass(i) && (scope === "all" || i.wh === scope); }).forEach(function (i) {
       var key = i.code || i.barcode || i.name;
@@ -346,7 +352,7 @@
   }
   /* per-item aggregation for returns / damages */
   function aggRows(types, rt) {
-    var scope = S.ui.repWh || "all";
+    var scope = repScope();
     var map = {};
     S.db.docs.forEach(function (d) {
       if (types.indexOf(d.type) < 0) return;
@@ -371,7 +377,7 @@
     return '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
       '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
       '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
-      S.db.warehouses.map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
+      A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
       '<th>\u0639\u062f\u062f \u0627\u0644\u062d\u0631\u0643\u0627\u062a</th></tr></thead><tbody>' +
       list.map(function (g) {
         var it = A.itemById(g.item) || {};
@@ -383,7 +389,7 @@
           "<td>" + (it.prod ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
           "<td>" + (it.exp ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
           "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
-          S.db.warehouses.map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
+          A.visibleWarehouses().map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
           "<td>" + fmt(g.count) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -392,12 +398,12 @@
     var tab = r.q.tab || "overview";
     if (tab !== "overview" && tab !== "stock" && !REP_GROUPS[tab]) tab = "overview";
     var html = '';
-    var scope = S.ui.repWh || "all";
+    var scope = repScope();
     html += '<div class="tabs-row" style="margin-bottom:10px"><div class="seg rep-seg">' + REP_TABS.map(function (t) {
       var cls = (tab === t[0] ? "active" : "") + (t[0] === "stock" ? " stock-tab" : "");
       return '<a href="#/reports?tab=' + t[0] + '" data-nav class="' + cls.trim() + '">' + t[1] + "</a>";
     }).join("") + "</div></div>";
-    html += '<div class="rep-wh-row">' +
+    if (A.visibleWarehouses().length > 1) html += '<div class="rep-wh-row">' +
       '<button class="rep-wh' + (scope === "all" ? " on" : "") + '" data-act="rep-wh" data-w="all">' + icon("layers") + "الإجمالي</button>" +
       A.visibleWarehouses().map(function (w) {
         return '<button class="rep-wh' + (scope === w.id ? " on" : "") + '" data-act="rep-wh" data-w="' + w.id + '"><span class="wh-dot" style="background:' + w.color + '"></span>' + esc(w.short || w.name) + "</button>";
@@ -428,8 +434,9 @@
         "</div>";
       var inAll = repQty(g.inn) + repQty(g.ret.filter(function (d) { return d.type === "ret_customer"; }));
       var outAll = repQty(g.out) + repQty(g.ret.filter(function (d) { return d.type === "ret_supplier"; }));
-      var stockNow = S.db.items.filter(A.itemPass).reduce(function (s, i) { return s + A.itemStock(i); }, 0);
-      var scopedItems = S.db.items.filter(function (i) { return A.itemPass(i) && (S.ui.repWh === "all" || i.wh === S.ui.repWh); });
+      var scopedItems = S.db.items.filter(function (i) { return A.itemPass(i) && (repScope() === "all" || i.wh === repScope()); });
+      var stockNow = scopedItems.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
+      var scopedDocs = S.db.docs.filter(function (d) { return A.docPass(d) && (repScope() === "all" || d.wh === repScope()); });
       var lowItems = scopedItems.filter(function (i) { return A.stockState(i).cls !== "green"; });
       var nearItems = scopedItems.filter(function (i) { return A.expState(i).cls !== "green"; });
       var adjDocs = repDocs(["adjust"]);
@@ -437,7 +444,7 @@
         kpi("الداخل للمخازن", fmt(inAll), "قطعة") +
         kpi("الخارج من المخازن", fmt(outAll), "قطعة") +
         kpi("في المخازن دلوقتي", fmt(stockNow), "قطعة") +
-        kpi("عدد الحركات", fmt(S.db.docs.length), "عملية") +
+        kpi("عدد الحركات", fmt(scopedDocs.length), "عملية") +
         "</div>";
       html += '<div class="kpis" style="margin-top:12px">' +
         kpi("نواقص", fmt(lowItems.length) + " صنف", "قرب النفاد أو نفدت", lowItems.length ? "var(--orange)" : "") +
@@ -463,7 +470,7 @@
         (rows.length ? '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
           '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0642\u0637\u0639\u0629</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
           '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
-          S.db.warehouses.map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
+          A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
           '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th><th>الإجمالي المتاح</th></tr></thead><tbody>' +
           rows.map(function (g) {
             var it = (g.items && g.items[0]) || null;
@@ -475,7 +482,7 @@
               "<td>" + (it ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
               "<td>" + (it ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
               "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
-              S.db.warehouses.map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
+              A.visibleWarehouses().map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
               "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td><td class='b'>" + fmt(g.bal) + "</td></tr>";
           }).join("") +
           "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
@@ -502,7 +509,7 @@
       }
       var whTab = tab === "out" ? "out" : tab === "in" ? "in" : tab === "ret" ? "ret" : "damages";
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>التوزيع على المخازن</h2></div><div class="rows">' +
-        S.db.warehouses.map(function (w) {
+        A.visibleWarehouses().map(function (w) {
           return '<a class="row" href="#/wh/' + w.id + '?tab=' + whTab + '" data-nav><span class="wh-dot" style="background:' + w.color + '"></span>' +
             '<div class="grow"><div class="title">' + esc(w.name) + '</div></div>' +
             '<div class="end"><b class="num">' + fmt(perWh[w.id] || 0) + '</b><span>قطعة</span></div></a>';
@@ -528,7 +535,7 @@
       return '<a href="#/movements?type=' + c[0] + (whFilter ? "&wh=" + whFilter : "") + '" data-nav class="' + (filter === c[0] ? "active" : "") + '">' + c[1] + "</a>";
     }).join("") + "</div><span class=\"spacer\"></span>" +
       '<select class="select" style="max-width:180px" data-act="filter-wh"><option value="">كل المخازن</option>' +
-      S.db.warehouses.map(function (w) { return '<option value="' + w.id + '"' + (whFilter === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") + "</select></div>";
+      A.visibleWarehouses().map(function (w) { return '<option value="' + w.id + '"' + (whFilter === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") + "</select></div>";
     html += '<div class="card">' + docsTableLocal(docs) + "</div>";
     return { html: A.shell("سجل الحركات", "", html) };
   };
