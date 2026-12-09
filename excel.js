@@ -58,6 +58,7 @@
   ACT["xl-export"] = function (el) {
     var wh = A.whById(el.getAttribute("data-wh"));
     if (!wh) return;
+    if (window.__xlItemsExport) { window.__xlItemsExport(wh.id, { all: true }); return; }
     loadXL().then(function (X) {
       var items = A.whItems(wh.id).slice().sort(function (a, b) {
         return (a.kind === b.kind ? 0 : a.kind === "raw" ? 1 : -1) || String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar");
@@ -261,8 +262,9 @@
     h.slice(i + 1).split("&").forEach(function (p) { var kv = p.split("="); o[kv[0]] = decodeURIComponent(kv[1] || ""); });
     return o;
   }
-  function filtered(whId) {
+  function filtered(whId, all) {
     var q = qs(), kind = q.kind === "raw" ? "raw" : "final";
+    if (all) return { list: A.whItems(whId).slice().sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); }), kind: "all", q: "" };
     var list = A.whItems(whId).filter(function (i) { return (i.kind === "raw" ? "raw" : "final") === kind; }).filter(A.itemPass);
     var s = (q.q || "").trim();
     if (s) list = list.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(s) > -1; });
@@ -270,6 +272,7 @@
     return { list: list, kind: kind, q: s };
   }
   function filterText(f, wh) {
+    if (f.kind === "all") return "كل الأصناف";
     var fl = S.ui.flt, bits = [(f.kind === "raw" ? "مواد خام" : "منتج نهائي")];
     if (fl.cat) bits.push("الفئة: " + fl.cat);
     if (fl.item) { var it = A.itemById(fl.item); bits.push("الصنف: " + (it ? it.name : "")); }
@@ -281,12 +284,12 @@
   var HEAD = ["كود الصنف", "اسم الصنف", "الفئة", "الباركود", "الكمية", "تاريخ الإنتاج", "تاريخ الانتهاء", "الحالة"];
   var ST = { green: 6, lime: 7, orange: 8, deep: 9, red: 10, dead: 11 };
 
-  ACT["xl-items-export"] = function (el) {
-    var wh = A.whById(el.getAttribute("data-wh")); if (!wh) return;
-    var f = filtered(wh.id);
+  function exportItems(whId, opts) {
+    var wh = A.whById(whId); if (!wh) return;
+    var f = filtered(wh.id, opts && opts.all);
     if (!f.list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
     var rows = [
-      { h: 26, cells: [{ v: wh.name + " · " + (f.kind === "raw" ? "مواد خام" : "منتج نهائي"), s: 2 }] },
+      { h: 26, cells: [{ v: wh.name + " · " + (f.kind === "raw" ? "مواد خام" : f.kind === "all" ? "كل الأصناف" : "منتج نهائي"), s: 2 }] },
       { h: 20, cells: [{ v: A.fmtDate(A.todayISO()) + " · " + filterText(f, wh) + " · " + fmt(f.list.length) + " صنف", s: 5 }] },
       { h: 30, cells: HEAD.map(function (h) { return { v: h, s: 1 }; }) }
     ];
@@ -308,7 +311,9 @@
       window.XW.save(blob, "أصناف-" + wh.short + "-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل شيت الأصناف", "ok");
     }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
-  };
+  }
+  window.__xlItemsExport = exportItems;
+  ACT["xl-items-export"] = function (el) { exportItems(el.getAttribute("data-wh")); };
 
   ACT["xl-items-pdf"] = function (el) {
     var wh = A.whById(el.getAttribute("data-wh")); if (!wh) return;
