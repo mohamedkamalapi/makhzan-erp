@@ -577,6 +577,20 @@
     });
   }
 
+  function batchFieldHTML(l, i, it) {
+    var out = A.docMeta(draft.type).sign < 0;
+    if (!out || !it) return "";
+    var bts = A.batchInfo(it.id, draft.wh).filter(function (b) { return b.qty > 0; });
+    if (!bts.length) return "";
+    if (bts.length === 1 && !l.batch) l.batch = bts[0].batch;
+    return '<div class="field"><label>الباتش</label><select class="input" data-role="batch" data-i="' + i + '">' +
+      (bts.length > 1 ? '<option value=""' + (l.batch ? "" : " selected") + '>اختر الباتش</option>' : "") +
+      bts.map(function (b) {
+        return '<option value="' + esc(b.batch) + '"' + (l.batch === b.batch ? " selected" : "") + ">" +
+          esc(b.batch || "—") + " · متاح " + fmt(b.qty) + (b.pexp ? " · ينتهي " + A.fmtDate(b.pexp) : "") + "</option>";
+      }).join("") + "</select></div>";
+  }
+
   function linesHTML() {
     return draft.lines.map(function (l, i) {
       var it = l.item ? A.itemById(l.item) : null;
@@ -588,6 +602,7 @@
         '<div class="field qty-in"><label>الكمية بالقطع</label>' +
           '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (qty || "") + '" placeholder="0"></div>' +
         '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.lineMeta({ it: it, qty: qty }) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
+        batchFieldHTML(l, i, it) +
         '<div class="avail" data-role="avail" data-i="' + i + '">' + availHTML(i) + "</div>" +
         '<button type="button" class="add-mini" data-act="item-quick" data-i="' + i + '">+ \u0635\u0646\u0641 \u062c\u062f\u064a\u062f</button>' +
         '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="\u062d\u0630\u0641">' + icon("trash") + "</button>" +
@@ -638,6 +653,8 @@
     draft.lines[i].item = best.id;
     draft.lines[i].q = best.name;
     draft.lines[i].fromExp = switched ? (it.exp || "") : "";
+    var bts0 = A.batchInfo(best.id, draft.wh).filter(function (b) { return b.qty > 0; });
+    draft.lines[i].batch = (out && bts0.length === 1) ? bts0[0].batch : "";
     var sEl = document.querySelector('[data-role="search"][data-i="' + i + '"]');
     if (sEl) sEl.value = best.name;
     var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
@@ -663,6 +680,10 @@
           if (b) { b.innerHTML = ""; b.classList.remove("open"); }
         }, 200);
       });
+    });
+    document.querySelectorAll('[data-role="batch"]').forEach(function (el) {
+      var i = parseInt(el.getAttribute("data-i"), 10);
+      el.addEventListener("change", function () { draft.lines[i].batch = el.value; });
     });
     document.querySelectorAll('[data-role="qty"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
@@ -830,12 +851,28 @@
       var it = l.item ? A.itemById(l.item) : null;
       return it && (l.qty || 0) > 0;
     }).map(function (l) {
-      return { item: l.item, qty: l.qty || 0 };
+      var row = { item: l.item, qty: l.qty || 0 };
+      if (l.batch) row.batch = l.batch;
+      return row;
     });
     if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
     if (draft.type !== "damage" && !draft.party) { A.toast("اختار الطرف", "err"); return; }
 
     if (A.docMeta(draft.type).sign < 0) {
+      var needBatch = draft.lines.filter(function (l) {
+        if (!l.item || !(l.qty > 0)) return false;
+        var bb = A.batchInfo(l.item, draft.wh).filter(function (b) { return b.qty > 0; });
+        return bb.length > 1 && !l.batch;
+      })[0];
+      if (needBatch) { A.toast("اختار الباتش اللي هتخرج منه " + (A.itemById(needBatch.item) || {}).name, "err"); return; }
+      var overBatch = draft.lines.filter(function (l) {
+        if (!l.item || !(l.qty > 0) || !l.batch) return false;
+        return (l.qty || 0) > A.batchQty(l.item, draft.wh, l.batch);
+      })[0];
+      if (overBatch) {
+        A.toast("الكمية في الباتش " + overBatch.batch + " هي " + fmt(A.batchQty(overBatch.item, draft.wh, overBatch.batch)) + " قطعة", "err");
+        return;
+      }
       var need = {};
       lines.forEach(function (l) { need[l.item] = (need[l.item] || 0) + l.qty; });
       var bad = Object.keys(need).filter(function (id) { return need[id] > A.stockOf(id, draft.wh); })[0];
@@ -851,11 +888,11 @@
       var tl = A.transfers();
       var tno = 0;
       tl.forEach(function (t) { if ((t.no || 0) > tno) tno = t.no; });
-      var tr = { id: "t" + Date.now(), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { return { item: l.item, qty: l.qty }; }) };
+      var tr = { id: "t" + Date.now(), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       tl.push(tr);
       var tnoDoc = 0;
       S.db.docs.forEach(function (d2) { if (d2.type === "transfer_out") tnoDoc = Math.max(tnoDoc, d2.no || 0); });
-      var outDoc = { id: "dTo" + Date.now(), no: tnoDoc + 1, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty }; }) };
+      var outDoc = { id: "dTo" + Date.now(), no: tnoDoc + 1, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
       A.toast("اتسجل الصادر · منتظر استلام " + destW.name, "ok");
