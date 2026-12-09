@@ -1049,4 +1049,155 @@
     };
   };
   ACT["do-print"] = function () { window.print(); };
+
+  /* ---------------- تحويلات الإنتاج ---------------- */
+  var tDraft = null;
+  function transferById(id) { return (A.transfers() || []).filter(function (t) { return t.id === id; })[0]; }
+  function tStatusChip(st) {
+    if (st === "approved") return '<span class="chip green">اتستلم</span>';
+    if (st === "rejected") return '<span class="chip red">مرفوض</span>';
+    return '<span class="chip orange">مستني موافقة</span>';
+  }
+  function prodStockItems() {
+    return A.whItems("wprod").filter(function (i) { return A.itemStock(i) > 0; });
+  }
+  V["transfer-new"] = function (r) {
+    if (!A.canEditWh("wprod")) return { html: A.shell("غير متاح", "", denied("التحويل من الإنتاج لصلاحية الإنتاج")) };
+    var whs = S.db.warehouses.filter(function (w) { return w.id !== "wprod"; });
+    if (!tDraft) tDraft = { to: (whs[0] || {}).id || "", lines: [{ item: "", qty: 0 }] };
+    var items = prodStockItems();
+    var html = '<div class="page-head"><div class="ttl">' +
+      '<a class="back-link" href="#/wh/wprod" data-nav>' + icon("arrowRight") + "الإنتاج</a>" +
+      "<h1>تحويل للمخزن</h1><p>الكمية تتخصم من الإنتاج بعد موافقة المخزن</p></div></div>";
+    html += '<div class="card"><div class="card-body">' +
+      '<div class="field"><label>المخزن المستلم</label><select class="input" data-role="t-wh">' +
+        whs.map(function (w) { return '<option value="' + w.id + '"' + (tDraft.to === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
+      "</select></div>";
+    html += '<div class="section-title" style="margin:16px 0 8px"><h2>الأصناف</h2></div>';
+    if (!items.length) {
+      html += '<div class="empty"><div class="ico">' + icon("box") + "</div>مفيش رصيد عند الإنتاج للتحويل<br><span class=\"small\">ضيف أصناف من شاشة الإنتاج الأول</span></div>";
+    } else {
+      html += tDraft.lines.map(function (l, i) {
+        var it = l.item ? A.itemById(l.item) : null;
+        var av = it ? A.itemStock(it) : 0;
+        return '<div class="line-edit" data-tline="' + i + '">' +
+          '<div class="field"><label>الصنف</label><select class="input" data-role="t-item" data-i="' + i + '">' +
+            '<option value="">اختر الصنف</option>' +
+            items.map(function (x) { return '<option value="' + x.id + '"' + (x.id === l.item ? " selected" : "") + ">" + esc(x.name) + " · متاح " + fmt(A.itemStock(x)) + "</option>"; }).join("") +
+          "</select></div>" +
+          '<div class="field qty-in"><label>الكمية</label><input class="input num" type="number" min="0" data-role="t-qty" data-i="' + i + '" value="' + (l.qty || "") + '" placeholder="0"></div>' +
+          '<div class="conv small muted">' + (it ? "متاح عند الإنتاج " + fmt(av) + " قطعة" : "اختار الصنف") + "</div>" +
+          '<button class="del-btn" type="button" data-act="t-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button></div>";
+      }).join("");
+      html += '<div class="xl-bar" style="margin-top:12px"><button class="btn" type="button" data-act="t-add">' + icon("plus") + "صنف تاني</button>" +
+        '<button class="btn primary" type="button" data-act="t-send">' + icon("in") + "إرسال التحويل</button></div>";
+    }
+    html += "</div></div>";
+    return { html: A.shell("تحويل للمخزن", "الإنتاج", html), after: function () {
+      var sel = document.querySelector('[data-role="t-wh"]');
+      if (sel) sel.addEventListener("change", function () { tDraft.to = sel.value; });
+      document.querySelectorAll('[data-role="t-item"]').forEach(function (el) {
+        el.addEventListener("change", function () {
+          var i = parseInt(el.getAttribute("data-i"), 10);
+          tDraft.lines[i].item = el.value;
+          A.render();
+        });
+      });
+      document.querySelectorAll('[data-role="t-qty"]').forEach(function (el) {
+        el.addEventListener("input", function () {
+          var i = parseInt(el.getAttribute("data-i"), 10);
+          tDraft.lines[i].qty = Math.max(0, parseInt(el.value, 10) || 0);
+        });
+      });
+    } };
+  };
+  ACT["t-add"] = function () { tDraft.lines.push({ item: "", qty: 0 }); A.render(); };
+  ACT["t-del"] = function (el) {
+    var i = parseInt(el.getAttribute("data-i"), 10);
+    if (tDraft.lines.length === 1) tDraft.lines[0] = { item: "", qty: 0 };
+    else tDraft.lines.splice(i, 1);
+    A.render();
+  };
+  ACT["t-send"] = function () {
+    var lines = tDraft.lines.filter(function (l) { return l.item && l.qty > 0; });
+    if (!lines.length) { A.toast("اختار صنف وكمية", "err"); return; }
+    var bad = lines.filter(function (l) { var it = A.itemById(l.item); return !it || l.qty > A.itemStock(it); })[0];
+    if (bad) { A.toast("الكمية أكبر من المتاح عند الإنتاج", "err"); return; }
+    var list = A.transfers();
+    var no = 0;
+    list.forEach(function (t) { if ((t.no || 0) > no) no = t.no; });
+    list.push({
+      id: "t" + Date.now(), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
+      by: S.user.name, status: "pending",
+      lines: lines.map(function (l) { return { item: l.item, qty: l.qty }; })
+    });
+    A.save();
+    tDraft = null;
+    A.toast("اترسل التحويل للمخزن", "ok");
+    A.go("#/transfers");
+  };
+
+  V.transfers = function (r) {
+    var list = (A.transfers() || []).slice().sort(function (a, b) { return (b.no || 0) - (a.no || 0); });
+    var mine = list.filter(function (t) { return S.user.role === "owner" || A.canEditWh(t.to) || A.canEditWh("wprod"); });
+    var pend = mine.filter(function (t) { return t.status === "pending"; });
+    var html = '<div class="page-head"><div class="ttl"><h1>تحويلات الإنتاج</h1><p>' + fmt(pend.length) + " مستنية موافقة</p></div>" +
+      (A.canEditWh("wprod") ? '<a class="btn primary" href="#/transfer-new" data-nav>' + icon("plus") + "تحويل جديد</a>" : "") + "</div>";
+    html += '<div class="card"><div class="rows doc-grid">' + (mine.length ? mine.map(function (t) {
+      var w = A.whById(t.to);
+      var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("in") + "</span>" +
+        '<div class="grow"><div class="title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
+        '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.fmtDate(t.date) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
+        '<div class="end">' + tStatusChip(t.status) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
+    }).join("") : '<div class="empty"><div class="ico">' + icon("in") + "</div>مفيش تحويلات لسه</div>") + "</div></div>";
+    return { html: A.shell("تحويلات الإنتاج", "", html) };
+  };
+  ACT["doc-open-t"] = function (el) { location.hash = "#/transfer/" + el.getAttribute("data-id"); };
+
+  V.transfer = function (r) {
+    var t = transferById(r.parts[1] || "");
+    if (!t) return { html: A.shell("غير موجود", "", denied("التحويل مش موجود")) };
+    var w = A.whById(t.to);
+    var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+    var canAct = t.status === "pending" && A.canEditWh(t.to);
+    var html = '<div class="page-head"><div class="ttl">' +
+      '<a class="back-link" href="#/transfers" data-nav>' + icon("arrowRight") + "التحويلات</a>" +
+      "<h1>تحويل ت-" + t.no + "</h1><p>" + esc(w ? w.name : "") + " · " + A.fmtDate(t.date) + "</p></div>" +
+      (canAct ? '<div style="display:flex;gap:8px"><button class="btn primary" data-act="t-approve" data-id="' + t.id + '">' + icon("check") + "موافقة واستلام</button>" +
+        '<button class="btn danger" data-act="t-reject" data-id="' + t.id + '">' + icon("x") + "رفض</button></div>" : "") + "</div>";
+    html += '<div class="kpis"><div class="kpi t-orange"><div class="lbl">الحالة</div><div class="val">' + (t.status === "pending" ? "مستني" : t.status === "approved" ? "اتستلم" : "مرفوض") + '</div><div class="sub">' + esc(t.by || "") + "</div></div>" +
+      kpi("عدد الأصناف", fmt(t.lines.length), "صنف") + kpi("إجمالي القطع", fmt(q), "قطعة") +
+      kpi("المخزن المستلم", esc(w ? w.short || w.name : "—"), "الوجهة") + "</div>";
+    html += '<div class="card stock-card" style="margin-top:16px"><div class="card-head"><h2>الأصناف</h2></div><div class="stock-scroll"><table class="stock-table"><thead><tr>' +
+      '<th class="st-name">الصنف</th><th>الكمية</th><th>كود الصنف</th><th>الباركود</th><th>الانتهاء</th></tr></thead><tbody>' +
+      t.lines.map(function (l) {
+        var it = A.itemById(l.item) || {};
+        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td><td class='b'>" + fmt(l.qty) + "</td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
+      }).join("") + "</tbody></table></div></div>";
+    if (t.status !== "pending") {
+      html += '<div class="small muted" style="margin-top:12px">' + (t.status === "approved" ? "اتستلم بواسطة " + esc(t.by2 || "") : "اترفض بواسطة " + esc(t.by2 || "")) + "</div>";
+    }
+    return { html: A.shell("تحويل ت-" + t.no, "", html) };
+  };
+  ACT["t-approve"] = function (el) {
+    var t = transferById(el.getAttribute("data-id"));
+    if (!t || t.status !== "pending") return;
+    if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
+    var w = A.whById(t.to);
+    var lines = t.lines.map(function (l) { return { item: l.item, qty: l.qty }; });
+    S.db.docs.push({ id: "dT" + Date.now() + "a", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: null, date: A.todayISO(), note: "تحويل ت-" + t.no + " إلى " + (w ? w.name : ""), by: t.by, lines: lines });
+    S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: null, date: A.todayISO(), note: "استلام تحويل ت-" + t.no + " من الإنتاج", by: S.user.name, lines: lines });
+    t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
+    A.save(); if (A.invalidate) A.invalidate();
+    A.toast("اتستلم واتضاف للمخزن", "ok");
+    A.render();
+  };
+  ACT["t-reject"] = function (el) {
+    var t = transferById(el.getAttribute("data-id"));
+    if (!t || t.status !== "pending") return;
+    if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
+    t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO();
+    A.save(); A.toast("اترفض التحويل", "ok"); A.render();
+  };
 })();

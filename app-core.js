@@ -50,6 +50,7 @@
       if (fixed) save();
     }
     if (S.db && !S.db.counts) { S.db.counts = []; }
+    if (S.db && !S.db.transfers) { S.db.transfers = []; }
     if (S.db) { if (!S.db.settings) S.db.settings = {}; if (!S.db.settings.expiry) S.db.settings.expiry = [120, 90, 60, 30]; }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
@@ -140,7 +141,9 @@
     ret_supplier: { label: "مرتجع مورد", full: "مرتجع للمورد", tone: "violet", sign: -1, prefix: "رم", icon: "ret" },
     ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
     damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" },
-    adjust: { label: "تسوية جرد", full: "تسوية جرد", tone: "violet", sign: 1, prefix: "ج", icon: "check" }
+    adjust: { label: "تسوية جرد", full: "تسوية جرد", tone: "violet", sign: 1, prefix: "ج", icon: "check" },
+    transfer_out: { label: "تحويل للإنتاج", full: "تحويل من الإنتاج", tone: "orange", sign: -1, prefix: "ت", icon: "out" },
+    transfer_in: { label: "استلام من الإنتاج", full: "استلام من الإنتاج", tone: "green", sign: 1, prefix: "س", icon: "in" }
   };
   function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
   function docNo(doc) { return docMeta(doc.type).prefix + "-" + doc.no; }
@@ -188,6 +191,15 @@
     return Math.max(0, total);
   }
   function whItems(whId) { return S.db.items.filter(function (i) { return i.wh === whId; }); }
+  function transfers() { return S.db.transfers || (S.db.transfers = []); }
+  function pendingTransfers() {
+    if (!S.user) return 0;
+    return transfers().filter(function (t) {
+      if (t.status !== "pending") return false;
+      if (S.user.role === "owner") return true;
+      return canEditWh(t.to);
+    }).length;
+  }
   /* إجمالي المتاح للصنف في كل الأماكن (المخازن + الإنتاج) */
   function availByCode(code) {
     var m = stockMap(), total = 0;
@@ -399,6 +411,7 @@
 
   /* ---------- icons ---------- */
   var ICONS = {
+    bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9.5"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/>',
     box: '<path d="M21 8.5 12 3.5 3 8.5v7l9 5 9-5v-7Z"/><path d="m3 8.5 9 5 9-5"/><path d="M12 13.5v7"/>',
@@ -686,7 +699,13 @@
             '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
             "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
             '<div class="spacer"></div>' +
-            '<div class="topbar-actions">' + (opts.actions || "") + "</div>" +
+            '<div class="topbar-actions">' +
+              (function () {
+                var n = pendingTransfers();
+                return '<a class="btn icon ghost bell-btn" href="#/transfers" data-nav aria-label="التحويلات">' + icon("bell") +
+                  (n ? '<span class="bell-dot num">' + n + "</span>" : "") + "</a>";
+              })() +
+              (opts.actions || "") + "</div>" +
             (route().name !== "home" && route().name !== "login" ? '<button class="btn icon ghost back-btn" data-act="go-back" aria-label="رجوع">' + icon("arrowRight") + "</button>" : "") +
           "</header>" +
           '<div class="content">' + inner + "</div>" +
@@ -807,7 +826,7 @@
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
-    roleLabel: roleLabel, availByCode: availByCode, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
+    roleLabel: roleLabel, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
   /* ---------- boot ---------- */

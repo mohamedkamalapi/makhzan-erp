@@ -1193,3 +1193,7 @@ a.row{text-decoration:none;color:inherit}
 .rep.r-red{background:#FEF4F4;border-color:#F7D9D9}
 .rep.r-red b{color:#D14343}
 .line-edit .add-mini{margin-top:6px}
+
+/* جرس التحويلات */
+.bell-btn{position:relative}
+.bell-dot{position:absolute;top:-3px;inset-inline-end:-3px;background:#D14343;color:#fff;border-radius:999px;min-width:16px;height:16px;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;line-height:1}
