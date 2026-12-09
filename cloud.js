@@ -40,6 +40,7 @@
   var DOC_TYPES = ["purchase","sale","ret_supplier","ret_customer","damage","adjust","transfer_out","transfer_in"];
   function loadBlocks() { try { return JSON.parse(localStorage.getItem(BLOCK_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function saveBlocks(b) { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(b)); } catch (e) {} }
+  try { window.addEventListener("online", function () { try { if (window.A && A.editableWarehouses) { var w = A.editableWarehouses()[0]; if (w) reserveAll(w.id); } } catch (e) {} }); } catch (e) {}
   function takeNumber(type) {
     try {
       var b = loadBlocks(), e = b[type];
@@ -59,8 +60,12 @@
         var b = loadBlocks(); b[type] = { next: first, left: k }; saveBlocks(b); return first;
       }).catch(function () { return null; });
   }
-  function reserveAll(wh) {
-    if (!wh || !authTok || navigator.onLine === false) return;
+  function reserveAll(wh, tries) {
+    if (!wh || navigator.onLine === false) return;
+    if (!authTok) {
+      if ((tries || 0) < 8) setTimeout(function () { reserveAll(wh, (tries || 0) + 1); }, 1500);
+      return;
+    }
     var b = loadBlocks();
     DOC_TYPES.forEach(function (t) { if (!b[t] || !(b[t].left > 0)) reserveBlock(t, wh, BLOCK_N); });
   }
