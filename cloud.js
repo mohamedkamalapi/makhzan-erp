@@ -109,6 +109,7 @@
       if (m.settings) S.db.settings = m.settings;
       if (m.categories) S.db.categories = m.categories;
       if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || S.user;
+      if (window.App && App.upgradePasswords) App.upgradePasswords();
       return true;
     }
     return false;
