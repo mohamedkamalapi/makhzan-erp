@@ -998,7 +998,7 @@
       if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "\u2014") + "</td>");
       if (show("code")) cells.push("<td class='c n'>" + esc(it ? it.code : "") + "</td>");
       if (show("barcode")) cells.push("<td class='c n'>" + esc(it ? it.barcode : "") + "</td>");
-      if (show("dates")) cells.push("<td class='c'>" + (it ? A.fmtDate(it.prod) : "") + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
+      if (show("dates")) cells.push("<td class='c'>" + A.fmtDate(l.pdate || (it ? it.prod : "")) + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
       if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
       if (show("units")) {
         var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
@@ -1108,7 +1108,8 @@
       title: "وارد من التصنيع",
       body: '<form id="prodin-form"><div class="field"><label>الصنف</label><select class="select" name="code">' + opts + "</select></div>" +
         '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div>' +
-        '<div class="field" style="margin-top:12px"><label>رقم الباتش</label><input class="input num" name="batch" type="text" placeholder="اختياري" autocomplete="off"></div></form>',
+        '<div class="field" style="margin-top:12px"><label>رقم الباتش</label><input class="input num" name="batch" type="text" placeholder="رقم الباتش" autocomplete="off"></div>' +
+        '<div class="field" style="margin-top:12px"><label>تاريخ الإنتاج</label>' + A.dateField('name="pdate"', A.todayISO()) + '</div></form>',
       footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn" data-act="prod-in-new">' + icon("plus") + 'صنف جديد</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
     });
   };
@@ -1134,7 +1135,10 @@
     var f = document.getElementById("prodin-form");
     var code = f.code.value, qty = parseInt(f.qty.value, 10);
     var batch = f.batch ? String(f.batch.value || "").trim() : "";
+    var pdate = f.pdate ? String(f.pdate.value || "").trim() : "";
     if (!qty || qty < 1) { A.toast("اكتب كمية صحيحة", "err"); return; }
+    if (!batch) { A.toast("اكتب رقم الباتش", "err"); if (f.batch) f.batch.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(pdate)) { A.toast("اكتب تاريخ الإنتاج", "err"); return; }
     var src = S.db.items.filter(function (i) { return i.code === code && i.wh !== "wprod"; })[0];
     if (!src) { A.toast("الصنف مش موجود", "err"); return; }
     var target = S.db.items.filter(function (i) { return i.code === code && i.wh === "wprod"; })[0];
@@ -1144,10 +1148,11 @@
       target.wh = "wprod";
       S.db.items.push(target);
     }
-    if (batch) target.batch = batch;
+    target.batch = batch;
+    target.prod = pdate;
     var no = 0;
     S.db.docs.forEach(function (d) { if (d.type === "adjust") no = Math.max(no, d.no || 0); });
-    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: A.todayISO(), note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "" }] });
+    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch, pdate: pdate }] });
     A.invalidate();
     A.save();
     A.closeModal();
