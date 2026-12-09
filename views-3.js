@@ -5,7 +5,10 @@
   var denied = window.__deniedCard;
   var kpi = window.__kpi || function () { return ""; };
   function bchip(it) {
-    return it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
+    if (!it) return "";
+    var bs = A.batchInfo(it.id, it.wh) || [];
+    if (bs.length > 1) return ' <span class="chip line num">' + fmt(bs.length) + " \u0628\u0627\u062a\u0634\u0627\u062a</span>";
+    return it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
   }
 
   /* ---------------- accounting (observer, read only) ---------------- */
@@ -489,7 +492,7 @@
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
             return "<tr><td class='st-name'>" + esc(g.name) + "</td>" +
               "<td class='b'>" + fmt(g.bal) + "</td>" +
-              "<td class='n'>" + esc(g.code || "\u2014") + (it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "") + "</td>" +
+              "<td class='n'>" + esc(g.code || "\u2014") + bchip(it) + "</td>" +
               "<td class='n'>" + esc(it && it.barcode ? it.barcode : "\u2014") + "</td>" +
               "<td>" + (it ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
               "<td>" + (it ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
