@@ -19,10 +19,10 @@
 
   window.buildSeed = function () {
     var warehouses = [
-      { id: "w5000", name: "مخزن الـ5000", short: "5000", color: "#7A1F8C", code: "WH-5000" },
-      { id: "wglass", name: "مخزن جلاسبي", short: "جلاسبي", color: "#8B3E9E", code: "WH-GL" },
+      { id: "w5000", name: "مخزن الـ5000", short: "5000", color: "#0A6BFF", code: "WH-5000" },
+      { id: "wglass", name: "مخزن جلاسبي", short: "جلاسبي", color: "#6E56CF", code: "WH-GL" },
       { id: "wplastic", name: "مخزن البلاستيك", short: "بلاستيك", color: "#0E9AA7", code: "WH-PL" },
-      { id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#EE7B1E", code: "WH-PR", prod: true }
+      { id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#C2410C", code: "WH-PR", prod: true }
     ];
 
     var categories = [
