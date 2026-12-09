@@ -1202,7 +1202,7 @@
             items.map(function (x) { return '<option value="' + x.id + '"' + (x.id === l.item ? " selected" : "") + ">" + esc(x.name) + " · متاح " + fmt(A.itemStock(x)) + "</option>"; }).join("") +
           "</select></div>" +
           '<div class="field qty-in"><label>الكمية</label><input class="input num" type="number" min="0" data-role="t-qty" data-i="' + i + '" value="' + (l.qty || "") + '" placeholder="0"></div>' +
-          '<div class="conv small muted">' + (it ? "متاح عند الإنتاج " + fmt(av) + " قطعة" : "اختار الصنف") + "</div>" +
+          '<div class="conv small muted">' + (it ? A.lineMeta({ it: it, qty: l.qty || 0 }) : "اختار الصنف") + "</div>" +
           '<button class="del-btn" type="button" data-act="t-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button></div>";
       }).join("");
       html += '<div class="xl-bar" style="margin-top:12px"><button class="btn" type="button" data-act="t-add">' + icon("plus") + "صنف تاني</button>" +
