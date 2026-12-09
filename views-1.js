@@ -138,7 +138,8 @@
     var d = new Date();
     var dateLine = A.fmtDate(A.todayISO()) + " · " + ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][d.getDay()];
 
-    var html = '<div class="page-head"><div class="ttl"><h1>أهلاً ' + esc(u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : u.name) + "</h1>" +
+    var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : (u.role === "accountant" ? "حسابات" : u.name);
+    var html = '<div class="page-head"><div class="ttl"><h1>أهلاً ' + esc(hiName) + "</h1>" +
       "<p>" + dateLine + "</p></div>" +
       '<div style="display:flex;gap:8px">' +
         (A.can("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
