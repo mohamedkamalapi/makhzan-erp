@@ -253,6 +253,28 @@
     _stockCache = m;
     return m;
   }
+  /* one batch inside one item/warehouse: quantity plus its production and expiry dates */
+  function batchInfo(itemId, whId) {
+    var list = balBatches(itemId, whId), it = itemById(itemId) || {}, meta = {};
+    (S.db.docs || []).forEach(function (d) {
+      if (d.wh !== whId) return;
+      (d.lines || []).forEach(function (l) {
+        if (l.item !== itemId || !l.batch) return;
+        var m = meta[l.batch] || (meta[l.batch] = {});
+        if (l.pdate) m.pdate = l.pdate;
+        if (l.pexp) m.pexp = l.pexp;
+      });
+    });
+    return list.map(function (b) {
+      var m = meta[b.batch] || {};
+      return { batch: b.batch, qty: b.qty, pdate: m.pdate || it.prod || "", pexp: m.pexp || it.exp || "" };
+    });
+  }
+  function batchQty(itemId, whId, batch) {
+    var src = balNormalize(S.db.bal), k = balKey(itemId, whId, batch);
+    return Number(src[k] || 0);
+  }
+
   /* batches of one item inside one warehouse, largest first: [{batch, qty}] */
   function balBatches(itemId, whId) {
     var src = balNormalize(S.db.bal), out = [];
@@ -1082,7 +1104,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
