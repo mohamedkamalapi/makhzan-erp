@@ -17,23 +17,17 @@
       (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
   }  window.__kpi = kpi;
 
-  /* full document card: everything the user needs at a glance */
+  /* compact document card: code, party, date, warehouse, total only */
   function docCardInner(d) {
     var m = A.docMeta(d.type), w = A.whById(d.wh);
     var net = A.docNet(d);
-    var lines = d.lines.map(function (l) {
-      var it = A.itemById(l.item);
-      if (!it) return "";
-      return '<div class="dc-line"><div class="dc-ln">' + esc(it.name) + "</div>" +
-        '<div class="dc-lc num">كود الصنف ' + esc(it.code || "—") + "</div>" +
-        '<div class="dc-lq">' + A.qtyEqBig(it, l.qty) + "</div></div>";
-    }).join("");
+    var party = d.type === "damage" ? "" : '<span>' + A.partyLabel(d) + ' <b>' + esc(A.partyName(d)) + "</b></span>";
     return '<div class="dc-top"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-        '<div class="dc-ttl"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
-          '<div class="sub num">' + A.docNo(d) + "</div></div>" +
-        '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>' +
-      '<div class="dc-meta"><span>المخزن <b>' + esc(w ? w.name : "—") + "</b></span><span>التاريخ <b>" + A.fmtDate(d.date) + "</b></span></div>" +
-      '<div class="dc-lines">' + lines + "</div>";
+        '<div class="dc-ttl"><div class="title">' + m.label + ' · <span class="num">' + A.docNo(d) + "</span></div></div>" +
+        '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "\u2212" : "") + fmt(Math.abs(net)) + '</b><span>\u0642\u0637\u0639\u0629</span></div></div>' +
+      '<div class="dc-meta">' + party +
+        "<span>\u0627\u0644\u0645\u062e\u0632\u0646 <b>" + esc(w ? w.name : "\u2014") + "</b></span>" +
+        "<span>\u0627\u0644\u062a\u0627\u0631\u064a\u062e <b>" + A.fmtDate(d.date) + "</b></span></div>";
   }
   function upgradeDocCards(root) {
     var els = root.querySelectorAll('.doc-grid .row[data-act="doc-open"]');
@@ -56,7 +50,7 @@
     return '<div class="row" data-act="doc-open" data-id="' + doc.id + '">' +
       '<span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
       '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(doc)) + "</div>" +
-        '<div class="sub"><span class="num">' + A.docNo(doc) + "</span><span>·</span><span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(doc) + "</span><span>·</span>" + (doc.type === "damage" ? "" : "<span>" + esc(A.partyName(doc)) + "</span><span>·</span>") + "<span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
       '<div class="end"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div>' +
       "</div>";
   }
@@ -83,8 +77,8 @@
     });
   }
   ACT["doc-open"] = function (el) {
-    var doc = S.db.docs.filter(function (d) { return d.id === el.getAttribute("data-id"); })[0];
-    if (doc) docModal(doc);
+    var id = el.getAttribute("data-id");
+    if (id) location.hash = "#/doc/" + id;
   };
 
   /* ---------- login ---------- */

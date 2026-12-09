@@ -1166,3 +1166,7 @@ a.row{text-decoration:none;color:inherit}
 .dc-lq .qty-eq .q b{font-size:12px}
 .dc-lp{font-size:10.5px;color:var(--muted);font-weight:700}
 .dc-lp b{font-size:13px;color:var(--ink)}
+
+/* full invoice on screen (same sheet as the paper) */
+.doc-screen{max-width:900px;margin:0 auto;padding:2px 0 26px}
+.doc-screen .sheet{box-shadow:0 10px 30px rgba(15,49,104,.09);overflow-x:auto}

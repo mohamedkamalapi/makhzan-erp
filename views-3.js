@@ -848,6 +848,66 @@
     });
   };
 
+  /* ---------- one sheet definition shared by print + screen ---------- */
+  A.docSheet = function (doc) {
+    var d = getDisplay().print;
+    var show = function (k) { return d[k] !== false; };
+    var dm = A.docMeta(doc.type);
+    var dwh = A.whById(doc.wh);
+    var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+    var blocks = [];
+    if (show("wh")) blocks.push(["\u0627\u0644\u0645\u062e\u0632\u0646", dwh ? dwh.name : "\u2014"]);
+    if (doc.type !== "damage" && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
+    if (show("date")) blocks.push(["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(doc.date)]);
+    blocks.push(["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(doc.lines.length) + " \u0635\u0646\u0641"]);
+    blocks.push(["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(totQty) + " \u0642\u0637\u0639\u0629"]);
+
+    var cols = ["#"];
+    if (show("name")) cols.push("\u0627\u0644\u0635\u0646\u0641");
+    if (show("code")) cols.push("\u0627\u0644\u0643\u0648\u062f");
+    if (show("barcode")) cols.push("\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f");
+    if (show("dates")) cols.push("\u0627\u0644\u0625\u0646\u062a\u0627\u062c", "\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621");
+    if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629 (\u0642\u0637\u0639\u0629)");
+    if (show("units")) cols.push("\u0643\u0631\u062a\u0648\u0646\u0629", "\u0639\u0644\u0628\u0629", "\u0642\u0637\u0639\u0629");
+
+    var rows = doc.lines.map(function (l, i) {
+      var it = A.itemById(l.item);
+      var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
+      if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "\u2014") + "</td>");
+      if (show("code")) cells.push("<td class='c n'>" + esc(it ? it.code : "") + "</td>");
+      if (show("barcode")) cells.push("<td class='c n'>" + esc(it ? it.barcode : "") + "</td>");
+      if (show("dates")) cells.push("<td class='c'>" + (it ? A.fmtDate(it.prod) : "") + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
+      if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
+      if (show("units")) {
+        var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
+        cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
+      }
+      return "<tr>" + cells.join("") + "</tr>";
+    });
+
+    return {
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: icon("layers"),
+      title: dm.full, codeLabel: "\u0643\u0648\u062f " + dm.full, code: A.docNo(doc),
+      blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
+      note: doc.note ? esc(doc.note) : "",
+      cols: cols, rows: rows, total: fmt(totQty) + " \u0642\u0637\u0639\u0629",
+      sign: show("sign") ? ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639", "\u0627\u0644\u0645\u0633\u062a\u0644\u0645"] : [],
+      footLine: esc(S.db.org.name) + " \u00b7 " + A.docNo(doc) + " \u00b7 " + A.fmtDate(doc.date) + (doc.by ? " \u00b7 " + esc(doc.by) : ""),
+      perPage: 18
+    };
+  };
+
+  /* ---------- full-screen invoice (same sheet as the paper) ---------- */
+  V.doc = function (r) {
+    var id = r.parts[1] || "";
+    var doc = S.db.docs.filter(function (x) { return x.id === id; })[0];
+    if (!doc) return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) };
+    var m = A.docMeta(doc.type);
+    var inner = '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
+    var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>";
+    return { html: A.shell(m.label + " \u00b7 " + A.docNo(doc), m.full, inner, { actions: actions }) };
+  };
+
   /* ---------------- print ---------------- */
   V.print = function (r) {
     var what = r.parts[1] || "item";
@@ -878,67 +938,9 @@
         (d.sign ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div></div>' : "") +
         "</div>";
     } else if (what === "doc") {
-      var doc = S.db.docs.filter(function (x) { return x.id === id; })[0];
-      if (!doc) return { html: A.shell("غير موجود", "", denied("الحركة مش موجودة")) };
-      var dm = A.docMeta(doc.type);
-      var dwh = A.whById(doc.wh);
-      var fp = d;
-      var show = function (k) { return fp[k] !== false; };
-      var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
-      var blocks = [];
-      if (show("wh")) blocks.push(["المخزن", dwh ? dwh.name : "—"]);
-      if (doc.type !== "damage" && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
-      if (show("date")) blocks.push(["التاريخ", A.fmtDate(doc.date)]);
-      blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
-      blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
-
-      var cols = ["#"];
-      if (show("name")) cols.push("الصنف");
-      if (show("code")) cols.push("الكود");
-      if (show("barcode")) cols.push("الباركود");
-      if (show("dates")) cols.push("الإنتاج", "الانتهاء");
-      if (show("qty")) cols.push("الكمية (قطعة)");
-      if (show("units")) cols.push("كرتونة", "علبة", "قطعة");
-
-      var rows = doc.lines.map(function (l, i) {
-        var it = A.itemById(l.item);
-        var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
-        if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "\u2014") + "</td>");
-        if (show("code")) cells.push("<td class='c n'>" + esc(it ? it.code : "") + "</td>");
-        if (show("barcode")) cells.push("<td class='c n'>" + esc(it ? it.barcode : "") + "</td>");
-        if (show("dates")) cells.push("<td class='c'>" + (it ? A.fmtDate(it.prod) : "") + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
-        if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
-        if (show("units")) {
-          var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
-          cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
-        }
-        return "<tr>" + cells.join("") + "</tr>";
-      });
-
-      var tC = 0, tB = 0, tP = 0;
-      doc.lines.forEach(function (l) {
-        var it = A.itemById(l.item);
-        if (!it) return;
-        var q = A.parts(it, l.qty);
-        tC += q.cartons; tB += q.boxes; tP += q.pieces;
-      });
-      var numCols = (show("qty") ? 1 : 0) + (show("units") ? 3 : 0);
-      var lead = cols.length - numCols;
-      var foot = "<tr><td class='b' colspan='" + lead + "'>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</td>" +
-        (show("qty") ? "<td class='c b'>" + fmt(totQty) + "</td>" : "") +
-        (show("units") ? "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" : "") +
-        "</tr>";
-
-      body = "<style>" + window.PS.css(false) + "</style>" + window.PS.body({
-        org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: icon("layers"),
-        title: dm.full, codeLabel: "\u0643\u0648\u062f " + dm.full, code: A.docNo(doc),
-        blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
-        note: doc.note ? esc(doc.note) : "",
-        cols: cols, rows: rows, total: fmt(totQty) + " \u0642\u0637\u0639\u0629",
-        sign: show("sign") ? ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639", "\u0627\u0644\u0645\u0633\u062a\u0644\u0645"] : [],
-        footLine: esc(S.db.org.name) + " \u00b7 " + A.docNo(doc) + " \u00b7 " + A.fmtDate(doc.date) + (doc.by ? " \u00b7 " + esc(doc.by) : ""),
-        perPage: 18
-      });
+      var doc0 = S.db.docs.filter(function (x) { return x.id === id; })[0];
+      if (!doc0) return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) };
+      body = "<style>" + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc0));
     } else {
       var w = A.whById(id) || S.db.warehouses[0];
       var items = A.whItems(w.id).filter(function (i) { return i.kind === (r.q.kind === "raw" ? "raw" : "final"); });
