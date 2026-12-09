@@ -224,6 +224,7 @@
       customers: customers,
       branches: branches,
       docs: docs,
+      counts: [],
       users: users,
       settings: { accountingLive: false }
     };

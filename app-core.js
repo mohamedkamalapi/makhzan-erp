@@ -26,6 +26,17 @@
         }
       });
     }
+    if (S.db && S.db.items) {
+      var kmap = {};
+      (S.db.categories || []).forEach(function (c) {
+        var nm = typeof c === "string" ? c : c.name;
+        kmap[nm] = typeof c === "string" ? "final" : (c.kind || "final");
+      });
+      var fixed = 0;
+      S.db.items.forEach(function (i) { if (!i.kind) { i.kind = kmap[i.cat] || "final"; fixed++; } });
+      if (fixed) save();
+    }
+    if (S.db && !S.db.counts) { S.db.counts = []; }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
       save();
@@ -109,7 +120,8 @@
     sale: { label: "صادر", full: "أمر صرف", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
     ret_supplier: { label: "مرتجع مورد", full: "مرتجع للمورد", tone: "violet", sign: -1, prefix: "رم", icon: "ret" },
     ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
-    damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" }
+    damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" },
+    adjust: { label: "تسوية جرد", full: "تسوية جرد", tone: "violet", sign: 1, prefix: "ج", icon: "check" }
   };
   function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
   function docNo(doc) { return docMeta(doc.type).prefix + "-" + doc.no; }
@@ -133,11 +145,19 @@
       var sign = docMeta(doc.type).sign;
       doc.lines.forEach(function (l) {
         var k = l.item + "|" + doc.wh;
-        m[k] = (m[k] || 0) + sign * l.qty;
+        var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
+        m[k] = (m[k] || 0) + sg * l.qty;
       });
     });
     _stockCache = m;
     return m;
+  }
+  function docNet(doc) {
+    var sg = docMeta(doc.type).sign;
+    return doc.lines.reduce(function (s, l) {
+      var x = (doc.type === "adjust" && l.dir) ? l.dir : sg;
+      return s + x * l.qty;
+    }, 0);
   }
   function stockOf(itemId, whId) { return Math.max(0, stockMap()[itemId + "|" + whId] || 0); }
   function itemStock(item) { return stockOf(item.id, item.wh); }
@@ -486,6 +506,9 @@
     });
     html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
 
+    html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
+      '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
+
     if (can("accounting")) {
       html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting" data-nav>' +
         '<span class="ico">' + icon("wallet") + "</span><span>الحسابات</span>" +
@@ -526,10 +549,14 @@
     var items = [
       { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
       { href: "#/wh/" + own, ico: "layers", label: "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
-      { href: "#/wh/" + own + "?tab=moves", ico: "list", label: "الحركات", on: r.name === "wh" && r.q.tab === "moves" },
+      { href: "#/reports", ico: "receipt", label: "التقارير", on: r.name === "reports" },
       { href: "#/accounting", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
       { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
-    ];
+    ].filter(function (i) {
+      if (i.href.indexOf("#/accounting") === 0) return S.user && can("accounting");
+      if (i.href.indexOf("#/settings") === 0) return S.user && can("settings");
+      return true;
+    });
     return '<nav class="mobile-nav">' + items.map(function (i) {
       return '<a href="' + i.href + '" data-nav class="' + (i.on ? "active" : "") + '">' + icon(i.ico) + "<span>" + i.label + "</span></a>";
     }).join("") + "</nav>";
@@ -651,7 +678,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
+    stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
     cats: cats, catKind: catKind, catName: catName,
     expState: expState, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,

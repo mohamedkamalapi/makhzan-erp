@@ -195,16 +195,15 @@
     var q = (r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
-    var html = '<div class="wh-banner">' +
-      '<div class="wh-banner-mark">' + whMark(w, 46) + "</div>" +
-      "<h1>" + esc(w.name) + "</h1>" +
-      '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p>" +
-      '<div class="wh-banner-actions">' +
-        '<a class="btn sm" href="#/print/wh/' + w.id + '?kind=' + kind + '">' + icon("receipt") + "طباعة</a>" +
-        (canEdit && tab === "items" ? '<a class="btn sm primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
+    var html = '<div class="wh-banner compact">' +
+      '<div class="wh-banner-row">' + whMark(w, 34) +
+        '<div class="wh-banner-txt"><h1>' + esc(w.name) + '</h1>' +
+        '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div>" +
+        '<span class="spacer"></span>' +
+        '<a class="btn sm ghost print-wh" href="#/print/wh/' + w.id + '?kind=' + kind + '">' + icon("receipt") + "طباعة</a>" +
       "</div></div>";
 
-    var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"]];
+    var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"], ["count", "الجرد", "check"]];
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><nav class="wh-rail">' + tabs.map(function (t) {
       return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
@@ -216,7 +215,7 @@
     if (tab === "items") {
       var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
       var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
-      html += '<div class="kpis">' +
+      html += '<div class="kpis compact4">' +
         kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن") +
         kpi("منتج نهائي", fmt(fin.length) + " صنف", fmt(fin.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
         kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
@@ -235,12 +234,37 @@
         '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
         "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
         '<span class="chip line num">' + shown.length + " صنف</span><span class=\"spacer\"></span>" +
-        '<span class="small muted">' + esc(w.name) + "</span></div>" +
+        (canEdit ? '<a class="btn sm primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
+        "</div>" +
         itemsTable(shown) + "</div>";
     }
 
+    if (tab === "count") {
+      var counts = (S.db.counts || []).filter(function (c) { return c.wh === w.id; })
+        .sort(function (a, b) { return a.id < b.id ? 1 : -1; });
+      var last = counts[0];
+      var lastStats = last ? A.countStats(last) : null;
+      html += '<div class="kpis">' +
+        kpi("عدد الجردات", fmt(counts.length), "جرد") +
+        kpi("آخر جرد", last ? A.fmtDateShort(last.date) : "—", last ? (last.status === "settled" ? "اتسوى" : "مسودة") : "لسه مفيش") +
+        kpi("أصناف المخزن", fmt(items.length), "صنف") +
+        kpi("صافي آخر جرد", lastStats ? ((lastStats.net > 0 ? "+" : lastStats.net < 0 ? "−" : "") + fmt(Math.abs(lastStats.net))) : "—",
+            lastStats ? ("زيادة " + fmt(lastStats.plus) + " · عجز " + fmt(lastStats.minus)) : "—", lastStats && lastStats.net < 0 ? "var(--red)" : "") +
+        "</div>";
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>جردات المخزن</h2><span class="spacer"></span>' +
+        (canEdit ? '<button class="btn sm primary" data-act="count-new" data-wh="' + w.id + '">' + icon("plus") + "جرد جديد</button>" : "") +
+        "</div>" + (counts.length ? '<div class="rows">' + counts.map(function (c) {
+          var st = A.countStats(c);
+          return '<a class="row" href="#/count/' + c.id + '" data-nav>' +
+            '<span class="doc-ico ' + (c.status === "settled" ? "green" : "blue") + '">' + icon("check") + "</span>" +
+            '<div class="grow"><div class="title">جرد رقم ' + c.no + ' <span class="chip ' + (c.status === "settled" ? "green" : "line") + '">' + (c.status === "settled" ? "اتسوى" : "مسودة") + "</span></div>" +
+            '<div class="sub"><span class="num">' + A.fmtDate(c.date) + "</span><span>·</span><span>" + esc(c.by) + "</span><span>·</span><span>" + st.done + " من " + st.total + " صنف</span></div></div>" +
+            '<div class="end"><b class="num">' + (st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net)) + '</b><span>فرق</span></div></a>';
+        }).join("") + "</div>" : '<div class="empty"><div class="ico">' + icon("check") + '</div>مفيش جرد لسه<br><span class="small">اضغط «جرد جديد» تبدأ أول جرد للمخزن</span></div>') + "</div>";
+    }
+
     if (tab === "in" || tab === "out" || tab === "ret" || tab === "moves" || tab === "damages") {
-      var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer"];
+      var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer", "adjust"];
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = [tf];
       var docs = S.db.docs.filter(function (d) { return d.wh === w.id && types.indexOf(d.type) > -1; })
@@ -252,7 +276,7 @@
 
       if (tab === "moves") {
         html += '<div class="tabs-row"><div class="seg">' +
-          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"]].map(function (c) {
+          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"]].map(function (c) {
             return '<a href="#/wh/' + w.id + '?tab=moves' + (c[0] ? "&t=" + c[0] : "") + '" data-nav class="' + (tf === c[0] ? "active" : "") + '">' + c[1] + "</a>";
           }).join("") + "</div></div>";
       }
@@ -277,13 +301,13 @@
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
     return '<div class="rows">' + docs.map(function (d) {
       var m = A.docMeta(d.type);
-      var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      var net = A.docNet(d);
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
         '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
-        '<div class="end"><b class="num">' + (m.sign > 0 ? "+" : "−") + fmt(q) + '</b><span>قطعة</span></div></div>';
+        '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
   }
 
@@ -397,11 +421,7 @@
       '<div class="spec-row"><span class="spec-label">تاريخ الإنتاج</span><span class="spec-value num">' + A.fmtDate(it.prod) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">تاريخ الانتهاء</span><span class="spec-value num">' + A.fmtDate(it.exp) + " " +
         (ex.cls !== "green" ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") + "</span></div>" +
-      '<div class="unit-boxes">' +
-        '<div class="unit-box"><span class="ub-letter">ر</span><b class="num">' + fmt(p.cartons) + '</b><span class="ub-lbl">كرتونة</span></div>' +
-        '<div class="unit-box"><span class="ub-letter">ع</span><b class="num">' + fmt(p.boxes) + '</b><span class="ub-lbl">علبة</span></div>' +
-        '<div class="unit-box"><span class="ub-letter">ق</span><b class="num">' + fmt(p.pieces) + '</b><span class="ub-lbl">قطعة</span></div>' +
-      "</div></div>";
+      '<div class="unit-strip">' + A.qtyEqBig(it, qty) + "</div></div>";
 
     html += '<div class="two-col" style="margin-top:16px">';
     html += '<div class="card"><div class="card-head"><h2>الوحدات والتحويل</h2><span class="spacer"></span><span class="chip line">' + esc(it.name) + "</span></div>" +

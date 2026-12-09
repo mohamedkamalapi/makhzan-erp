@@ -7,10 +7,10 @@
 
   /* ---------------- accounting (observer, read only) ---------------- */
   function acctTotals() {
-    var t = { in: { c: 0, q: 0 }, out: { c: 0, q: 0 }, ret: { c: 0, q: 0 }, dmg: { c: 0, q: 0 } };
+    var t = { in: { c: 0, q: 0 }, out: { c: 0, q: 0 }, ret: { c: 0, q: 0 }, dmg: { c: 0, q: 0 }, adj: { c: 0, q: 0 } };
     S.db.docs.forEach(function (d) {
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
-      var k = d.type === "purchase" ? "in" : d.type === "sale" ? "out" : (d.type === "ret_supplier" || d.type === "ret_customer") ? "ret" : "dmg";
+      var k = d.type === "purchase" ? "in" : d.type === "sale" ? "out" : (d.type === "ret_supplier" || d.type === "ret_customer") ? "ret" : d.type === "adjust" ? "adj" : "dmg";
       t[k].c += 1; t[k].q += q;
     });
     return t;
@@ -55,6 +55,7 @@
     html += '<div class="kpis" style="margin-top:12px">' +
       kpi("نواقص", fmt(low.length) + " صنف", "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "") +
       kpi("قرب الانتهاء", fmt(exp.length) + " صنف", "محتاجة متابعة", exp.length ? "var(--red)" : "") +
+      kpi("تسويات الجرد", fmt(t.adj.c) + " تسوية", fmt(t.adj.q) + " قطعة اتعّدلت") +
       "</div>";
     html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>';
     html += window.__whCards();
@@ -119,6 +120,238 @@
     return { html: A.shell("الحسابات", "", html) };
   };
 
+  /* ---------------- inventory count (الجرد) ---------------- */
+  function countById(id) { return (S.db.counts || []).filter(function (c) { return c.id === id; })[0]; }
+  function countDiff(l) { return l.act === null || l.act === undefined ? null : (l.act - l.sys); }
+  function countStats(c) {
+    var done = 0, plus = 0, minus = 0;
+    (c.lines || []).forEach(function (l) {
+      var d = countDiff(l);
+      if (d === null) return;
+      done++;
+      if (d > 0) plus += d; else if (d < 0) minus += -d;
+    });
+    return { done: done, plus: plus, minus: minus, total: (c.lines || []).length, net: plus - minus };
+  }
+  A.countStats = countStats;
+  function nextDocNo(type) {
+    var n = 0;
+    S.db.docs.forEach(function (d) { if (d.type === type && (d.no || 0) > n) n = d.no; });
+    return n + 1;
+  }
+  function diffText(d) { return d === null ? "—" : d > 0 ? "+" + fmt(d) : d < 0 ? "−" + fmt(-d) : "0"; }
+  function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
+
+  V.count = function (r) {
+    var c = countById(r.id);
+    if (!c) return { html: A.shell("غير موجود", "", denied("الجرد مش موجود")) };
+    var w = A.whById(c.wh);
+    var draft = c.status === "draft";
+    var canEdit = A.canEditWh(c.wh) && draft;
+    var q = (r.q.q || "").trim();
+    var st = countStats(c);
+    var lines = (c.lines || []).filter(function (l) {
+      if (!q) return true;
+      var it = A.itemById(l.item) || {};
+      return ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "")).indexOf(q) > -1;
+    });
+
+    var html = '<div class="page-head"><div class="ttl">' +
+      '<a class="back-link" href="#/wh/' + w.id + '?tab=count" data-nav>' + icon("arrowRight") + esc(w.name) + "</a>" +
+      "<h1>جرد رقم " + c.no + "</h1>" +
+      '<p><span class="num">' + A.fmtDate(c.date) + "</span> · " + esc(c.by) +
+      ' · <span class="chip ' + (draft ? "line" : "green") + '">' + (draft ? "مسودة" : "اتسوى") + "</span></p></div>" +
+      (canEdit ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn" data-act="count-save" data-id="' + c.id + '">' + icon("check") + "حفظ الجرد</button>" +
+        '<button class="btn primary" data-act="count-settle" data-id="' + c.id + '">' + icon("download") + "تسوية</button>" +
+        "</div>" : "") + "</div>";
+
+    html += '<div class="kpis compact4">' +
+      '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div></div>' +
+      '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div></div>' +
+      '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div></div>' +
+      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div></div>' +
+      "</div>";
+
+    html += '<div class="tabs-row" style="margin-top:16px">' +
+      '<form class="search" data-form="count-search" data-id="' + c.id + '">' + icon("search") +
+        '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
+      '<span class="spacer"></span><span class="small muted num">' + lines.length + " صنف</span></div>";
+
+    html += '<div class="card"><div class="count-rows">' +
+      (lines.length ? lines.map(function (l) {
+        var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
+        var d = countDiff(l);
+        return '<div class="count-row" data-item="' + l.item + '">' +
+          '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
+          '<div class="cr-sub num">' + esc(it.barcode || "") + (it.code ? " · " + esc(it.code) : "") + "</div></div>" +
+          '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
+          (canEdit
+            ? '<input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">'
+            : '<div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>") +
+          '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div>";
+      }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div></div>";
+
+    var after = function () {
+      if (!canEdit) return;
+      var ins = document.querySelectorAll(".count-in");
+      for (var i = 0; i < ins.length; i++) {
+        ins[i].addEventListener("input", function () {
+          var id = this.getAttribute("data-item");
+          var line = c.lines.filter(function (x) { return x.item === id; })[0];
+          if (!line) return;
+          var raw = this.value.replace(/[^\d]/g, "");
+          line.act = raw === "" ? null : parseInt(raw, 10);
+          var row = this.parentNode;
+          var dEl = row.querySelector(".count-diff");
+          var d = countDiff(line);
+          dEl.className = "count-diff " + diffCls(d);
+          dEl.textContent = diffText(d);
+          var s2 = countStats(c);
+          var set = function (id, v) { var e2 = document.getElementById(id); if (e2) e2.textContent = v; };
+          set("k-done", fmt(s2.done));
+          set("k-plus", fmt(s2.plus));
+          set("k-minus", fmt(s2.minus));
+          set("k-net", (s2.net > 0 ? "+" : s2.net < 0 ? "−" : "") + fmt(Math.abs(s2.net)));
+          A.save();
+        });
+      }
+    };
+    return { html: A.shell("", esc(w.name), html), after: after };
+  };
+
+  ACT["count-new"] = function (el) {
+    var wh = el.getAttribute("data-wh");
+    if (!A.canEditWh(wh)) { A.toast("الجرد للمالك أو أمين المخزن المسموح له", "err"); return; }
+    if (!S.db.counts) S.db.counts = [];
+    var items = A.whItems(wh);
+    if (!items.length) { A.toast("المخزن مفيهوش أصناف", "err"); return; }
+    var no = 0;
+    S.db.counts.forEach(function (x) { if (x.wh === wh && x.no > no) no = x.no; });
+    var c = {
+      id: "c" + Date.now(), no: no + 1, wh: wh, date: A.todayISO(), by: S.user.name, status: "draft",
+      lines: items.map(function (i) { return { item: i.id, sys: A.itemStock(i), act: null }; })
+    };
+    S.db.counts.push(c);
+    A.save();
+    A.go("#/count/" + c.id);
+  };
+  ACT["count-save"] = function (el) {
+    var c = countById(el.getAttribute("data-id"));
+    if (!c) return;
+    A.save();
+    A.toast("اتحفظ الجرد كمسودة", "ok");
+    A.go("#/wh/" + c.wh + "?tab=count");
+  };
+  ACT["count-settle"] = function (el) {
+    var c = countById(el.getAttribute("data-id"));
+    if (!c || c.status !== "draft") return;
+    if (!A.canEditWh(c.wh)) { A.toast("التسوية للمالك أو أمين المخزن المسموح له", "err"); return; }
+    var lines = [];
+    c.lines.forEach(function (l) {
+      var d = countDiff(l);
+      if (!d) return;
+      lines.push({ item: l.item, qty: Math.abs(d), dir: d > 0 ? 1 : -1 });
+    });
+    if (!lines.length) { A.toast("مفيش فروق عشان تتسجل", "err"); return; }
+    var doc = {
+      id: "d" + Date.now(), no: nextDocNo("adjust"), type: "adjust", wh: c.wh, party: null,
+      date: c.date, note: "تسوية جرد رقم " + c.no, by: S.user.name, lines: lines
+    };
+    S.db.docs.push(doc);
+    c.status = "settled"; c.docId = doc.id;
+    A.save(); A.invalidate();
+    A.toast("اتعملت التسوية " + A.docNo(doc), "ok");
+    A.go("#/wh/" + c.wh + "?tab=count");
+  };
+  ACT["form:count-search"] = function (f) {
+    var q = f.q.value.trim();
+    A.go("#/count/" + f.getAttribute("data-id") + (q ? "?q=" + encodeURIComponent(q) : ""));
+  };
+
+  /* ---------------- reports (owner + accountant) ---------------- */
+  var REP_TABS = [["overview", "نظرة عامة"], ["out", "أذون الصرف"], ["in", "فواتير التوريد"], ["ret", "المرتجعات"], ["damage", "الهوالك"]];
+  var REP_GROUPS = {
+    out: { label: "أذون الصرف", types: ["sale"], word: "قطعة خرجت" },
+    in: { label: "فواتير التوريد", types: ["purchase"], word: "قطعة دخلت" },
+    ret: { label: "المرتجعات", types: ["ret_customer", "ret_supplier"], word: "قطعة" },
+    damage: { label: "الهوالك", types: ["damage"], word: "قطعة" }
+  };
+  function repDocs(types) {
+    return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
+  }
+  function repQty(list) {
+    return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+  }
+  function repRows(list, emptyMsg) {
+    if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
+    return '<div class="rows">' + list.map(function (d) {
+      var m = A.docMeta(d.type), w = A.whById(d.wh);
+      var net = A.docNet(d);
+      var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
+      return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
+        '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
+        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+        '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
+        '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
+    }).join("") + "</div>";
+  }
+  function repLink(id, label, val, sub, tone) {
+    return '<a class="kpi kpi-link" href="#/reports?tab=' + id + '" data-nav><div class="lbl">' + label + "</div>" +
+      '<div class="val num"' + (tone ? ' style="color:' + tone + '"' : "") + ">" + val + "</div>" +
+      '<div class="sub">' + sub + '</div><span class="kpi-go">' + icon("chevron") + "</span></a>";
+  }
+  V.reports = function (r) {
+    var tab = r.q.tab || "overview";
+    if (tab !== "overview" && !REP_GROUPS[tab]) tab = "overview";
+    var html = '';
+    html += '<div class="tabs-row" style="margin-bottom:14px"><div class="seg rep-seg">' + REP_TABS.map(function (t) {
+      return '<a href="#/reports?tab=' + t[0] + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
+    }).join("") + "</div></div>";
+
+    if (tab === "overview") {
+      var g = { out: repDocs(REP_GROUPS.out.types), inn: repDocs(REP_GROUPS.in.types), ret: repDocs(REP_GROUPS.ret.types), damage: repDocs(REP_GROUPS.damage.types) };
+      html += '<div class="kpis">' +
+        repLink("out", "أذون الصرف", fmt(g.out.length) + " إذن", fmt(repQty(g.out)) + " قطعة خرجت") +
+        repLink("in", "فواتير التوريد", fmt(g.inn.length) + " فاتورة", fmt(repQty(g.inn)) + " قطعة دخلت") +
+        repLink("ret", "المرتجعات", fmt(g.ret.length) + " مرتجع", fmt(repQty(g.ret)) + " قطعة") +
+        repLink("damage", "الهوالك", fmt(g.damage.length) + " تسجيل", fmt(repQty(g.damage)) + " قطعة", g.damage.length ? "var(--red)" : "") +
+        "</div>";
+      var inAll = repQty(g.inn) + repQty(g.ret.filter(function (d) { return d.type === "ret_customer"; }));
+      var outAll = repQty(g.out) + repQty(g.ret.filter(function (d) { return d.type === "ret_supplier"; }));
+      var stockNow = S.db.items.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
+      html += '<div class="kpis" style="margin-top:12px">' +
+        kpi("الداخل للمخازن", fmt(inAll), "قطعة") +
+        kpi("الخارج من المخازن", fmt(outAll), "قطعة") +
+        kpi("في المخازن دلوقتي", fmt(stockNow), "قطعة") +
+        kpi("عدد الحركات", fmt(S.db.docs.length), "عملية") +
+        "</div>";
+      html += '<div class="section-title" style="margin:20px 0 10px"><h2>حسب المخزن</h2></div>' + (window.__whCards ? window.__whCards() : "");
+    } else {
+      var grp = REP_GROUPS[tab];
+      var list = repDocs(grp.types);
+      var perWh = {};
+      list.forEach(function (d) { perWh[d.wh] = (perWh[d.wh] || 0) + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); });
+      html += '<div class="kpis">' +
+        kpi("عدد الحركات", fmt(list.length), grp.label) +
+        kpi("إجمالي القطع", fmt(repQty(list)), grp.word) +
+        kpi("آخر حركة", list.length ? A.fmtDateShort(list[0].date) : "—", list.length ? A.docMeta(list[0].type).label : "مفيش") +
+        kpi("مخازن فيها حركة", fmt(Object.keys(perWh).length), "مخزن") +
+        "</div>";
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + grp.label + '</h2><span class="spacer"></span>' +
+        '<span class="chip line num">' + list.length + " حركة</span></div>" + repRows(list, "مفيش " + grp.label + " لسه") + "</div>";
+      var whTab = tab === "out" ? "out" : tab === "in" ? "in" : tab === "ret" ? "ret" : "damages";
+      html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>التوزيع على المخازن</h2></div><div class="rows">' +
+        S.db.warehouses.map(function (w) {
+          return '<a class="row" href="#/wh/' + w.id + '?tab=' + whTab + '" data-nav><span class="wh-dot" style="background:' + w.color + '"></span>' +
+            '<div class="grow"><div class="title">' + esc(w.name) + '</div></div>' +
+            '<div class="end"><b class="num">' + fmt(perWh[w.id] || 0) + '</b><span>قطعة</span></div></a>';
+        }).join("") + "</div></div>";
+    }
+    return { html: A.shell("التقارير", "", html) };
+  };
+
   V.movements = function (r) {
     if (!A.can("stock") && !A.can("accounting")) return { html: A.shell("غير متاح", "", denied("سجل الحركات مش ضمن صلاحياتك")) };
     var filter = r.q.type || "all";
@@ -131,7 +364,7 @@
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
 
     var html = '<div class="page-head"><div class="ttl"><h1>سجل الحركات</h1></div></div>';
-    var chips = [["all", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"]];
+    var chips = [["all", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"]];
     html += '<div class="tabs-row"><div class="seg">' + chips.map(function (c) {
       return '<a href="#/movements?type=' + c[0] + (whFilter ? "&wh=" + whFilter : "") + '" data-nav class="' + (filter === c[0] ? "active" : "") + '">' + c[1] + "</a>";
     }).join("") + "</div><span class=\"spacer\"></span>" +
@@ -148,11 +381,11 @@
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("list") + "</div>مفيش حركات بالفلتر ده</div>";
     return '<div class="rows">' + docs.map(function (d) {
       var m = A.docMeta(d.type);
-      var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      var net = A.docNet(d);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + '</div>' +
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div></div>" +
-        '<div class="end"><b class="num">' + (m.sign > 0 ? "+" : "−") + fmt(q) + '</b><span>قطعة</span></div></div>';
+        '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
   }
 
