@@ -190,7 +190,7 @@
     function sumQty(list) { return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0); }
     var soon = all.filter(function (i) { return A.itemStock(i) > 0; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; }).slice(0, 3);
 
-    html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">كل الأرقام بالقطعة</span></div>';
+    html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">' + (window.CloudSync && CloudSync.docsWindowDays ? "آخر " + CloudSync.docsWindowDays() + " يوم · " : "") + 'كل الأرقام بالقطعة</span></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
       '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'فواتير التوريد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
       '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'أذون الصرف</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
@@ -554,7 +554,8 @@
       "</div></div></div>";
     html += "</div>";
 
-    /* ledger */
+    /* ledger: the item card counts every movement of this item, so older ones are pulled in first */
+    if (A.needAllDocs) A.needAllDocs();
     var moves = [];
     S.db.docs.forEach(function (doc) {
       doc.lines.forEach(function (l) {
