@@ -1240,7 +1240,7 @@
     var mine = list.filter(function (t) { return S.user.role === "owner" || A.canEditWh(t.to) || A.canEditWh("wprod"); });
     var pend = mine.filter(function (t) { return t.status === "pending"; });
     var html = '<div class="page-head"><div class="ttl"><h1>تحويلات الإنتاج</h1><p>' + fmt(pend.length) + " منتظر موافقة</p></div>" +
-      (A.canEditWh("wprod") ? '<a class="btn primary" href="#/transfer-new" data-nav>' + icon("plus") + "تحويل جديد</a>" : "") + "</div>";
+      "</div>";
     var incoming = mine.filter(function (t) { return t.status === "pending" && A.canEditWh(t.to); });
     if (incoming.length) {
       html += '<div class="card" style="margin-bottom:12px"><div class="card-head"><h2>تحويل وارد</h2><span class="small muted">' + fmt(incoming.length) + ' منتظر استلام</span></div><div class="rows">' +
@@ -1309,6 +1309,7 @@
       return { item: twin.id, qty: l.qty };
     });
     S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
+    S.db.docs.push({ id: "dTo" + Date.now() + "c", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty }; }) });
     t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
