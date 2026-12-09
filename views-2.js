@@ -209,45 +209,113 @@
       head + body + "</tbody></table></div>" + cards;
   }
 
+  /* ---------------- suppliers & customers ---------------- */
+  function partyListOf(kind) { return kind === "supplier" ? S.db.suppliers : S.db.customers; }
+  function partyWord(kind) { return kind === "supplier" ? "مورد" : "عميل"; }
+  function partyPerm(kind) { return kind === "supplier" ? "purchases" : "sales"; }
+  function canEditParties(kind) {
+    return !!S.user && S.user.role !== "accountant" && A.can(partyPerm(kind));
+  }
+  function partyById(kind, id) { return partyListOf(kind).filter(function (x) { return x.id === id; })[0] || null; }
+  function visibleParties(kind) { return partyListOf(kind).filter(function (p) { return !p.hidden; }); }
+
   function partiesView(kind) {
     var isSupplier = kind === "supplier";
-    var list = isSupplier ? S.db.suppliers : S.db.customers;
+    var list = visibleParties(kind);
     var title = isSupplier ? "الموردين" : "العملاء";
+    var edit = canEditParties(kind);
     var html = '<div class="tabs-row"><h2>' + title + '</h2><span class="chip line num">' + list.length + "</span><span class=\"spacer\"></span>" +
-      '<button class="btn primary" data-act="add-party" data-kind="' + kind + '">' + icon("plus") + "إضافة " + (isSupplier ? "مورد" : "عميل") + "</button></div>";
+      (edit ? '<button class="btn primary" data-act="add-party" data-kind="' + kind + '">' + icon("plus") + "إضافة " + partyWord(kind) + "</button>" : "") + "</div>";
+    if (!list.length) {
+      return html + '<div class="card"><div class="empty"><div class="ico">' + icon(isSupplier ? "truck" : "users") + "</div>مفيش " +
+        (isSupplier ? "موردين" : "عملاء") + ' مسجلين<br><span class="small">اضغط «إضافة ' + partyWord(kind) + "»</span></div></div>";
+    }
     html += '<div class="card"><div class="rows">' + list.map(function (p) {
       var docs = S.db.docs.filter(function (d) { return d.party === p.id; });
       var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
-      return '<div class="row"><span class="row-ico">' + icon(isSupplier ? "truck" : "users") + "</span>" +
-        '<div class="grow"><div class="title">' + esc(p.name) + '</div><div class="sub num">' + esc(p.phone || "—") + "</div></div>" +
+      var sub = [p.phone, p.address].filter(Boolean).join(" · ") || "—";
+      return '<div class="row"' + (edit ? ' data-act="edit-party" data-kind="' + kind + '" data-id="' + p.id + '" style="cursor:pointer"' : "") + ">" +
+        '<span class="row-ico">' + icon(isSupplier ? "truck" : "users") + "</span>" +
+        '<div class="grow"><div class="title">' + esc(p.name) + '</div><div class="sub num">' + esc(sub) + "</div></div>" +
         '<div class="end"><b class="num">' + docs.length + '</b><span>حركة</span></div>' +
-        '<div class="end" style="min-width:80px"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div></div>';
+        '<div class="end" style="min-width:66px"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div>' +
+        (edit ? '<span class="faint">' + icon("chevron") + "</span>" : "") + "</div>";
     }).join("") + "</div></div>";
     return html;
   }
-  ACT["add-party"] = function (el) {
-    var kind = el.getAttribute("data-kind");
-    var isSupplier = kind === "supplier";
+
+  function partyModal(kind, party) {
+    var p = party || { name: "", phone: "", address: "", notes: "" };
     A.openModal({
-      title: "إضافة " + (isSupplier ? "مورد" : "عميل"),
-      body: '<form id="party-form"><div class="field"><label>الاسم</label><input class="input" name="name" required autofocus></div>' +
-        '<div class="field" style="margin-top:12px"><label>رقم الهاتف</label><input class="input num" name="phone"></div></form>',
-      footer: '<button class="btn primary" data-act="save-party" data-kind="' + kind + '">حفظ</button>' +
+      title: (party ? "تعديل " : "إضافة ") + partyWord(kind),
+      body: '<form id="party-form">' +
+        '<div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(p.name || "") + '" required autofocus></div>' +
+        '<div class="field" style="margin-top:12px"><label>رقم الهاتف</label><input class="input num" name="phone" inputmode="tel" value="' + esc(p.phone || "") + '"></div>' +
+        '<div class="field" style="margin-top:12px"><label>العنوان</label><input class="input" name="address" value="' + esc(p.address || "") + '"></div>' +
+        '<div class="field" style="margin-top:12px"><label>ملاحظات</label><input class="input" name="notes" value="' + esc(p.notes || "") + '"></div></form>',
+      footer: '<button class="btn primary" data-act="save-party" data-kind="' + kind + '" data-id="' + (party ? party.id : "") + '">حفظ</button>' +
+        (party ? '<button class="btn danger" data-act="del-party" data-kind="' + kind + '" data-id="' + party.id + '">حذف</button>' : "") +
         '<button class="btn ghost" data-act="modal-close">إلغاء</button>',
       after: function () { var i = document.querySelector("#party-form input"); if (i) i.focus(); }
     });
+  }
+  ACT["add-party"] = function (el) { partyModal(el.getAttribute("data-kind")); };
+  ACT["edit-party"] = function (el) {
+    var kind = el.getAttribute("data-kind"), p = partyById(kind, el.getAttribute("data-id"));
+    if (p) partyModal(kind, p);
   };
   ACT["save-party"] = function (el) {
-    var kind = el.getAttribute("data-kind");
+    var kind = el.getAttribute("data-kind"), id = el.getAttribute("data-id") || "";
     var f = document.getElementById("party-form");
     var name = f.name.value.trim();
     if (!name) { A.toast("اكتب الاسم", "err"); return; }
-    var list = kind === "supplier" ? S.db.suppliers : S.db.customers;
-    list.push({ id: (kind === "supplier" ? "s" : "c") + (Date.now() % 100000), name: name, phone: f.phone.value.trim() });
-    A.save();
-    A.closeModal();
-    A.toast("تم الإضافة", "ok");
+    var list = partyListOf(kind);
+    var data = { name: name, phone: f.phone.value.trim(), address: f.address.value.trim(), notes: f.notes.value.trim() };
+    var target = id ? partyById(kind, id) : null;
+    var savedId = id;
+    if (target) {
+      target.name = data.name; target.phone = data.phone; target.address = data.address; target.notes = data.notes;
+    } else {
+      savedId = (kind === "supplier" ? "s" : "c") + (Date.now() % 100000);
+      data.id = savedId;
+      list.push(data);
+    }
+    A.save(); A.closeModal();
+    A.toast(target ? "تم التعديل" : "تمت الإضافة", "ok");
+    if (draft && draft.type && location.hash.indexOf("#/new-doc/") === 0) {
+      var want = (draft.type === "purchase" || draft.type === "ret_supplier") ? "supplier" : "customer";
+      if (want === kind) draft.party = savedId;
+    }
     A.render();
+  };
+  ACT["del-party"] = function (el) {
+    var kind = el.getAttribute("data-kind"), id = el.getAttribute("data-id");
+    var p = partyById(kind, id);
+    if (!p) return;
+    var used = S.db.docs.filter(function (d) { return d.party === id; }).length;
+    A.confirm({
+      title: "حذف " + partyWord(kind),
+      text: used
+        ? "«" + esc(p.name) + "» عليه " + used + " حركة. هيتشال من القوايم والاختيار، والحركات القديمة بتفضل باسمه زي ما هي."
+        : "هتحذف «" + esc(p.name) + "» نهائي.",
+      ok: "حذف"
+    }).then(function (ok) {
+      if (!ok) return;
+      var list = partyListOf(kind), i = list.indexOf(p);
+      if (used) { p.hidden = true; }
+      else if (i > -1) { list.splice(i, 1); }
+      A.save(); A.closeModal(); A.toast("اتحذف", "ok"); A.render();
+    });
+  };
+
+  /* combined page: suppliers & customers */
+  V.parties = function (r) {
+    var tab = r.q.tab === "customers" ? "customers" : "suppliers";
+    var html = '<div class="seg" style="margin-bottom:16px">' +
+      segLink("#/parties", "الموردون", tab === "suppliers") +
+      segLink("#/parties?tab=customers", "العملاء", tab === "customers") + "</div>";
+    html += partiesView(tab === "suppliers" ? "supplier" : "customer");
+    return { html: A.shell("الموردون والعملاء", "", html) };
   };
 
   /* purchases */
@@ -360,28 +428,64 @@
     var wh = (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || whs[0];
     if (!A.canEditWh(wh.id)) wh = whs[0];
     var meta = A.docMeta(type);
-    draft = {
-      type: type,
-      wh: wh.id,
-      party: type === "damage" ? null : ((type === "purchase" || type === "ret_supplier") ? (S.db.suppliers[0] || {}).id : (S.db.customers[0] || {}).id),
-      date: A.todayISO(),
-      note: "",
-      lines: [{ item: preItem ? preItem.id : "", qty: 0, q: preItem ? preItem.name : "" }]
-    };
+    var keep = draft && draft.type === type && !preItem && (!r.q.wh || r.q.wh === draft.wh);
+    if (!keep) {
+      draft = {
+        type: type,
+        wh: wh.id,
+        party: type === "damage" ? null : "",
+        date: A.todayISO(),
+        note: "",
+        lines: [{ item: preItem ? preItem.id : "", qty: 0, q: preItem ? preItem.name : "" }]
+      };
+    }
     return { html: docForm(meta), after: docAfter };
   };
 
-  function partyOptions(type, selected) {
-    var list = (type === "purchase" || type === "ret_supplier") ? S.db.suppliers : S.db.customers;
-    return list.map(function (p) {
-      return '<option value="' + p.id + '"' + (p.id === selected ? " selected" : "") + ">" + esc(p.name) + "</option>";
-    }).join("");
+  function partyKindOf(type) { return (type === "purchase" || type === "ret_supplier") ? "supplier" : "customer"; }
+  function partySel() { return draft && draft.party ? partyById(partyKindOf(draft.type), draft.party) : null; }
+  function partyField(type) {
+    var kind = partyKindOf(type);
+    var sel = partySel();
+    return '<div class="field"><label>' + (kind === "supplier" ? "المورد" : "العميل") + '</label>' +
+      '<div class="pick"><input class="input" data-role="party-search" value="' + esc(sel ? sel.name : "") + '" placeholder="ابحث بالاسم أو التليفون" autocomplete="off">' +
+      '<div class="pick-list" data-role="party-list"></div></div>' +
+      '<button type="button" class="add-mini" data-act="party-quick" data-kind="' + kind + '">+ ' + (kind === "supplier" ? "مورد" : "عميل") + " جديد</button>" +
+      "</div>";
   }
+  function partyPickList(term) {
+    var box = document.querySelector('[data-role="party-list"]');
+    if (!box) return;
+    var kind = partyKindOf(draft.type);
+    var t = (term || "").trim().toLowerCase();
+    var hits = visibleParties(kind).filter(function (p) {
+      return !t || (p.name + " " + (p.phone || "")).toLowerCase().indexOf(t) > -1;
+    }).slice(0, 8);
+    box.innerHTML = hits.length ? hits.map(function (p) {
+      return '<button type="button" class="pick-row" data-act="party-pick" data-id="' + p.id + '">' +
+        '<span class="pick-name">' + esc(p.name) + '</span><span class="pick-code num">' + esc(p.phone || "") + "</span></button>";
+    }).join("") : '<div class="pick-empty">مفيش نتائج · اضغط «+ ' + (kind === "supplier" ? "مورد" : "عميل") + ' جديد»</div>';
+    box.classList.add("open");
+  }
+  ACT["party-pick"] = function (el) {
+    var p = partyById(partyKindOf(draft.type), el.getAttribute("data-id"));
+    if (!p) return;
+    draft.party = p.id;
+    var ps = document.querySelector('[data-role="party-search"]');
+    if (ps) ps.value = p.name;
+    var box = document.querySelector('[data-role="party-list"]');
+    if (box) { box.innerHTML = ""; box.classList.remove("open"); }
+  };
+  ACT["party-quick"] = function (el) { partyModal(el.getAttribute("data-kind")); };
   function itemOptions(wh, selected) {
     return '<option value="">اختر الصنف</option>' + S.db.items.filter(function (i) { return i.wh === wh; }).map(function (i) {
       return '<option value="' + i.id + '"' + (i.id === selected ? " selected" : "") + ">" + esc(i.name) + " · " + (i.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</option>";
     }).join("");
   }
+
+  window.addEventListener("hashchange", function () {
+    if (location.hash.indexOf("#/new-doc/") !== 0) draft = null;
+  });
 
   var printAfterSave = false;
   function docForm(meta) {
@@ -402,7 +506,7 @@
       }).join("") + "</select></div>" +
       (type === "damage"
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
-        : '<div class="field"><label>' + (type === "purchase" || type === "ret_supplier" ? "المورد" : "العميل") + '</label><select class="select" name="party">' + partyOptions(type, draft.party) + "</select></div>") +
+        : partyField(type)) +
       '<div class="field"><label>التاريخ</label><input class="input num" type="date" name="date" value="' + draft.date + '"></div>' +
       "</div></div>";
 
@@ -423,6 +527,36 @@
     return A.shell(title, "حركة مخزنية", html);
   }
 
+  function unitText(it, q) {
+    var p = A.parts(it, q), bits = [];
+    if (p.cartons) bits.push(fmt(p.cartons) + " كرتونة");
+    if (p.boxes) bits.push(fmt(p.boxes) + " علبة");
+    bits.push(fmt(p.pieces) + " قطعة");
+    return bits.join(" · ");
+  }
+  function availHTML(i) {
+    var l = draft.lines[i];
+    var it = l.item ? A.itemById(l.item) : null;
+    if (!it) return "";
+    var out = A.docMeta(draft.type).sign < 0;
+    var avail = A.stockOf(it.id, draft.wh);
+    var others = draft.lines.reduce(function (s, x, k) { return s + (k !== i && x.item === it.id ? (x.qty || 0) : 0); }, 0);
+    var qty = l.qty || 0;
+    var rem = out ? avail - others - qty : avail + others + qty;
+    var bad = out && rem < 0;
+    return '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
+      '<span class="dim">' + unitText(it, avail) + "</span></span>" +
+      '<span class="avail-chip rest' + (bad ? " bad" : "") + '"><span class="ac-lbl">' + (out ? "هيتبقى" : "هيبقى بعد الإضافة") + '</span><b class="num">' + fmt(Math.abs(rem)) + '</b><span class="ac-u">قطعة</span>' +
+      '<span class="dim">' + unitText(it, Math.abs(rem)) + "</span></span>" +
+      (bad ? '<span class="avail-warn">' + icon("alert") + " الكمية أكبر من المتاح</span>" : "");
+  }
+  function refreshAvail() {
+    draft.lines.forEach(function (l, k) {
+      var box = document.querySelector('[data-role="avail"][data-i="' + k + '"]');
+      if (box) box.innerHTML = availHTML(k);
+    });
+  }
+
   function linesHTML() {
     return draft.lines.map(function (l, i) {
       var it = l.item ? A.itemById(l.item) : null;
@@ -434,6 +568,7 @@
         '<div class="field qty-in"><label>الكمية بالقطع</label>' +
           '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (qty || "") + '" placeholder="0"></div>' +
         '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.qtyEqBig(it, qty) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
+        '<div class="avail" data-role="avail" data-i="' + i + '">' + availHTML(i) + "</div>" +
         '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button>" +
         "</div>";
     }).join("");
@@ -511,6 +646,7 @@
     var it = l.item ? A.itemById(l.item) : null;
     var conv = document.querySelector('[data-role="conv"][data-i="' + i + '"]');
     if (conv) conv.innerHTML = it ? A.qtyEqBig(it, l.qty || 0) : '<span class="small muted">اختار الصنف</span>';
+    refreshAvail();
     var sum = document.getElementById("doc-summary");
     if (sum) sum.innerHTML = summaryHTML();
   }
@@ -528,6 +664,21 @@
     if (sum) sum.innerHTML = summaryHTML();
   };
 
+  function bindParty() {
+    var ps = document.querySelector('[data-role="party-search"]');
+    if (!ps) return;
+    ps.addEventListener("focus", function () { partyPickList(""); });
+    ps.addEventListener("input", function () { partyPickList(ps.value); });
+    ps.addEventListener("blur", function () {
+      setTimeout(function () {
+        var box = document.querySelector('[data-role="party-list"]');
+        if (box) { box.innerHTML = ""; box.classList.remove("open"); }
+        var sel = partySel();
+        ps.value = sel ? sel.name : "";
+      }, 180);
+    });
+  }
+
   function docAfter() {
     var f = document.querySelector('form[data-form="doc-save"]');
     if (!f) return;
@@ -539,7 +690,7 @@
       var sum = document.getElementById("doc-summary");
       if (sum) sum.innerHTML = summaryHTML();
     });
-    if (f.party) f.party.addEventListener("change", function () { draft.party = f.party.value; });
+    bindParty();
     var pb = f.querySelector("[data-print]");
     if (pb) pb.addEventListener("click", function () { printAfterSave = true; });
     f.date.addEventListener("change", function () { draft.date = f.date.value; });
@@ -548,7 +699,6 @@
   ACT["form:doc-save"] = function (f) {
     if (!A.canEditWh(f.wh.value)) { A.toast("المخزن ده مش من صلاحياتك", "err"); return; }
     draft.wh = f.wh.value;
-    if (f.party) draft.party = f.party.value;
     draft.date = f.date.value;
     draft.note = f.note ? f.note.value.trim() : "";
 

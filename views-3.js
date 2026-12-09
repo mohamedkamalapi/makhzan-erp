@@ -469,6 +469,7 @@
       '<a href="#/settings/branches" data-nav class="' + (tab === "branches" ? "active" : "") + '">الفروع</a>' +
       '<a href="#/settings/display" data-nav class="' + (tab === "display" ? "active" : "") + '">العرض والطباعة</a>' +
       '<a href="#/settings/backup" data-nav class="' + (tab === "backup" ? "active" : "") + '">نسخة احتياطية</a>' +
+      '<a href="#/parties" data-nav>الموردون والعملاء</a>' +
       "</div>";
 
     html += '<div class="card pad lang-card"><div class="lang-row"><span>لغة التطبيق</span>' +
@@ -724,8 +725,8 @@
   };
 
   /* display + print settings */
-  var LIST_FIELDS = [["barcode", "الباركود"], ["code", "كود الصنف"], ["units", "الكمية بالكرتونة والعلبة"], ["qty", "الكمية بالقطعة"], ["prod", "تاريخ الإنتاج"], ["exp", "تاريخ الانتهاء"], ["status", "الحالة والتنبيهات"], ["cat", "التصنيف"]];
-  var PRINT_FIELDS = [["org", "اسم المؤسسة والترويسة"], ["docno", "كود الفاتورة"], ["wh", "اسم المخزن"], ["party", "العميل / المورد"], ["date", "تاريخ الفاتورة"], ["name", "اسم الصنف"], ["code", "كود الصنف"], ["barcode", "الباركود"], ["dates", "تاريخ الإنتاج والانتهاء"], ["qty", "الكمية بالقطعة"], ["units", "صناديق ر / ع / ق"], ["sign", "خطوط التوقيع"]];
+  var LIST_FIELDS = [["barcode", "الباركود"], ["code", "الكود"], ["units", "كرتونة · علبة · قطعة"], ["qty", "الكمية بالقطعة"], ["prod", "تاريخ الإنتاج"], ["exp", "تاريخ الانتهاء"], ["status", "الحالة والتنبيه"], ["cat", "التصنيف"]];
+  var PRINT_FIELDS = [["org", "اسم المؤسسة والترويسة"], ["docno", "كود الفاتورة"], ["wh", "اسم المخزن"], ["party", "العميل / المورد"], ["date", "تاريخ الفاتورة"], ["name", "اسم الصنف"], ["code", "الكود"], ["barcode", "الباركود"], ["dates", "الإنتاج والانتهاء"], ["qty", "الكمية بالقطعة"], ["units", "كرتونة · علبة · قطعة"], ["sign", "خطوط التوقيع"]];
 
   function getDisplay() {
     if (!S.db.settings.display) {
@@ -742,15 +743,20 @@
     var d = getDisplay();
     var html = '<div class="tabs-row"><h2>العرض والطباعة</h2><span class="spacer"></span><span class="small muted">بيتحفظ تلقائي</span></div>';
     var ex = A.expiryLimits();
-    html += '<div class="card pad" style="margin-bottom:14px"><div class="exp-head"><b>حدود الصلاحية (بالأيام)</b><span class="small muted">أقل من</span></div><div class="exp-row">' +
-      ex.map(function (v, i) { return '<input class="input num exp-in" type="number" min="1" inputmode="numeric" data-chg="exp" data-i="' + i + '" value="' + v + '">'; }).join("") + "</div></div>";
+    var tones = ["c-lime", "c-orange", "c-deep", "c-red"];
+    html += '<div class="card pad" style="margin-bottom:14px"><div class="exp-head"><b>حدود الصلاحية</b><span class="small muted">بالأيام</span></div><div class="exp-row">' +
+      ex.map(function (v, i) {
+        return '<div class="exp-cell ' + (tones[i] || "c-red") + '"><span class="exp-dot"></span>' +
+          '<input class="input num exp-in" type="number" min="1" inputmode="numeric" data-chg="exp" data-i="' + i + '" value="' + v + '">' +
+          '<span class="exp-u">يوم</span></div>';
+      }).join("") + "</div></div>";
     html += '<div class="two-col">';
-    html += '<div class="card"><div class="card-head"><h2>حقول قائمة الأصناف</h2><span class="spacer"></span>' + icon("grid", "muted") + "</div>" +
+    html += '<div class="card"><div class="card-head"><h2>كارت الصنف في القائمة</h2><span class="spacer"></span>' + icon("grid", "muted") + "</div>" +
       '<div class="card-body"><div class="perm-grid">' + LIST_FIELDS.map(function (f) {
         var on = d.list[f[0]] !== false;
         return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" data-act="toggle-field" data-scope="list" data-key="' + f[0] + '"' + (on ? " checked" : "") + ">" + f[1] + "</label>";
       }).join("") + "</div></div></div>";
-    html += '<div class="card"><div class="card-head"><h2>حقول ورقة الطباعة</h2><span class="spacer"></span>' + icon("receipt", "muted") + "</div>" +
+    html += '<div class="card"><div class="card-head"><h2>ورقة الطباعة</h2><span class="spacer"></span>' + icon("receipt", "muted") + "</div>" +
       '<div class="card-body"><div class="perm-grid">' + PRINT_FIELDS.map(function (f) {
         var on = d.print[f[0]] !== false;
         return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" data-act="toggle-field" data-scope="print" data-key="' + f[0] + '"' + (on ? " checked" : "") + ">" + f[1] + "</label>";

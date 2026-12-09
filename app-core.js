@@ -602,6 +602,11 @@
     html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
 
+    if (can("purchases") || can("sales")) {
+      html += '<div class="nav-group"><a class="nav-item' + (r.name === "parties" ? " active" : "") + '" href="#/parties" data-nav>' +
+        '<span class="ico">' + icon("users") + "</span><span>الموردون والعملاء</span></a></div>";
+    }
+
     /* الحسابات اتشالت: التقارير بقت الصفحة الشاملة */
 
     if (can("settings")) {
