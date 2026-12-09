@@ -363,6 +363,48 @@
       }).catch(function () {});
   }
 
+  var docsFrom = "";        /* earliest movement date held in memory */
+  var DOCS_DAYS = 180;      /* how far back the app loads movements when it opens */
+
+  function windowFrom(days) {
+    var d = new Date();
+    d.setDate(d.getDate() - (days || DOCS_DAYS));
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* the API returns at most 1000 rows per request, so every read pages until a short page arrives */
+  function fetchPaged(qs) {
+    var rows = [], off = 0, PAGE = 1000;
+    function step() {
+      return fetch(base() + "kv?" + qs + "&order=k.asc", {
+        headers: hdr({ "Range-Unit": "items", Range: off + "-" + (off + PAGE - 1) })
+      }).then(function (r) {
+        if (!r.ok) throw new Error("read " + r.status);
+        return r.json();
+      }).then(function (chunk) {
+        rows = rows.concat(chunk || []);
+        if (!chunk || chunk.length < PAGE) return rows;
+        off += PAGE;
+        return step();
+      });
+    }
+    return step();
+  }
+
+  function loadMissingDocs(fromISO, cb) {
+    if (!cfg() || !ready) { if (cb) cb(false); return; }
+    if (docsFrom && fromISO >= docsFrom) { if (cb) cb(true); return; }
+    fetchPaged("select=k,v,rev,at&k=like.doc/*&v-%3E%3Edate=gte." + encodeURIComponent(fromISO))
+      .then(function (rows) {
+        noteAt(rows);
+        var changed = applyRows(rows, false);
+        if (!docsFrom || fromISO < docsFrom) docsFrom = fromISO;
+        if (changed) { persistDb(); safeRender(); }
+        if (cb) cb(true);
+      })
+      .catch(function () { if (cb) cb(false); });
+  }
+
   /* the API returns at most 1000 rows per request, so the state is read in pages until a short page arrives */
   function fetchAllRows() {
     var rows = [], off = 0, PAGE = 1000;
@@ -390,7 +432,7 @@
     lastAt = new Date(mx - 3000).toISOString();   /* 3s overlap: a row written while we were reading is never skipped */
   }
 
-  function applyRows(rows, sweep) {
+  function applyRows(rows, sweep, keepDocs) {
     var seen = {}, changed = false;
     (rows || []).forEach(function (row) {
       seen[row.k] = 1;
@@ -405,6 +447,7 @@
     if (sweep) {
       Object.keys(snap).forEach(function (k) {
         if (seen[k] || outbox[k]) return;
+        if (keepDocs && k.indexOf("doc/") === 0) return;
         delete snap[k]; delete revs[k];
         if (applyToDb(k, null)) changed = true;
       });
@@ -443,10 +486,10 @@
   function pullAll() {
     if (!cfg() || !ready || flushing) return;
     if (navigator.onLine === false) { setStatus("offline"); return; }
-    fetchAllRows()
+    fetchPaged("select=k,v,rev,at&k=not.like.doc/*")
       .then(function (rows) {
         noteAt(rows);
-        var changed = applyRows(rows, true);
+        var changed = applyRows(rows, true, true);
         lastReconcile = Date.now();
         if (changed) { persistDb(); safeRender(); toast("وصل تحديث من مستخدم تاني"); }
         if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
@@ -474,8 +517,14 @@
     S = state; rerender = rerenderFn;
     loadOB();
     if (!cfg()) return;
-    fetchAllRows()
-      .then(function (rows) {
+    var fromISO = windowFrom(DOCS_DAYS);
+    Promise.all([
+      fetchPaged("select=k,v,rev,at&k=not.like.doc/*"),
+      fetchPaged("select=k,v,rev,at&k=like.doc/*&v-%3E%3Edate=gte." + encodeURIComponent(fromISO))
+    ])
+      .then(function (both) {
+        var rows = (both[0] || []).concat(both[1] || []);
+        docsFrom = fromISO;
         ready = true;
         var parts = {};
         (rows || []).forEach(function (row) {
@@ -529,6 +578,10 @@
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
     flush: flush, poll: poll, setBal: setBal, verifyBal: verifyBal,
+    ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
+    ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
+    docsFrom: function () { return docsFrom; },
+    docsWindowDays: function () { return DOCS_DAYS; },
     _slices: slices, _assemble: assemble
   };
 })();
