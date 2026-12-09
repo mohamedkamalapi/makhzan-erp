@@ -1056,7 +1056,7 @@
   function tStatusChip(st) {
     if (st === "approved") return '<span class="chip green">اتستلم</span>';
     if (st === "rejected") return '<span class="chip red">مرفوض</span>';
-    return '<span class="chip orange">مستني موافقة</span>';
+    return '<span class="chip orange">منتظر الموافقة</span>';
   }
   function prodStockItems() {
     return A.whItems("wprod").filter(function (i) { return A.itemStock(i) > 0; });
@@ -1141,7 +1141,7 @@
     var list = (A.transfers() || []).slice().sort(function (a, b) { return (b.no || 0) - (a.no || 0); });
     var mine = list.filter(function (t) { return S.user.role === "owner" || A.canEditWh(t.to) || A.canEditWh("wprod"); });
     var pend = mine.filter(function (t) { return t.status === "pending"; });
-    var html = '<div class="page-head"><div class="ttl"><h1>تحويلات الإنتاج</h1><p>' + fmt(pend.length) + " مستنية موافقة</p></div>" +
+    var html = '<div class="page-head"><div class="ttl"><h1>تحويلات الإنتاج</h1><p>' + fmt(pend.length) + " منتظر موافقة</p></div>" +
       (A.canEditWh("wprod") ? '<a class="btn primary" href="#/transfer-new" data-nav>' + icon("plus") + "تحويل جديد</a>" : "") + "</div>";
     html += '<div class="card"><div class="rows doc-grid">' + (mine.length ? mine.map(function (t) {
       var w = A.whById(t.to);
@@ -1166,7 +1166,7 @@
       "<h1>تحويل ت-" + t.no + "</h1><p>" + esc(w ? w.name : "") + " · " + A.fmtDate(t.date) + "</p></div>" +
       (canAct ? '<div style="display:flex;gap:8px"><button class="btn primary" data-act="t-approve" data-id="' + t.id + '">' + icon("check") + "موافقة واستلام</button>" +
         '<button class="btn danger" data-act="t-reject" data-id="' + t.id + '">' + icon("x") + "رفض</button></div>" : "") + "</div>";
-    html += '<div class="kpis"><div class="kpi t-orange"><div class="lbl">الحالة</div><div class="val">' + (t.status === "pending" ? "مستني" : t.status === "approved" ? "اتستلم" : "مرفوض") + '</div><div class="sub">' + esc(t.by || "") + "</div></div>" +
+    html += '<div class="kpis"><div class="kpi t-orange"><div class="lbl">الحالة</div><div class="val">' + (t.status === "pending" ? "منتظر الموافقة" : t.status === "approved" ? "اتستلم" : "مرفوض") + '</div><div class="sub">' + esc(t.by || "") + "</div></div>" +
       kpi("عدد الأصناف", fmt(t.lines.length), "صنف") + kpi("إجمالي القطع", fmt(q), "قطعة") +
       kpi("المخزن المستلم", esc(w ? w.short || w.name : "—"), "الوجهة") + "</div>";
     html += '<div class="card stock-card" style="margin-top:16px"><div class="card-head"><h2>الأصناف</h2></div><div class="stock-scroll"><table class="stock-table"><thead><tr>' +

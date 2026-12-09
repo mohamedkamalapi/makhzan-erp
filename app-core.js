@@ -30,6 +30,12 @@
       S.db.warehouses.push({ id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#C2410C", code: "WH-PR", prod: true });
       save();
     }
+    if (S.db && S.db.users && !S.db.users.some(function (u) { return u.username === "prod"; })) {
+      var pid = "u6", pk = 2;
+      while (S.db.users.some(function (u) { return u.id === pid; })) { pid = "u6_" + (pk++); }
+      S.db.users.push({ id: pid, name: "مسؤول الإنتاج", username: "prod", password: "1234", role: "production", homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null });
+      save();
+    }
     if (S.db && S.db.users) {
       S.db.users.forEach(function (u) {
         if (!u.editWhs) {
