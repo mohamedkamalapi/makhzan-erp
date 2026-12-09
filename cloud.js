@@ -49,6 +49,7 @@
     out["state/counts"] = d.counts || [];
     out["state/transfers"] = d.transfers || [];
     out["state/pwreq"] = d.pwreq || [];
+    out["state/parties"] = { suppliers: d.suppliers || [], customers: d.customers || [] };
     (d.items || []).forEach(function (it) { out["it/" + it.id] = it; });
     (d.docs || []).forEach(function (dc) { out["doc/" + dc.id] = dc; });
     return out;
@@ -64,7 +65,7 @@
       settings: meta.settings || {},
       categories: meta.categories || [],
       dataReset: meta.dataReset || "",
-      items: [], docs: [], counts: [], transfers: [], pwreq: [], bal: {}
+      items: [], docs: [], counts: [], transfers: [], pwreq: [], bal: {}, suppliers: [], customers: []
     };
     Object.keys(parts).forEach(function (k) {
       if (k.indexOf("it/") === 0) out.items.push(parts[k]);
@@ -75,6 +76,7 @@
       else if (k === "state/counts") out.counts = parts[k] || [];
       else if (k === "state/transfers") out.transfers = parts[k] || [];
       else if (k === "state/pwreq") out.pwreq = parts[k] || [];
+      else if (k === "state/parties") { out.suppliers = (parts[k] || {}).suppliers || []; out.customers = (parts[k] || {}).customers || []; }
     });
     return out;
   }
@@ -104,6 +106,7 @@
     if (k === "state/counts") { S.db.counts = v || []; return true; }
     if (k === "state/transfers") { S.db.transfers = v || []; return true; }
     if (k === "state/pwreq") { S.db.pwreq = v || []; return true; }
+    if (k === "state/parties") { S.db.suppliers = (v && v.suppliers) || []; S.db.customers = (v && v.customers) || []; return true; }
     if (k === "state/meta") {
       var m = v || {};
       if (m.org) S.db.org = m.org;
@@ -352,6 +355,8 @@
     if (dirty) now["state/meta"].stamp = Date.now();
     Object.keys(now).forEach(function (k) {
       if (k === "state/bal") return;                 /* the server keeps the balance, not the client */
+      /* never claim the parties row with an empty list: a fresh device must not overwrite the real one */
+      if (k === "state/parties" && snap[k] === undefined && !((now[k].suppliers || []).length) && !((now[k].customers || []).length)) return;
       var json = JSON.stringify(now[k]);
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
@@ -565,6 +570,12 @@
         noteAt(rows);
         lastReconcile = Date.now();
         var remote = assemble(parts);
+        /* one-time move of the parties that used to live only in this browser: if the server has no
+           parties row yet, keep what this device holds and let sync() push it up */
+        var partiesOnServer = parts["state/parties"] !== undefined;
+        var preSup = (S.db && S.db.suppliers) || [];
+        var preCus = (S.db && S.db.customers) || [];
+        if (!partiesOnServer) { remote.suppliers = preSup; remote.customers = preCus; }
         var remoteHas = (remote.items || []).length || (remote.docs || []).length || (remote.warehouses || []).length;
         var localHas = (S.db.items || []).length || (S.db.docs || []).length;
         if (remoteHas) {
