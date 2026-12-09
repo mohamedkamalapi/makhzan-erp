@@ -118,7 +118,8 @@
           "</form>" +
         "</div>" +
         '<div class="login-foot">' +
-          '<button class="btn ghost sm" style="margin-top:10px" data-act="toggle-lang">' + (A.lang() === "en" ? "العربية" : "English") + "</button></div>" +
+          '<a class="btn ghost sm" style="margin-top:10px" href="#/forgot" data-nav>نسيت كلمة المرور</a>' +
+          '<br><button class="btn ghost sm" style="margin-top:6px" data-act="toggle-lang">' + (A.lang() === "en" ? "العربية" : "English") + "</button></div>" +
       "</div></div>"
     };
   };
@@ -161,6 +162,38 @@
         A.setPassword(user, p).then(function () { A.save(); done(); });
       } else { done(); }
     });
+  };
+
+  /* ---------- نسيت كلمة المرور ---------- */
+  V.forgot = function () {
+    return {
+      html: '<div class="login-wrap"><div class="login-card">' +
+        '<div class="login-head"><div class="brand-mark">' + icon("layers") + "</div>" +
+        "<h1>" + esc(S.db.org.name) + "</h1><p>" + esc(S.db.org.sub) + "</p></div>" +
+        '<div class="login-box">' +
+          '<div id="forgot-msg"></div>' +
+          '<form data-form="forgot">' +
+            '<div class="field"><label for="fu">اسم المستخدم</label><input class="input" id="fu" name="username" autocomplete="username" autofocus></div>' +
+            '<button class="btn primary block" style="margin-top:16px;height:44px" type="submit">إرسال طلب للمالك</button>' +
+          "</form>" +
+        "</div>" +
+        '<div class="login-foot"><a class="btn ghost sm" style="margin-top:10px" href="#/login" data-nav>رجوع للدخول</a></div>' +
+      "</div></div>"
+    };
+  };
+  ACT["form:forgot"] = function (form) {
+    var box = document.getElementById("forgot-msg");
+    var name = form.username.value.trim();
+    var fail = function (msg) { if (box) box.innerHTML = '<div class="err-msg">' + msg + "</div>"; };
+    if (!name) { fail("اكتب اسم المستخدم"); return; }
+    var user = S.db.users.filter(function (x) { return x.username.toLowerCase() === name.toLowerCase(); })[0];
+    if (!user) { fail("اسم المستخدم غير صحيح"); return; }
+    if (!A.pwReqFor(user.username)) {
+      A.pwreqs().push({ id: A.uid("pr"), username: user.username, at: Date.now() });
+      A.save();
+    }
+    A.toast("تم إرسال الطلب للمالك", "ok");
+    A.go("#/login");
   };
 
   /* ---------- dashboard ---------- */
