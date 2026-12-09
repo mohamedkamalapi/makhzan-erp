@@ -1357,3 +1357,9 @@ a.row{text-decoration:none;color:inherit}
   .mobile-nav a{font-size:10.5px}
   .mobile-nav.prod-nav a span{font-size:10.5px}
 }
+/* ============ item spec rows: unit boxes sit in one line on phones (v114) ============ */
+@media screen and (max-width:520px){
+  .spec-card .spec-row{flex-wrap:wrap}
+  .spec-card .spec-value{flex:1 1 auto;min-width:0}
+  .spec-card .spec-value.qty-line{flex:1 1 100%}
+}
