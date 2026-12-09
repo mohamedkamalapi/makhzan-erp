@@ -1365,10 +1365,20 @@
         twin.wh = t.to;
         S.db.items.push(twin);
       }
-      return { item: twin.id, qty: l.qty, batch: l.batch || "" };
+      var bi = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
+      var row = { item: twin.id, qty: l.qty, batch: l.batch || "" };
+      if (bi.pdate) row.pdate = bi.pdate;
+      if (bi.pexp) row.pexp = bi.pexp;
+      return row;
     });
     S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
-    S.db.docs.push({ id: "dTo" + Date.now() + "c", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) });
+    S.db.docs.push({ id: "dTo" + Date.now() + "c", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) {
+      var bi2 = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
+      var r2 = { item: l.item, qty: l.qty, batch: l.batch || "" };
+      if (bi2.pdate) r2.pdate = bi2.pdate;
+      if (bi2.pexp) r2.pexp = bi2.pexp;
+      return r2;
+    }) });
     t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
