@@ -198,9 +198,13 @@
         (canEdit && tab === "items" ? '<a class="btn primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
       "</div></div>";
 
-    var tabs = [["items", "الأصناف"], ["in", "مشتريات"], ["out", "مبيعات"], ["ret", "مرتجعات"], ["moves", "حركات"], ["damages", "هوالك"]];
-    html += '<div class="seg" style="margin-bottom:16px">' + tabs.map(function (t) {
-      return '<a href="#/wh/' + w.id + '?tab=' + t[0] + (t[0] === "items" ? "&kind=" + kind : "") + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
+    var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"]];
+    function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
+    html += '<div class="wh-layout"><nav class="wh-rail">' + tabs.map(function (t) {
+      return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
+    }).join("") + '</nav><div class="wh-main">';
+    html += '<div class="seg wh-seg">' + tabs.map(function (t) {
+      return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
     }).join("") + "</div>";
 
     if (tab === "items") {
@@ -259,6 +263,7 @@
         "</div>" + whDocs(docs, "مفيش حركات في المخزن ده") + "</div>";
     }
 
+    html += "</div></div>";
     return { html: A.shell(esc(w.name), "", html) };
   };
 

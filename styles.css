@@ -640,3 +640,20 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
   .conv .qty-eq{gap:6px}
   .conv .qty-eq .q{font-size:12px}
 }
+
+/* warehouse section tabs (slightly bigger) + desktop side rail */
+.seg.wh-seg{margin-bottom:16px}
+.seg.wh-seg a{padding:10px 18px;font-size:13.5px;border-radius:10px}
+.wh-rail{display:none}
+@media (min-width:921px){
+  .wh-layout{display:grid;grid-template-columns:206px minmax(0,1fr);gap:18px;align-items:start}
+  .wh-rail{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;position:sticky;top:14px;box-shadow:var(--shadow-sm)}
+  .wh-rail a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;font-size:13px;font-weight:700;color:var(--blue-mid);text-decoration:none}
+  .wh-rail a svg{width:17px;height:17px;flex:0 0 auto}
+  .wh-rail a:hover{background:#E6F0FF}
+  .wh-rail a.active{background:#0F3168;color:#fff}
+}
+@media (max-width:920px){
+  .seg.wh-seg{flex-wrap:wrap;overflow:visible;row-gap:4px}
+  .seg.wh-seg a{padding:10px 15px;font-size:13px}
+}
