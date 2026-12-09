@@ -1170,3 +1170,26 @@ a.row{text-decoration:none;color:inherit}
 /* full invoice on screen (same sheet as the paper) */
 .doc-screen{max-width:900px;margin:0 auto;padding:2px 0 26px}
 .doc-screen .sheet{box-shadow:0 10px 30px rgba(15,49,104,.09);overflow-x:auto}
+
+/* coloured dashboard tones */
+.kpi.t-green{background:linear-gradient(180deg,#EFFAF4 0%,#fff 75%);border-color:#CDEEDD}
+.kpi.t-green .lbl{color:#0B6B45}
+.kpi.t-green .val{color:#0E8F5B}
+.kpi.t-red{background:linear-gradient(180deg,#FEF3F3 0%,#fff 75%);border-color:#F7D9D9}
+.kpi.t-red .lbl{color:#A33636}
+.kpi.t-red .val{color:#D14343}
+.kpi.t-orange{background:linear-gradient(180deg,#FFF7EC 0%,#fff 75%);border-color:#F6E2C8}
+.kpi.t-orange .lbl{color:#9A6011}
+.kpi.t-orange .val{color:#C77A16}
+.kpi.t-blue{background:linear-gradient(180deg,#F2F7FF 0%,#fff 75%);border-color:#D8E5FF}
+.kpi.t-blue .lbl{color:#2A4C86}
+.kpi.t-blue .val{color:#0A4FCB}
+.rep.r-green{background:#F1FAF5;border-color:#CDEEDD}
+.rep.r-green b{color:#0E8F5B}
+.rep.r-blue{background:#F2F7FF;border-color:#D8E5FF}
+.rep.r-blue b{color:#0A4FCB}
+.rep.r-violet{background:#F6F3FF;border-color:#E0D8FB}
+.rep.r-violet b{color:#6B4FD1}
+.rep.r-red{background:#FEF4F4;border-color:#F7D9D9}
+.rep.r-red b{color:#D14343}
+.line-edit .add-mini{margin-top:6px}

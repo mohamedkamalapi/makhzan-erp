@@ -12,8 +12,18 @@
   function whMark(w, size) {
     return '<span class="wh-mark" style="background:' + w.color + ';width:' + (size || 38) + "px;height:" + (size || 38) + 'px">' + icon("layers") + "</span>";
   }
+  var KPI_TONES = { blue: "#0A4FCB", green: "#0E8F5B", red: "#D14343", orange: "#C77A16" };
+  function kpiTone(tone) {
+    if (!tone) return "t-blue";
+    if (KPI_TONES[tone]) return "t-" + tone;
+    if (/orange/i.test(tone)) return "t-orange";
+    if (/red/i.test(tone)) return "t-red";
+    if (/green|teal/i.test(tone)) return "t-green";
+    return "t-blue";
+  }
   function kpi(label, val, sub, tone) {
-    return '<div class="kpi"><div class="lbl">' + label + '</div><div class="val num"' + (tone ? ' style="color:' + tone + '"' : "") + ">" + val + "</div>" +
+    var color = KPI_TONES[tone] || tone || "";
+    return '<div class="kpi ' + kpiTone(tone) + '"><div class="lbl">' + label + '</div><div class="val num"' + (color ? ' style="color:' + color + '"' : "") + ">" + val + "</div>" +
       (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
   }  window.__kpi = kpi;
 
@@ -147,10 +157,10 @@
       "</div></div>";
 
     html += '<div class="kpis">' +
-      kpi("إجمالي الأصناف", fmt(all.length), fmt(all.length - rawCount) + " منتج نهائي · " + fmt(rawCount) + " مواد خام") +
-      kpi("إجمالي القطع", fmt(totalPieces), "في " + whs.length + " مخازن") +
-      kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "") +
-      kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", monthDamages ? "var(--red)" : "") +
+      kpi("إجمالي الأصناف", fmt(all.length), fmt(all.length - rawCount) + " منتج نهائي · " + fmt(rawCount) + " مواد خام", "blue") +
+      kpi("إجمالي القطع", fmt(totalPieces), "في " + whs.length + " مخازن", "green") +
+      kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
+      kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
       "</div>";
 
     if (S.user && S.user.role === "accountant" && window.__whCards) {
@@ -167,10 +177,10 @@
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">كل الأرقام بالقطعة</span></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
-      '<div class="rep"><span class="rep-lbl">' + icon("in") + 'فواتير التوريد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
-      '<div class="rep"><span class="rep-lbl">' + icon("out") + 'أذون الصرف</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
-      '<div class="rep"><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></div>' +
-      '<div class="rep"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num" style="color:var(--red)">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
+      '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'فواتير التوريد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
+      '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'أذون الصرف</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
+      '<div class="rep r-violet"><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></div>' +
+      '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
       '<div class="divider"></div>' +
       '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء</div>' +

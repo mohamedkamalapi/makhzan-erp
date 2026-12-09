@@ -333,6 +333,50 @@
       '<div class="val num"' + (tone ? ' style="color:' + tone + '"' : "") + ">" + val + "</div>" +
       '<div class="sub">' + sub + '</div><span class="kpi-go">' + icon("chevron") + "</span></a>";
   }
+  /* per-item aggregation for returns / damages */
+  function aggRows(types, rt) {
+    var scope = S.ui.repWh || "all";
+    var map = {};
+    S.db.docs.forEach(function (d) {
+      if (types.indexOf(d.type) < 0) return;
+      if (rt && rt !== "all" && d.type !== rt) return;
+      if (!A.docPass(d)) return;
+      if (scope !== "all" && d.wh !== scope) return;
+      d.lines.forEach(function (l) {
+        var g = map[l.item];
+        if (!g) { g = map[l.item] = { item: l.item, qty: 0, by: {}, docs: {} }; }
+        g.qty += l.qty;
+        g.by[d.wh] = (g.by[d.wh] || 0) + l.qty;
+        g.docs[d.id] = 1;
+      });
+    });
+    var list = Object.keys(map).map(function (k) { return map[k]; });
+    list.forEach(function (g) { g.count = Object.keys(g.docs).length; });
+    list.sort(function (a, b) { return b.qty - a.qty; });
+    return list;
+  }
+  function aggTable(list, emptyMsg) {
+    if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
+    return '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
+      '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
+      '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
+      S.db.warehouses.map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
+      '<th>\u0639\u062f\u062f \u0627\u0644\u062d\u0631\u0643\u0627\u062a</th></tr></thead><tbody>' +
+      list.map(function (g) {
+        var it = A.itemById(g.item) || {};
+        var p = A.parts(it, g.qty);
+        return "<tr><td class='st-name'>" + esc(it.name || "\u2014") + "</td>" +
+          "<td class='b'>" + fmt(g.qty) + "</td>" +
+          "<td class='n'>" + esc(it.code || "\u2014") + "</td>" +
+          "<td class='n'>" + esc(it.barcode || "\u2014") + "</td>" +
+          "<td>" + (it.prod ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
+          "<td>" + (it.exp ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
+          "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
+          S.db.warehouses.map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
+          "<td>" + fmt(g.count) + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+
   V.reports = function (r) {
     var tab = r.q.tab || "overview";
     if (tab !== "overview" && tab !== "stock" && !REP_GROUPS[tab]) tab = "overview";
@@ -348,6 +392,20 @@
         return '<button class="rep-wh' + (scope === w.id ? " on" : "") + '" data-act="rep-wh" data-w="' + w.id + '"><span class="wh-dot" style="background:' + w.color + '"></span>' + esc(w.short || w.name) + "</button>";
       }).join("") + "</div>";
     html += A.filterBar("", true);
+
+    var vItems = r.q.view === "items";
+    var rtSel = r.q.rt || "all";
+    if (tab === "ret" || tab === "damage") {
+      html += '<div class="tabs-row" style="margin:10px 0 0"><div class="seg">' +
+        '<a href="#/reports?tab=' + tab + '" data-nav class="' + (vItems ? "" : "active") + '">\u0627\u0644\u062d\u0631\u0643\u0627\u062a</a>' +
+        '<a href="#/reports?tab=' + tab + '&view=items" data-nav class="' + (vItems ? "active" : "") + '">\u0627\u0644\u0623\u0635\u0646\u0627\u0641</a></div></div>';
+      if (tab === "ret") {
+        html += '<div class="tabs-row" style="margin:8px 0 0"><div class="seg">' +
+          [["all", "\u0627\u0644\u0643\u0644"], ["ret_customer", "\u0645\u0631\u062a\u062c\u0639 \u0639\u0645\u064a\u0644"], ["ret_supplier", "\u0645\u0631\u062a\u062c\u0639 \u0645\u0648\u0631\u062f"]].map(function (c) {
+            return '<a href="#/reports?tab=ret' + (vItems ? "&view=items" : "") + '&rt=' + c[0] + '" data-nav class="' + (rtSel === c[0] ? "active" : "") + '">' + c[1] + "</a>";
+          }).join("") + "</div></div>";
+      }
+    }
 
     if (tab === "overview") {
       var g = { out: repDocs(REP_GROUPS.out.types), inn: repDocs(REP_GROUPS.in.types), ret: repDocs(REP_GROUPS.ret.types), damage: repDocs(REP_GROUPS.damage.types) };
@@ -412,7 +470,7 @@
           "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
     } else {
       var grp = REP_GROUPS[tab];
-      var list = repDocs(grp.types);
+      var list = repDocs(tab === "ret" && rtSel !== "all" ? [rtSel] : grp.types);
       var perWh = {};
       list.forEach(function (d) { perWh[d.wh] = (perWh[d.wh] || 0) + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); });
       html += '<div class="kpis">' +
@@ -421,8 +479,16 @@
         kpi("آخر حركة", list.length ? A.fmtDateShort(list[0].date) : "—", list.length ? A.docMeta(list[0].type).label : "مفيش") +
         kpi("مخازن فيها حركة", fmt(Object.keys(perWh).length), "مخزن") +
         "</div>";
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + grp.label + '</h2><span class="spacer"></span>' +
-        '<span class="chip line num">' + list.length + " حركة</span></div>" + repRows(list, "مفيش " + grp.label + " لسه") + "</div>";
+      if (vItems) {
+        var agg = aggRows(grp.types, tab === "ret" ? rtSel : "all");
+        var aggTotal = agg.reduce(function (x, g) { return x + g.qty; }, 0);
+        html += '<div class="card stock-card" style="margin-top:16px"><div class="card-head"><h2>' + grp.label + ' \u00b7 \u0627\u0644\u0623\u0635\u0646\u0627\u0641</h2><span class="spacer"></span>' +
+          '<span class="chip line num">' + agg.length + " \u0635\u0646\u0641 \u00b7 " + fmt(aggTotal) + " \u0642\u0637\u0639\u0629</span></div>" +
+          aggTable(agg, "\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647") + "</div>";
+      } else {
+        html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + grp.label + '</h2><span class="spacer"></span>' +
+          '<span class="chip line num">' + list.length + " \u062d\u0631\u0643\u0629</span></div>" + repRows(list, "\u0645\u0641\u064a\u0634 " + grp.label + " \u0644\u0633\u0647") + "</div>";
+      }
       var whTab = tab === "out" ? "out" : tab === "in" ? "in" : tab === "ret" ? "ret" : "damages";
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>التوزيع على المخازن</h2></div><div class="rows">' +
         S.db.warehouses.map(function (w) {

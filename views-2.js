@@ -580,7 +580,8 @@
           '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (qty || "") + '" placeholder="0"></div>' +
         '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.qtyEqBig(it, qty) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
         '<div class="avail" data-role="avail" data-i="' + i + '">' + availHTML(i) + "</div>" +
-        '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button>" +
+        '<button type="button" class="add-mini" data-act="item-quick" data-i="' + i + '">+ \u0635\u0646\u0641 \u062c\u062f\u064a\u062f</button>' +
+        '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="\u062d\u0630\u0641">' + icon("trash") + "</button>" +
         "</div>";
     }).join("");
   }
@@ -662,6 +663,70 @@
       });
     });
   }
+
+  /* ---------- quick add a brand-new item without leaving the invoice ---------- */
+  function nextItemCode() {
+    var max = 0;
+    S.db.items.forEach(function (x) { var n = parseInt(x.code, 10); if (n > max) max = n; });
+    return String(max + 1);
+  }
+  function itemQuickModal(i) {
+    var code = nextItemCode();
+    var barcode = "6221" + code + "0";
+    var cats = S.db.categories || [];
+    var catOpts = cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + "</option>"; }).join("");
+    A.openModal({
+      title: "\u0635\u0646\u0641 \u062c\u062f\u064a\u062f \u00b7 " + esc(A.whById(draft.wh).name),
+      body: '<form id="item-quick-form">' +
+        '<div class="field"><label>\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641</label><input class="input" name="name" required autofocus></div>' +
+        '<div class="two-fields" style="margin-top:12px">' +
+          '<div class="field"><label>\u0627\u0644\u0641\u0626\u0629</label><select class="input" name="cat">' + catOpts + "</select></div>" +
+          '<div class="field"><label>\u0627\u0644\u0646\u0648\u0639</label><select class="input" name="kind"><option value="final">\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a</option><option value="raw">\u0645\u0648\u0627\u062f \u062e\u0627\u0645</option></select></div>' +
+        "</div>" +
+        '<div class="two-fields" style="margin-top:12px">' +
+          '<div class="field"><label>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</label><input class="input num" name="code" value="' + code + '"></div>' +
+          '<div class="field"><label>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</label><input class="input num" name="barcode" value="' + barcode + '"></div>' +
+        "</div>" +
+        '<div class="two-fields" style="margin-top:12px">' +
+          '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0625\u0646\u062a\u0627\u062c</label><input class="input num" type="date" name="prod" value="' + A.todayISO() + '"></div>' +
+          '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</label><input class="input num" type="date" name="exp"></div>' +
+        "</div>" +
+        '<div class="two-fields" style="margin-top:12px">' +
+          '<div class="field"><label>\u0627\u0644\u0643\u0631\u062a\u0648\u0646\u0629 \u0641\u064a\u0647\u0627 \u0643\u0627\u0645 \u0639\u0644\u0628\u0629</label><input class="input num" type="number" min="0" name="ppb" value="12"></div>' +
+          '<div class="field"><label>\u0627\u0644\u0639\u0644\u0628\u0629 \u0641\u064a\u0647\u0627 \u0643\u0627\u0645 \u0642\u0637\u0639\u0629</label><input class="input num" type="number" min="0" name="bpc" value="12"></div>' +
+        "</div>" +
+        '<div class="field" style="margin-top:12px"><label>\u0623\u0642\u0644 \u062d\u062f</label><input class="input num" type="number" min="0" name="min" value="0"></div>' +
+        "</form>",
+      footer: '<button class="btn primary" data-act="save-item-quick" data-i="' + i + '">\u062d\u0641\u0638 \u0648\u0627\u062e\u062a\u064a\u0627\u0631</button>' +
+        '<button class="btn ghost" data-act="modal-close">\u0625\u0644\u063a\u0627\u0621</button>',
+      after: function () { var x = document.querySelector("#item-quick-form input"); if (x) x.focus(); }
+    });
+  }
+  ACT["item-quick"] = function (el) { itemQuickModal(parseInt(el.getAttribute("data-i"), 10)); };
+  ACT["save-item-quick"] = function (el) {
+    var i = parseInt(el.getAttribute("data-i"), 10);
+    var f = document.getElementById("item-quick-form");
+    if (!f) return;
+    var name = f.name.value.trim();
+    if (!name) { A.toast("\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641", "err"); return; }
+    var code = f.code.value.trim() || nextItemCode();
+    var dup = S.db.items.filter(function (x) { return x.wh === draft.wh && String(x.code) === code; })[0];
+    if (dup) { A.toast("\u0627\u0644\u0643\u0648\u062f \u062f\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0644\u0635\u0646\u0641 \u062a\u0627\u0646\u064a", "err"); return; }
+    var id = "it" + (Date.now() % 1000000);
+    var it = {
+      id: id, code: code, barcode: f.barcode.value.trim() || ("6221" + code + "0"), name: name,
+      cat: f.cat.value, wh: draft.wh, ppb: parseInt(f.ppb.value, 10) || 0, bpc: parseInt(f.bpc.value, 10) || 0,
+      prod: f.prod.value || A.todayISO(), exp: f.exp.value || "", min: parseInt(f.min.value, 10) || 0,
+      kind: f.kind.value
+    };
+    S.db.items.push(it);
+    A.save();
+    if (A.invalidate) A.invalidate();
+    A.closeModal();
+    pickItem(i, id);
+    A.toast("\u0627\u062a\u0636\u0627\u0641 \u0627\u0644\u0635\u0646\u0641 \u0648\u0627\u062a\u062e\u062a\u0627\u0631", "ok");
+  };
+
   ACT["line-pick"] = function (el) {
     pickItem(parseInt(el.getAttribute("data-i"), 10), el.getAttribute("data-id"));
   };
