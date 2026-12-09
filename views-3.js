@@ -8,52 +8,35 @@
   V.accounting = function (r) {
     if (!A.can("accounting")) return { html: A.shell("غير متاح", "", denied("الحسابات مش ضمن صلاحياتك")) };
     var tab = r.tab || "balances";
-    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1><p>مراقبة المخزون والكميات والمرتجعات والهوالك</p></div>' +
-      '<span class="chip grey"><span class="dot"></span>وضع المراقبة</span></div>';
-    html += '<div class="notice" style="margin-bottom:16px">' + icon("lock") +
-      "<div><b>الحسابات شغالة مراقب بس.</b> بتشوف الأرصدة والكميات والمرتجعات والهوالك من غير ما تسجل أي قيد أو حركة. تفعيل القيود الحسابية هيبقى بعدين.</div></div>";
+    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>';
     html += '<div class="seg" style="margin-bottom:16px">' +
       '<a href="#/accounting/balances" data-nav class="' + (tab === "balances" ? "active" : "") + '">الأرصدة</a>' +
       '<a href="#/accounting/returns" data-nav class="' + (tab === "returns" ? "active" : "") + '">المرتجعات</a>' +
       '<a href="#/accounting/damages" data-nav class="' + (tab === "damages" ? "active" : "") + '">الهوالك</a>' +
       "</div>";
 
-    if (tab === "balances") {
-      html += '<div class="card"><div class="card-head"><h2>أرصدة المخازن</h2><span class="spacer"></span><span class="lock">' + icon("lock") + "قراءة فقط</span></div>" +
-        '<div class="table-wrap desktop-only"><table class="table"><thead><tr><th>المخزن</th><th>منتج نهائي</th><th>مواد خام</th><th>إجمالي القطع</th><th>كراتين مكافئة</th><th>تنبيهات</th></tr></thead><tbody>' +
-        S.db.warehouses.map(function (w) {
-          var items = A.whItems(w.id);
-          var fin = items.filter(function (i) { return i.kind !== "raw"; });
-          var raw = items.filter(function (i) { return i.kind === "raw"; });
-          var cartons = items.reduce(function (s, i) { return s + Math.floor(A.itemStock(i) / (i.ppb * i.bpc)); }, 0);
-          var alerts = items.filter(function (i) { return A.stockState(i).cls !== "green" || A.expState(i).cls !== "green"; }).length;
-          return "<tr><td style=\"font-weight:800\">" + esc(w.name) + "</td>" +
-            '<td class="num">' + fmt(fin.length) + "</td>" +
-            '<td class="num">' + fmt(raw.length) + "</td>" +
-            '<td class="num" style="font-weight:800">' + fmt(A.whStock(w.id)) + "</td>" +
-            '<td class="num">' + fmt(cartons) + "</td>" +
-            '<td class="num">' + (alerts ? '<span class="chip orange">' + alerts + "</span>" : '<span class="chip green">0</span>') + "</td></tr>";
-        }).join("") + "</tbody></table></div>" +
-        '<div class="mobile-cards">' + S.db.warehouses.map(function (w) {
-          var items = A.whItems(w.id);
-          var fin = items.filter(function (i) { return i.kind !== "raw"; }).length;
-          var raw = items.filter(function (i) { return i.kind === "raw"; }).length;
-          var alerts = items.filter(function (i) { return A.stockState(i).cls !== "green" || A.expState(i).cls !== "green"; }).length;
-          return '<div class="row"><span class="wh-mark" style="background:' + w.color + ';width:34px;height:34px">' + icon("layers") + "</span>" +
-            '<div class="grow"><div class="title">' + esc(w.name) + '</div><div class="sub">' + fin + " نهائي · " + raw + " خام</div></div>" +
-            '<div class="end"><b class="num">' + fmt(A.whStock(w.id)) + "</b><span>قطعة</span></div>" +
-            '<div class="end" style="min-width:56px">' + (alerts ? '<span class="chip orange">' + alerts + "</span>" : '<span class="chip green">0</span>') + "</div></div>";
-        }).join("") + "</div></div>";
+    function itemLine(l) {
+      var it = A.itemById(l.item);
+      if (!it) return "";
+      return '<div class="sub" style="margin-top:3px">' + esc(it.name) + ' <span class="num muted small">' + esc(it.barcode) + "</span></div>";
+    }
 
-      var expSoon = S.db.items.filter(function (i) { return A.expState(i).cls !== "green"; })
-        .sort(function (a, b) { return a.exp < b.exp ? -1 : 1; }).slice(0, 8);
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>أقرب أصناف للانتهاء</h2><span class="spacer"></span><span class="chip line num">' + expSoon.length + '</span></div><div class="rows">' +
-        expSoon.map(function (i) {
-          var ex = A.expState(i);
-          return '<a class="row" href="#/item/' + i.id + '" data-nav><div class="grow"><div class="title">' + esc(i.name) + "</div>" +
-            '<div class="sub"><span class="num">' + esc(i.code) + "</span><span>·</span><span>" + esc(A.whById(i.wh).name) + "</span></div></div>" +
-            '<div class="end"><b class="num">' + A.fmtDateShort(i.exp) + '</b><span>' + (A.daysLeft(i.exp) < 0 ? "منتهي" : "باقي " + fmt(A.daysLeft(i.exp)) + " يوم") + "</span></div></a>";
-        }).join("") + "</div></div>";
+    if (tab === "balances") {
+      S.db.warehouses.forEach(function (w) {
+        var items = A.whItems(w.id);
+        var total = items.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
+        html += '<div class="card" style="margin-top:16px"><div class="card-head"><span class="kind-dot" style="background:' + w.color + '"></span>' +
+          "<h2>" + esc(w.name) + '</h2><span class="chip line num">' + fmt(total) + ' قطعة</span><span class="spacer"></span>' +
+          '<span class="small muted num">' + items.length + ' صنف</span></div><div class="rows">' +
+          items.map(function (i) {
+            var q = A.itemStock(i);
+            return '<a class="row" href="#/item/' + i.id + '" data-nav><span class="row-ico">' + icon("box") + "</span>" +
+              '<div class="grow"><div class="title">' + esc(i.name) + "</div>" +
+              '<div class="sub"><span class="num">' + esc(i.barcode) + "</span><span>·</span><span class=\'num\'>" + esc(i.code) + "</span></div>" +
+              '<div class="sub" style="margin-top:3px">' + A.qtyEq(i, q) + "</div></div>" +
+              '<div class="end"><b class="num">' + fmt(q) + "</b><span>قطعة</span></div></a>";
+          }).join("") + "</div></div>";
+      });
     }
 
     if (tab === "returns") {
@@ -65,12 +48,14 @@
         '<div class="kpi"><div class="lbl">مرتجع لموردين</div><div class="val num" style="color:var(--violet)">' + fmt(totOut) + '</div><div class="sub">قطعة خرجت</div></div>' +
         '<div class="kpi"><div class="lbl">عدد المرتجعات</div><div class="val num">' + rets.length + '</div><div class="sub">حركة</div></div>' +
         '<div class="kpi"><div class="lbl">الصافي</div><div class="val num">' + fmt(totIn - totOut) + '</div><div class="sub">قطعة</div></div></div>';
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>سجل المرتجعات</h2><span class="spacer"></span><span class="lock">' + icon("lock") + "قراءة فقط</span></div>" +
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>سجل المرتجعات</h2></div>' +
         '<div class="rows">' + (rets.map(function (d) {
           var m = A.docMeta(d.type);
           var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
           return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-            '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + '</div><div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div></div>" +
+            '<div class="grow"><div class="title">' + m.label + " · " + esc(A.partyName(d)) + "</div>" +
+            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+            d.lines.map(itemLine).join("") + "</div>" +
             '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
         }).join("") || '<div class="empty">مفيش مرتجعات</div>') + "</div></div>";
     }
@@ -82,31 +67,33 @@
         '<div class="kpi"><div class="lbl">عدد العمليات</div><div class="val num">' + dmg.length + '</div><div class="sub">حركة</div></div>' +
         '<div class="kpi"><div class="lbl">آخر 30 يوم</div><div class="val num">' + fmt(dmg.filter(function (d) { return A.daysLeft(d.date) > -30; }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0)) + '</div><div class="sub">قطعة</div></div>' +
         '<div class="kpi"><div class="lbl">متوسط العملية</div><div class="val num">' + fmt(dmg.length ? Math.round(tot / dmg.length) : 0) + '</div><div class="sub">قطعة</div></div></div>';
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>سجل الهوالك</h2><span class="spacer"></span><span class="lock">' + icon("lock") + "قراءة فقط</span></div>" +
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>سجل الهوالك</h2></div>' +
         '<div class="rows">' + (dmg.map(function (d) {
           var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
           return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico red">' + icon("damage") + "</span>" +
-            '<div class="grow"><div class="title">' + esc(d.note || "هوالك") + '</div><div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div></div>" +
+            '<div class="grow"><div class="title">' + esc(d.note || "هوالك") + "</div>" +
+            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+            d.lines.map(itemLine).join("") + "</div>" +
             '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
         }).join("") || '<div class="empty">مفيش هوالك</div>') + "</div></div>";
     }
 
-    return { html: A.shell("الحسابات", "وضع المراقبة · قراءة فقط", html) };
+    return { html: A.shell("الحسابات", "", html) };
   };
 
-  /* ---------------- movements ledger ---------------- */
   V.movements = function (r) {
     if (!A.can("stock") && !A.can("accounting")) return { html: A.shell("غير متاح", "", denied("سجل الحركات مش ضمن صلاحياتك")) };
     var filter = r.q.type || "all";
     var whFilter = r.q.wh || "";
     var docs = S.db.docs.filter(function (d) {
+      if (d.type === "damage") return false;
       if (filter !== "all" && d.type !== filter) return false;
       if (whFilter && d.wh !== whFilter) return false;
       return true;
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
 
-    var html = '<div class="page-head"><div class="ttl"><h1>سجل الحركات</h1><p>كل الوارد والصادر والمرتجعات والهوالك</p></div></div>';
-    var chips = [["all", "الكل"], ["purchase", "وارد"], ["sale", "صادر"], ["ret_supplier", "مرتجع مورد"], ["ret_customer", "مرتجع عميل"], ["damage", "هوالك"]];
+    var html = '<div class="page-head"><div class="ttl"><h1>سجل الحركات</h1></div></div>';
+    var chips = [["all", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"]];
     html += '<div class="tabs-row"><div class="seg">' + chips.map(function (c) {
       return '<a href="#/movements?type=' + c[0] + (whFilter ? "&wh=" + whFilter : "") + '" data-nav class="' + (filter === c[0] ? "active" : "") + '">' + c[1] + "</a>";
     }).join("") + "</div><span class=\"spacer\"></span>" +

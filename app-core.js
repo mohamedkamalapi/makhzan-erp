@@ -16,7 +16,7 @@
     if (raw) {
       try { S.db = JSON.parse(raw); } catch (e) { S.db = null; }
     }
-    if (!S.db || !S.db.items) {
+    if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
       save();
     }
@@ -146,14 +146,19 @@
     var pieces = rest % item.ppb;
     return { cartons: cartons, boxes: boxes, pieces: pieces, perCarton: perCarton };
   }
-  function qtyWords(item, qty) {
+  /* quantity as an icon equation: [carton] 1 [box] 2 [piece] 1 */
+  function qtyEq(item, qty) {
     var p = parts(item, qty);
-    var out = [];
-    if (p.cartons) out.push(fmt(p.cartons) + " كرتونة");
-    if (p.boxes) out.push(fmt(p.boxes) + " علبة");
-    if (p.pieces || out.length === 0) out.push(fmt(p.pieces) + " قطعة");
-    return out.join(" + ");
+    var cells = [
+      { n: p.cartons, ico: "carton" },
+      { n: p.boxes, ico: "boxSmall" },
+      { n: p.pieces, ico: "piece" }
+    ];
+    return '<span class="qty-eq">' + cells.map(function (c) {
+      return '<span class="q' + (c.n ? "" : " zero") + '">' + icon(c.ico) + '<b class="num">' + fmt(c.n) + "</b></span>";
+    }).join("") + "</span>";
   }
+  function qtyWords(item, qty) { return qtyEq(item, qty); }
   function qtyChips(item, qty) {
     var p = parts(item, qty);
     var cells = [
@@ -180,6 +185,17 @@
     if (q < item.min) return { cls: "orange", label: "قرب النفاد" };
     return { cls: "green", label: "متاح" };
   }
+
+  /* categories */
+  function cats(kind) {
+    var list = S.db.categories || [];
+    return list.filter(function (c) { return !kind || c.kind === kind; });
+  }
+  function catKind(name) {
+    var c = (S.db.categories || []).filter(function (x) { return x.name === name; })[0];
+    return c ? c.kind : "final";
+  }
+  function catName(c) { return typeof c === "string" ? c : c.name; }
 
   /* permissions */
   function can(perm) {
@@ -233,6 +249,9 @@
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.8h.01"/>',
     logout: '<path d="M9 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H9"/><path d="M15.5 8 20 12l-4.5 4"/><path d="M20 12H9"/>',
     barcode: '<path d="M4 5v14M7.5 5v14M11 5v10M14.5 5v14M18 5v10M20.5 5v14"/>',
+    carton: '<path d="M3.5 7.5h17v11.2a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M3.5 7.5 6 3.5h12l2.5 4"/><path d="M12 3.5v17"/>',
+    boxSmall: '<path d="M20 8.2 12 4 4 8.2v7.6L12 20l8-4.2z"/><path d="m4 8.2 8 4.2 8-4.2"/><path d="M12 12.4V20"/>',
+    piece: '<path d="m12 5.5 6 3v7l-6 3-6-3v-7z"/><path d="m6 8.5 6 3 6-3"/><path d="M12 11.5v7"/>',
     shield: '<path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-2.5Z"/><path d="m9 12 2 2 4-4"/>'
   };
   function icon(name, cls) {
@@ -365,7 +384,7 @@
     if (can("accounting")) {
       html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting/balances" data-nav>' +
         '<span class="ico">' + icon("wallet") + "</span><span>الحسابات</span>" +
-        '<span class="badge" style="background:#F1F4F9;color:#6B7A92">مراقب</span></a></div>';
+        "</a></div>";
     }
 
     if (can("settings")) {
@@ -388,7 +407,7 @@
   function roleLabel(u) {
     if (u.role === "owner") return "المالك · كل الصلاحيات";
     if (u.role === "keeper") return "أمين مخزن";
-    if (u.role === "accountant") return "محاسب · قراءة فقط";
+    if (u.role === "accountant") return "محاسب";
     if (u.role === "branch") {
       var b = S.db.branches.filter(function (x) { return x.id === u.branch; })[0];
       return "دخول فرع · " + (b ? b.name : "");
@@ -514,7 +533,8 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyChips: qtyChips,
+    stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyChips: qtyChips,
+    cats: cats, catKind: catKind, catName: catName,
     expState: expState, stockState: stockState, can: can, canWh: canWh, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,

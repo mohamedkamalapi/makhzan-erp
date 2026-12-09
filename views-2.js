@@ -25,7 +25,7 @@
     var wh = A.whById(r.id) || A.visibleWarehouses()[0];
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var it = {
-      id: "", code: nextCode(), barcode: nextBarcode(), name: "", cat: kind === "raw" ? "مواد خام" : (S.db.categories[0] || ""),
+      id: "", code: nextCode(), barcode: nextBarcode(), name: "", cat: (A.cats(kind)[0] || {}).name || "",
       wh: wh.id, ppb: 12, bpc: 10, prod: A.todayISO(), exp: "", min: 0, kind: kind
     };
     return { html: itemForm(it, true), after: formAfter };
@@ -56,8 +56,8 @@
         '<div class="field"><label>المخزن</label><select class="select" name="wh">' + whs.map(function (w) {
           return '<option value="' + w.id + '"' + (w.id === it.wh ? " selected" : "") + ">" + esc(w.name) + "</option>";
         }).join("") + "</select></div>" +
-        '<div class="field"><label>التصنيف</label><select class="select" name="cat">' + S.db.categories.map(function (c) {
-          return '<option' + (c === it.cat ? " selected" : "") + ">" + esc(c) + "</option>";
+        '<div class="field"><label>التصنيف</label><select class="select" name="cat">' + A.cats(it.kind).map(function (c) {
+          return '<option' + (c.name === it.cat ? " selected" : "") + ' value="' + esc(c.name) + '">' + esc(c.name) + "</option>";
         }).join("") + "</select></div>" +
       "</div>" +
       '<div class="row-2" style="margin-top:12px">' +
@@ -110,7 +110,7 @@
       var op = document.getElementById("open-preview");
       if (op && f.oc) {
         var q = (parseInt(f.oc.value, 10) || 0) * ppb * bpc + (parseInt(f.ob.value, 10) || 0) * ppb + (parseInt(f.op.value, 10) || 0);
-        op.textContent = fmt(q) + " قطعة" + (q ? " = " + A.qtyWords({ ppb: ppb, bpc: bpc }, q) : "");
+        op.innerHTML = fmt(q) + " قطعة" + (q ? " " + A.qtyEq({ ppb: ppb, bpc: bpc }, q) : "");
       }
     }
     f.addEventListener("input", recalc);
@@ -118,8 +118,13 @@
   }
   ACT["set-kind"] = function (el) {
     var f = el.closest("form");
-    f.kind.value = el.getAttribute("data-kind");
+    var kind = el.getAttribute("data-kind");
+    f.kind.value = kind;
     f.querySelectorAll(".kind-btn").forEach(function (b) { b.classList.toggle("active", b === el); });
+    var sel = f.cat;
+    if (sel) sel.innerHTML = A.cats(kind).map(function (c) {
+      return '<option value="' + esc(c.name) + '">' + esc(c.name) + "</option>";
+    }).join("");
   };
   ACT["regen-barcode"] = function (el) {
     var f = el.closest("form");
@@ -280,20 +285,55 @@
   }
 
   /* damages */
-  V.damages = function () {
+  V.damages = function (r) {
     if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("المخزون مش ضمن صلاحياتك")) };
-    var docs = docsOf("damage");
-    var total = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
-    var html = '<div class="page-head"><div class="ttl"><h1>الهوالك</h1><p>البضاعة التالفة والخارج من المخزن بدون بيع</p></div>' +
+    var whFilter = (r && r.q && r.q.wh) || "";
+    var all = docsOf("damage");
+    var docs = whFilter ? all.filter(function (d) { return d.wh === whFilter; }) : all;
+    var qtyOf = function (d) { return d.lines.reduce(function (x, l) { return x + l.qty; }, 0); };
+    var total = docs.reduce(function (s, d) { return s + qtyOf(d); }, 0);
+
+    var html = '<div class="page-head"><div class="ttl"><h1>الهوالك</h1></div>' +
       '<div><a class="btn danger" href="#/new-doc/damage">' + icon("damage") + "تسجيل هوالك</a></div></div>";
+
+    html += '<div class="tabs-row"><div class="seg">' +
+      '<a href="#/damages" data-nav class="' + (!whFilter ? "active" : "") + '">كل المخازن <span class="num">' + all.length + "</span></a>" +
+      S.db.warehouses.map(function (w) {
+        var n = all.filter(function (d) { return d.wh === w.id; }).length;
+        return '<a href="#/damages?wh=' + w.id + '" data-nav class="' + (whFilter === w.id ? "active" : "") + '">' + esc(w.name) + ' <span class="num">' + n + "</span></a>";
+      }).join("") + "</div></div>";
+
     html += '<div class="kpis">' +
       '<div class="kpi"><div class="lbl">إجمالي الهوالك</div><div class="val num" style="color:var(--red)">' + fmt(total) + '</div><div class="sub">قطعة</div></div>' +
       '<div class="kpi"><div class="lbl">عدد العمليات</div><div class="val num">' + docs.length + '</div><div class="sub">عملية</div></div>' +
-      '<div class="kpi"><div class="lbl">آخر 30 يوم</div><div class="val num">' + fmt(docs.filter(function (d) { return A.daysLeft(d.date) > -30; }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0)) + '</div><div class="sub">قطعة</div></div>' +
+      '<div class="kpi"><div class="lbl">آخر 30 يوم</div><div class="val num">' + fmt(docs.filter(function (d) { return A.daysLeft(d.date) > -30; }).reduce(function (s, d) { return s + qtyOf(d); }, 0)) + '</div><div class="sub">قطعة</div></div>' +
       '<div class="kpi"><div class="lbl">أكثر مخزن</div><div class="val" style="font-size:16px">' + esc(topWh(docs)) + '</div><div class="sub">هوالك</div></div>' +
       "</div>";
-    html += '<div class="card" style="margin-top:16px">' + docsTable(docs, "مفيش هوالك مسجلة") + "</div>";
-    return { html: A.shell("الهوالك", "إدارة المخزون", html) };
+
+    var list = whFilter ? S.db.warehouses.filter(function (w) { return w.id === whFilter; }) : S.db.warehouses;
+    var any = false;
+    list.forEach(function (w) {
+      var wd = docs.filter(function (d) { return d.wh === w.id; });
+      if (!wd.length) return;
+      any = true;
+      var wq = wd.reduce(function (s, d) { return s + qtyOf(d); }, 0);
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><span class="kind-dot" style="background:' + w.color + '"></span>' +
+        "<h2>" + esc(w.name) + '</h2><span class="chip line num">' + fmt(wq) + ' قطعة</span><span class="spacer"></span>' +
+        '<span class="small muted num">' + wd.length + ' عملية</span></div><div class="rows">' +
+        wd.sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (d) {
+          var items = d.lines.map(function (l) {
+            var it = A.itemById(l.item);
+            return it ? esc(it.name) + ' <span class="num muted small">' + esc(it.barcode) + "</span>" : "";
+          }).join(" · ");
+          return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico red">' + icon("damage") + "</span>" +
+            '<div class="grow"><div class="title">' + esc(d.note || "هوالك") + "</div>" +
+            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+            '<div class="sub" style="margin-top:3px">' + items + "</div></div>" +
+            '<div class="end"><b class="num">' + fmt(qtyOf(d)) + "</b><span>قطعة</span></div></div>";
+        }).join("") + "</div></div>";
+    });
+    if (!any) html += '<div class="card" style="margin-top:16px"><div class="empty"><div class="ico">' + icon("damage") + "</div>مفيش هوالك هنا</div></div>";
+    return { html: A.shell("الهوالك", "", html) };
   };
   function topWh(docs) {
     var m = {};
