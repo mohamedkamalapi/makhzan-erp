@@ -159,7 +159,7 @@
       headers: hdr(),
       body: JSON.stringify({ p_k: k, p_v: v, p_rev: rev })
     }).then(function (r) {
-      if (!r.ok) throw new Error("rpc " + r.status);
+      if (!r.ok) { var e = new Error("rpc " + r.status); e.status = r.status; throw e; }
       return r.text().then(function (t) { return t ? JSON.parse(t) : null; });
     });
   }
@@ -168,7 +168,7 @@
       method: "DELETE",
       headers: hdr({ Prefer: "return=representation" })
     }).then(function (r) {
-      if (!r.ok) throw new Error("del " + r.status);
+      if (!r.ok) { var e = new Error("del " + r.status); e.status = r.status; throw e; }
       return r.json().then(function (j) { return (j && j.length) ? true : null; });
     });
   }
@@ -204,6 +204,18 @@
       toast("العملية دي اترفضت — المستند بتاعها اتمسح، والرصيد ما اتغيرش");
     }
     pullAll();
+  }
+
+  /* the server refused this row for this user: it is not ours, so it leaves the queue
+     and the local copy, and it is never retried. state/meta stays local only. */
+  function forbiddenRow(k, job) {
+    delete outbox[k]; saveOB();
+    delete snap[k]; delete revs[k];
+    if (k !== "state/meta" && k !== "state/bal") {
+      applyToDb(k, null);
+      persistDb(); safeRender();
+    }
+    if (window.console) console.warn("row refused by server:", k);
   }
 
   function conflict(k, job, next) {
@@ -338,7 +350,8 @@
         else { delete snap[k]; delete revs[k]; }
         delete outbox[k]; saveOB();
         step();
-      }).catch(function () {
+      }).catch(function (err) {
+        if (err && err.status === 403) { forbiddenRow(k, job); step(); return; }
         flushing = false; saveOB(); setStatus("offline");
       });
     }
