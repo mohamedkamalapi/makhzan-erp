@@ -34,12 +34,6 @@
       S.db.warehouses.push({ id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#C2410C", code: "WH-PR", prod: true });
       save();
     }
-    if (S.db && S.db.users && !S.db.users.some(function (u) { return u.username === "prod"; })) {
-      var pid = "u6", pk = 2;
-      while (S.db.users.some(function (u) { return u.id === pid; })) { pid = "u6_" + (pk++); }
-      S.db.users.push({ id: pid, name: "إدارة الإنتاج", username: "prod", password: "1234", role: "production", homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null });
-      save();
-    }
     if (S.db && S.db.users) {
       S.db.users.forEach(function (u) {
         if (u.username === "prod" && u.name === "مسؤول الإنتاج") { u.name = "إدارة الإنتاج"; save(); }
@@ -88,9 +82,11 @@
       save();
     }
     if (S.db && S.db.users) {
-      S.db.users.forEach(function (u) {
-        if (u.username === "acc" && u.role === "accountant" && u.pwHash !== "c5139d826c9bb115c60a065d7eff11a4ac0d96b43f669eb731af1cb0cb0c9df4") { u.pwHash = "c5139d826c9bb115c60a065d7eff11a4ac0d96b43f669eb731af1cb0cb0c9df4"; u.password = ""; save(); }
-      });
+      /* one-time upgrade: any password still stored as text becomes salt + hash */
+      var legacy = S.db.users.filter(function (u) { return u.password; });
+      if (legacy.length) {
+        Promise.all(legacy.map(function (u) { return setPassword(u, u.password); })).then(function () { save(); });
+      }
     }
     var uid = null;
     try { uid = localStorage.getItem(SESSION_KEY); } catch (e) {}
@@ -209,6 +205,35 @@
      otherwise one movement silently overwrites the other one. */
   var _devTag = Math.random().toString(36).slice(2, 6), _uidN = 0;
   function uid(prefix) { _uidN++; return (prefix || "") + Date.now().toString(36) + "-" + _devTag + _uidN.toString(36); }
+
+  /* passwords are never stored as text: each user keeps a random salt plus a
+     PBKDF2-SHA256 hash of the password. Nothing can be read back from it. */
+  var PW_ITER = 150000;
+  function pwSalt() {
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    return Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
+  function hex(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
+  function pwHash(pw, salt) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(String(pw)), { name: "PBKDF2" }, false, ["deriveBits"])
+      .then(function (k) {
+        return crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(String(salt)), iterations: PW_ITER, hash: "SHA-256" }, k, 256);
+      })
+      .then(hex);
+  }
+  function setPassword(u, pw) {
+    var salt = pwSalt();
+    return pwHash(pw, salt).then(function (h) {
+      u.pwSalt = salt; u.pwHash = h; u.pwAlgo = "pbkdf2-sha256:" + PW_ITER;
+      delete u.password;
+      return u;
+    });
+  }
+  function needsUpgrade(u) { return !!(u && (u.password || (u.pwHash && !u.pwSalt))); }
 
   var _stockCache = null;
   function invalidate() { _stockCache = null; }
@@ -1111,6 +1136,7 @@
     uid: uid, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
+    pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
