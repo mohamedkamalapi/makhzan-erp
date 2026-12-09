@@ -63,7 +63,8 @@
   };
 
   V.accounting = function (r) {
-    if (!A.can("accounting")) return { html: A.shell("غير متاح", "", denied("الحسابات مش ضمن صلاحياتك")) };
+    location.replace("#/reports");
+    return { html: "" };
     var tab = r.tab || "";
     var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>' + A.filterBar();
     if (tab === "returns" || tab === "damages") {
@@ -270,7 +271,7 @@
   };
 
   /* ---------------- reports (owner + accountant) ---------------- */
-  var REP_TABS = [["overview", "نظرة عامة"], ["out", "أذون الصرف"], ["in", "فواتير التوريد"], ["ret", "المرتجعات"], ["damage", "الهوالك"]];
+  var REP_TABS = [["overview", "نظرة عامة"], ["stock", "الأصناف"], ["out", "أذون الصرف"], ["in", "فواتير التوريد"], ["ret", "المرتجعات"], ["damage", "الهوالك"]];
   var REP_GROUPS = {
     out: { label: "أذون الصرف", types: ["sale"], word: "قطعة خرجت" },
     in: { label: "فواتير التوريد", types: ["purchase"], word: "قطعة دخلت" },
@@ -278,12 +279,42 @@
     damage: { label: "الهوالك", types: ["damage"], word: "قطعة" }
   };
   function repDocs(types) {
-    return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1 && A.docPass(d); })
+    var scope = S.ui.repWh || "all";
+    return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1 && A.docPass(d) && (scope === "all" || d.wh === scope); })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
   function repQty(list) {
-    return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+    return list.reduce(function (s, d) { return s + Math.abs(A.docQty(d)); }, 0);
   }
+  /* per item across warehouses, grouped by code/barcode/name */
+  function stockRows() {
+    var scope = S.ui.repWh || "all";
+    var groups = {}, ids = {};
+    S.db.items.filter(function (i) { return A.itemPass(i) && (scope === "all" || i.wh === scope); }).forEach(function (i) {
+      var key = i.code || i.barcode || i.name;
+      var g = groups[key];
+      if (!g) g = groups[key] = { key: key, name: i.name, code: i.code || "", cat: i.cat || "", inQ: 0, outQ: 0, bal: 0, by: {} };
+      g.items = g.items || [];
+      g.items.push(i);
+      ids[i.id] = g;
+      g.by[i.wh] = (g.by[i.wh] || 0) + A.itemStock(i);
+      g.bal += A.itemStock(i);
+    });
+    S.db.docs.forEach(function (d) {
+      var sg = A.docMeta(d.type).sign;
+      d.lines.forEach(function (l) {
+        var g = ids[l.item];
+        if (!g) return;
+        if (!A.kindPass(A.itemById(l.item))) return;
+        var x = (d.type === "adjust" && l.dir) ? l.dir : sg;
+        if (x > 0) g.inQ += l.qty; else g.outQ += l.qty;
+      });
+    });
+    var list = Object.keys(groups).map(function (k) { return groups[k]; });
+    list.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); });
+    return list;
+  }
+  window.__stockRows = stockRows;
   function repRows(list, emptyMsg) {
     if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
     return '<div class="rows">' + list.map(function (d) {
@@ -304,11 +335,18 @@
   }
   V.reports = function (r) {
     var tab = r.q.tab || "overview";
-    if (tab !== "overview" && !REP_GROUPS[tab]) tab = "overview";
+    if (tab !== "overview" && tab !== "stock" && !REP_GROUPS[tab]) tab = "overview";
     var html = '';
-    html += '<div class="tabs-row" style="margin-bottom:14px"><div class="seg rep-seg">' + REP_TABS.map(function (t) {
+    var scope = S.ui.repWh || "all";
+    html += '<div class="tabs-row" style="margin-bottom:10px"><div class="seg rep-seg">' + REP_TABS.map(function (t) {
       return '<a href="#/reports?tab=' + t[0] + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
-    }).join("") + "</div></div>" + A.filterBar("");
+    }).join("") + "</div></div>";
+    html += '<div class="rep-wh-row">' +
+      '<button class="rep-wh' + (scope === "all" ? " on" : "") + '" data-act="rep-wh" data-w="all">' + icon("layers") + "الإجمالي</button>" +
+      A.visibleWarehouses().map(function (w) {
+        return '<button class="rep-wh' + (scope === w.id ? " on" : "") + '" data-act="rep-wh" data-w="' + w.id + '"><span class="wh-dot" style="background:' + w.color + '"></span>' + esc(w.short || w.name) + "</button>";
+      }).join("") + "</div>";
+    html += A.filterBar("", true);
 
     if (tab === "overview") {
       var g = { out: repDocs(REP_GROUPS.out.types), inn: repDocs(REP_GROUPS.in.types), ret: repDocs(REP_GROUPS.ret.types), damage: repDocs(REP_GROUPS.damage.types) };
@@ -320,14 +358,46 @@
         "</div>";
       var inAll = repQty(g.inn) + repQty(g.ret.filter(function (d) { return d.type === "ret_customer"; }));
       var outAll = repQty(g.out) + repQty(g.ret.filter(function (d) { return d.type === "ret_supplier"; }));
-      var stockNow = S.db.items.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
+      var stockNow = S.db.items.filter(A.itemPass).reduce(function (s, i) { return s + A.itemStock(i); }, 0);
+      var scopedItems = S.db.items.filter(function (i) { return A.itemPass(i) && (S.ui.repWh === "all" || i.wh === S.ui.repWh); });
+      var lowItems = scopedItems.filter(function (i) { return A.stockState(i).cls !== "green"; });
+      var nearItems = scopedItems.filter(function (i) { return A.expState(i).cls !== "green"; });
+      var adjDocs = repDocs(["adjust"]);
       html += '<div class="kpis" style="margin-top:12px">' +
         kpi("الداخل للمخازن", fmt(inAll), "قطعة") +
         kpi("الخارج من المخازن", fmt(outAll), "قطعة") +
         kpi("في المخازن دلوقتي", fmt(stockNow), "قطعة") +
         kpi("عدد الحركات", fmt(S.db.docs.length), "عملية") +
         "</div>";
+      html += '<div class="kpis" style="margin-top:12px">' +
+        kpi("نواقص", fmt(lowItems.length) + " صنف", "قرب النفاد أو نفدت", lowItems.length ? "var(--orange)" : "") +
+        kpi("قرب الانتهاء", fmt(nearItems.length) + " صنف", "محتاجة متابعة", nearItems.length ? "var(--red)" : "") +
+        kpi("تسويات الجرد", fmt(adjDocs.length) + " تسوية", fmt(repQty(adjDocs)) + " قطعة اتعّدلت") +
+        "</div>";
       html += '<div class="section-title" style="margin:20px 0 10px"><h2>حسب المخزن</h2></div>' + (window.__whCards ? window.__whCards() : "");
+    } else if (tab === "stock") {
+      var rows = stockRows();
+      var totIn = rows.reduce(function (s, g) { return s + g.inQ; }, 0);
+      var totOut = rows.reduce(function (s, g) { return s + g.outQ; }, 0);
+      var totBal = rows.reduce(function (s, g) { return s + g.bal; }, 0);
+      html += '<div class="kpis">' +
+        kpi("الوارد الإجمالي", fmt(totIn), "قطعة") +
+        kpi("الصادر الإجمالي", fmt(totOut), "قطعة") +
+        kpi("الرصيد الحالي", fmt(totBal), "قطعة") +
+        kpi("عدد الأصناف", fmt(rows.length), "صنف") +
+        "</div>";
+      html += '<div class="xl-bar" style="margin-top:14px"><button class="btn" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
+        '<button class="btn" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
+      html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
+        '<span class="chip line num">' + rows.length + " صنف</span></div>" +
+        (rows.length ? '<div class="stock-rows">' + rows.map(function (g) {
+          return '<div class="stock-row"><div class="sr-top"><b>' + esc(g.name) + '</b><span class="num small muted">' + esc(g.code || "") + "</span></div>" +
+            '<div class="sr-nums"><span>وارد <b class="num">' + fmt(g.inQ) + "</b></span><span>صادر <b class='num'>" + fmt(g.outQ) + "</b></span>" +
+            '<span>الرصيد <b class="num">' + fmt(g.bal) + "</b></span></div>" +
+            '<div class="sr-wh">' + S.db.warehouses.map(function (w) {
+              return '<span><i style="background:' + w.color + '"></i>' + esc(w.short || w.name) + ' <b class="num">' + fmt(g.by[w.id] || 0) + "</b></span>";
+            }).join("") + "</div></div>";
+        }).join("") + "</div>" : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>";
     } else {
       var grp = REP_GROUPS[tab];
       var list = repDocs(grp.types);

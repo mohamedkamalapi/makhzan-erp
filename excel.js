@@ -353,3 +353,76 @@
     d.open(); d.write(html); d.close();
   };
 })();
+
+/* ---------- reports: per-item stock sheet + PDF ---------- */
+(function () {
+  var A = window.App, S = A.S, ACT = A.ACTIONS, esc = A.esc, fmt = A.fmt;
+  function rows() { return (window.__stockRows ? window.__stockRows() : []); }
+  function scopeName() {
+    if ((S.ui.repWh || "all") === "all") return "الإجمالي · كل المخازن";
+    var w = A.whById(S.ui.repWh); return w ? w.name : "الإجمالي";
+  }
+  function head() { return ["الكود", "الصنف", "الفئة", "الوارد", "الصادر", "الرصيد"].concat(S.db.warehouses.map(function (w) { return w.short || w.name; })).concat(["إجمالي المخازن"]); }
+
+  ACT["xl-stock-export"] = function () {
+    var list = rows();
+    if (!list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
+    var H = head();
+    var body = [
+      { h: 26, cells: [{ v: "الأصناف على المخازن · " + scopeName(), s: 2 }] },
+      { h: 20, cells: [{ v: A.fmtDate(A.todayISO()) + " · " + list.length + " صنف", s: 5 }] },
+      { h: 30, cells: H.map(function (h) { return { v: h, s: 1 }; }) }
+    ];
+    list.forEach(function (g) {
+      var c = [{ v: g.code || "", s: 3 }, { v: g.name, s: 3 }, { v: g.cat || "", s: 3 },
+        { v: g.inQ, t: "n", s: 12 }, { v: g.outQ, t: "n", s: 12 }, { v: g.bal, t: "n", s: 12 }];
+      S.db.warehouses.forEach(function (w) { c.push({ v: g.by[w.id] || 0, t: "n", s: 12 }); });
+      c.push({ v: g.bal, t: "n", s: 12 });
+      body.push({ h: 20, cells: c });
+    });
+    body.push({ h: 22, cells: [{ v: "الإجمالي", s: 13 }, { v: "", s: 3 }, { v: "", s: 3 },
+      { v: list.reduce(function (s, g) { return s + g.inQ; }, 0), t: "n", s: 12 },
+      { v: list.reduce(function (s, g) { return s + g.outQ; }, 0), t: "n", s: 12 },
+      { v: list.reduce(function (s, g) { return s + g.bal; }, 0), t: "n", s: 12 }].concat(
+      S.db.warehouses.map(function (w) { return { v: list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0), t: "n", s: 12 }; })).concat(
+      [{ v: list.reduce(function (s, g) { return s + g.bal; }, 0), t: "n", s: 12 }]) });
+    var cols = [12, 32, 20, 11, 11, 11].concat(S.db.warehouses.map(function () { return 12; })).concat([14]);
+    window.XW.build({ cols: cols, rows: body, freeze: 3 }).then(function (blob) {
+      window.XW.save(blob, "الأصناف-على-المخازن-" + A.todayISO() + ".xlsx");
+      A.toast("اتنزّل الشيت", "ok");
+    }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
+  };
+
+  ACT["xl-stock-pdf"] = function () {
+    var list = rows();
+    if (!list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
+    var H = head();
+    var body = list.map(function (g) {
+      return "<tr><td class='c n'>" + esc(g.code || "—") + "</td><td>" + esc(g.name) + "</td><td>" + esc(g.cat || "") +
+        "</td><td class='c b'>" + fmt(g.inQ) + "</td><td class='c b'>" + fmt(g.outQ) + "</td><td class='c b'>" + fmt(g.bal) + "</td>" +
+        S.db.warehouses.map(function (w) { return "<td class='c'>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
+        "<td class='c b'>" + fmt(g.bal) + "</td></tr>";
+    }).join("");
+    var tIn = list.reduce(function (s, g) { return s + g.inQ; }, 0), tOut = list.reduce(function (s, g) { return s + g.outQ; }, 0), tBal = list.reduce(function (s, g) { return s + g.bal; }, 0);
+    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>الأصناف على المخازن</title>" +
+      "<style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}" +
+      "body{font-family:Almarai,Segoe UI,Arial,sans-serif;color:#0B1F3A;margin:0}" +
+      "h1{font-size:17px;margin:0 0 4px}p.m{font-size:10.5px;color:#64748B;margin:0 0 10px}" +
+      "table{width:100%;border-collapse:collapse;font-size:10px}" +
+      "th{background:#0A6BFF;color:#fff;padding:6px 4px;text-align:right;font-size:9.5px;white-space:nowrap}" +
+      "td{padding:5px 4px;border-bottom:1px solid #E2EAF6;text-align:right}td.c{text-align:center}td.b{font-weight:800}" +
+      "tr:nth-child(even) td{background:#F7FAFF}" +
+      "tfoot td{border-top:2px solid #0A6BFF;font-weight:800;padding-top:7px;font-size:11px}</style></head><body>" +
+      "<h1>الأصناف على المخازن · " + esc(scopeName()) + "</h1>" +
+      "<p class='m'>" + A.fmtDate(A.todayISO()) + " · " + list.length + " صنف</p>" +
+      "<table><thead><tr>" + H.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody>" +
+      "<tfoot><tr><td colspan='3'>الإجمالي</td><td class='c'>" + fmt(tIn) + "</td><td class='c'>" + fmt(tOut) + "</td><td class='c'>" + fmt(tBal) + "</td>" +
+      S.db.warehouses.map(function (w) { return "<td class='c'>" + fmt(list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0)) + "</td>"; }).join("") +
+      "<td class='c'>" + fmt(tBal) + "</td></tr></tfoot></table></body></html>";
+    var fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
+    document.body.appendChild(fr);
+    fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(function () { fr.remove(); }, 60000); };
+    var d = fr.contentWindow.document; d.open(); d.write(html); d.close();
+  };
+})();

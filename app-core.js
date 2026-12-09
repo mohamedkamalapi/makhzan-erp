@@ -489,12 +489,26 @@
   }
 
   /* ---------- filters (dates / item / category) ---------- */
-  S.ui.flt = S.ui.flt || { from: "", to: "", cat: "", item: "" };
+  S.ui.flt = S.ui.flt || { from: "", to: "", cat: "", item: "", kind: "all" };
+  if (!S.ui.flt.kind) S.ui.flt.kind = "all";
+  S.ui.repWh = S.ui.repWh || "all";
+  function kindPass(i) { var k = S.ui.flt.kind || "all"; return k === "all" || (i && (i.kind || "final") === k); }
+  function lineKind(l) { var it = itemById(l.item); return it ? (it.kind || "final") : "final"; }
+  function docQty(d) {
+    var sg = docMeta(d.type).sign;
+    return d.lines.reduce(function (s, l) {
+      if (!kindPass({ kind: lineKind(l) })) return s;
+      var x = (d.type === "adjust" && l.dir) ? l.dir : sg;
+      return s + x * l.qty;
+    }, 0);
+  }
+  function docAnyKind(d) { return d.lines.some(function (l) { return kindPass({ kind: lineKind(l) }); }); }
   function fltActive() { var f = S.ui.flt; return !!(f.from || f.to || f.cat || f.item); }
   function docPass(d) {
     var f = S.ui.flt;
     if (f.from && d.date < f.from) return false;
     if (f.to && d.date > f.to) return false;
+    if ((f.kind || "all") !== "all" && !docAnyKind(d)) return false;
     if (f.cat || f.item) {
       return d.lines.some(function (l) {
         var it = itemById(l.item);
@@ -508,18 +522,21 @@
   }
   function itemPass(i) {
     var f = S.ui.flt;
+    if (!kindPass(i)) return false;
     if (f.cat && i.cat !== f.cat) return false;
     if (f.item && i.id !== f.item) return false;
     if (f.from && i.exp < f.from) return false;
     if (f.to && i.exp > f.to) return false;
     return true;
   }
-  function filterBar(whId) {
+  function filterBar(whId, withKind) {
     var f = S.ui.flt;
     var catNames = (S.db.categories || []).map(catName);
     var its = whId ? whItems(whId) : S.db.items;
     function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(l) + "</option>"; }
     return '<div class="flt-bar">' +
+      (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
+        opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
       '<label class="flt"><span>من</span><input type="date" class="input" data-chg="flt" data-k="from" value="' + esc(f.from) + '"></label>' +
       '<label class="flt"><span>إلى</span><input type="date" class="input" data-chg="flt" data-k="to" value="' + esc(f.to) + '"></label>' +
       '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
@@ -585,11 +602,7 @@
     html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
 
-    if (can("accounting")) {
-      html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting" data-nav>' +
-        '<span class="ico">' + icon("wallet") + "</span><span>الحسابات</span>" +
-        "</a></div>";
-    }
+    /* الحسابات اتشالت: التقارير بقت الصفحة الشاملة */
 
     if (can("settings")) {
       html += '<div class="nav-group"><a class="nav-item' + (r.name === "settings" ? " active" : "") + '" href="#/settings/users" data-nav>' +
@@ -634,7 +647,7 @@
       { href: "#/accounting", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
       { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
     ].filter(function (i) {
-      if (i.href.indexOf("#/accounting") === 0) return S.user && can("accounting");
+      if (i.href.indexOf("#/accounting") === 0) return false;
       if (i.href.indexOf("#/settings") === 0) return S.user && can("settings");
       if (i.href.indexOf("#/wh/") === 0) return !(S.user && S.user.role === "accountant");
       return true;
@@ -755,7 +768,8 @@
   });
 
   ACTIONS["go-back"] = function () { if (history.length > 1) { backFlag = true; history.back(); } else go("#/"); };
-  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "" }; keepScroll = true; render(); };
+  ACTIONS["rep-wh"] = function (el) { S.ui.repWh = el.getAttribute("data-w"); keepScroll = true; render(); };
+  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all" }; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
 
@@ -768,7 +782,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
     cats: cats, catKind: catKind, catName: catName,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
