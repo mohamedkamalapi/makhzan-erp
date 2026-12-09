@@ -758,6 +758,62 @@
     }).catch(function () { return { ok: false, offline: true }; });
   }
 
+  /* ---------- server-side calls that every signed-in role may use ---------- */
+  function rpcCall(name, body) {
+    return ensureToken().then(function () {
+      return fetch(base() + "rpc/" + name, { method: "POST", headers: hdr(), body: JSON.stringify(body || {}) })
+        .then(function (r) {
+          return r.text().then(function (t) {
+            var j = null;
+            try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+            if (!r.ok) {
+              var err = new Error((j && (j.message || j.details || j.hint)) || ("خطأ " + r.status));
+              err.status = r.status;
+              err.code = (j && j.code) || null;
+              throw err;
+            }
+            return j;
+          });
+        });
+    });
+  }
+
+  /* keep the local parties list in step with a row the server just wrote,
+     so the sync does not try to push it back */
+  function adoptParty(kind, party) {
+    if (!S || !S.db || !party) return;
+    var list = kind === "customer" ? (S.db.customers || (S.db.customers = [])) : (S.db.suppliers || (S.db.suppliers = []));
+    var found = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === party.id) { list[i] = party; found = true; break; }
+    }
+    if (!found) list.push(party);
+    snap["state/parties"] = JSON.stringify({ suppliers: S.db.suppliers || [], customers: S.db.customers || [] });
+    if (outbox["state/parties"]) { delete outbox["state/parties"]; saveOB(); }
+  }
+
+  function addParty(kind, data) {
+    if (!cfg() || !authTok) return Promise.reject(new Error("محتاج اتصال بالإنترنت"));
+    return rpcCall("party_add", {
+      p_kind: kind === "customer" ? "customer" : "supplier",
+      p_name: data.name,
+      p_phone: data.phone || null,
+      p_address: data.address || null,
+      p_notes: data.notes || null
+    }).then(function (party) { adoptParty(kind, party); return party; });
+  }
+
+  function auditFeed(p) {
+    p = p || {};
+    return rpcCall("audit_feed", {
+      p_from: p.from || null, p_to: p.to || null, p_uid: p.uid || null,
+      p_op: p.op || null, p_kind: p.kind || null,
+      p_limit: p.limit || 20, p_offset: p.offset || 0
+    });
+  }
+
+  function auditUsers() { return rpcCall("audit_users", {}); }
+
   window.CloudSync = {
     start: start, push: push,
     enabled: function () { return !!cfg(); },
@@ -772,6 +828,7 @@
     docsFrom: function () { return docsFrom; },
     docsWindowDays: function () { return DOCS_DAYS; },
     login: login, profile: profile, signOut: signOut, ensureToken: ensureToken,
+    addParty: addParty, auditFeed: auditFeed, auditUsers: auditUsers,
     _slices: slices, _assemble: assemble
   };
 })();
