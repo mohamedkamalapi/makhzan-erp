@@ -142,26 +142,47 @@
       document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
     };
     if (!user) { fail(); return; }
-    var check;
-    if (user.pwSalt && user.pwHash) {
-      check = A.pwHash(p, user.pwSalt).then(function (h) { return same(h, user.pwHash); });
-    } else if (user.pwHash) {
-      check = sha256hex("makhzan:" + p).then(function (h) { return same(h, user.pwHash); });
-    } else {
-      check = Promise.resolve(same(p, user.password));
-    }
-    check.then(function (ok) {
-      if (!ok) { fail(); return; }
-      var done = function () {
-        S.user = user;
-        A.setSession(user.id);
-        A.go("#/");
-      };
-      /* a password still stored as text becomes a hash at this first sign-in */
-      if (user.password || (user.pwHash && !user.pwSalt)) {
-        A.setPassword(user, p).then(function () { A.save(); done(); });
-      } else { done(); }
-    });
+    var done = function () {
+      S.user = user;
+      A.setSession(user.id);
+      A.go("#/");
+    };
+    /* the local hash stays as the fallback: a server hiccup never locks anyone out */
+    var localCheck = function () {
+      var check;
+      if (user.pwSalt && user.pwHash) {
+        check = A.pwHash(p, user.pwSalt).then(function (h) { return same(h, user.pwHash); });
+      } else if (user.pwHash) {
+        check = sha256hex("makhzan:" + p).then(function (h) { return same(h, user.pwHash); });
+      } else {
+        check = Promise.resolve(same(p, user.password));
+      }
+      check.then(function (ok) {
+        if (!ok) { fail(); return; }
+        if (user.password || (user.pwHash && !user.pwSalt)) {
+          A.setPassword(user, p).then(function () { A.save(); done(); });
+        } else { done(); }
+      });
+    };
+    /* sign-in is checked on the server first, so permissions live in one place */
+    var cs = window.CloudSync;
+    if (!cs || !cs.login) { localCheck(); return; }
+    cs.login(String(user.username || u).toLowerCase() + "@makhzan.app", p).then(function (res) {
+      if (res && res.ok) {
+        var pr = res.profile;
+        if (pr) {
+          if (pr.role) user.role = pr.role;
+          if (pr.edit_whs) user.editWhs = pr.edit_whs;
+          if (pr.view_whs) user.viewWhs = pr.view_whs;
+          if (pr.home_wh) user.homeWh = pr.home_wh;
+          if (pr.name) user.name = pr.name;
+        }
+        done();
+        return;
+      }
+      if (res && res.badCredentials) { fail(); return; }
+      localCheck();
+    }).catch(function () { localCheck(); });
   };
 
   /* ---------- نسيت كلمة المرور ---------- */
