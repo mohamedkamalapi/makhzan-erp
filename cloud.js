@@ -266,12 +266,30 @@
       }).catch(function () {});
   }
 
+  /* the API returns at most 1000 rows per request, so the state is read in pages until a short page arrives */
+  function fetchAllRows() {
+    var rows = [], off = 0, PAGE = 1000;
+    function step() {
+      return fetch(base() + "kv?select=k,v,rev&order=k.asc", {
+        headers: hdr({ "Range-Unit": "items", Range: off + "-" + (off + PAGE - 1) })
+      }).then(function (r) {
+        if (!r.ok) throw new Error("read " + r.status);
+        return r.json();
+      }).then(function (chunk) {
+        rows = rows.concat(chunk || []);
+        if (!chunk || chunk.length < PAGE) return rows;
+        off += PAGE;
+        return step();
+      });
+    }
+    return step();
+  }
+
   /* full pull: the whole state in one request (boot, and whenever the version row says something changed) */
   function pullAll() {
     if (!cfg() || !ready || flushing) return;
     if (navigator.onLine === false) { setStatus("offline"); return; }
-    fetch(base() + "kv?select=k,v,rev", { headers: hdr() })
-      .then(function (r) { if (!r.ok) throw new Error("poll " + r.status); return r.json(); })
+    fetchAllRows()
       .then(function (rows) {
         var seen = {}, changed = false;
         (rows || []).forEach(function (row) {
@@ -314,8 +332,7 @@
     S = state; rerender = rerenderFn;
     loadOB();
     if (!cfg()) return;
-    fetch(base() + "kv?select=k,v,rev", { headers: hdr() })
-      .then(function (r) { if (!r.ok) throw new Error("read " + r.status); return r.json(); })
+    fetchAllRows()
       .then(function (rows) {
         ready = true;
         var parts = {};
