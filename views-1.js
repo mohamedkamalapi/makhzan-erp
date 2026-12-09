@@ -315,7 +315,7 @@
       "<th>الصنف</th>" +
       (on("barcode") ? "<th>الباركود</th>" : "") +
       (on("code") ? "<th>الكود</th>" : "") +
-      (on("units") ? "<th>الوحدات</th>" : "") +
+      (on("units") ? "<th>كرتونة · علبة · قطعة</th>" : "") +
       (on("qty") ? "<th>الكمية بالقطعة</th>" : "") +
       (on("prod") ? "<th>الإنتاج</th>" : "") +
       (on("exp") ? "<th>الانتهاء</th>" : "") +
@@ -354,7 +354,7 @@
               (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.fmtDateShort(i.exp) + "</b></div>" : "") +
             "</div>" +
             '<div class="ir-foot">' +
-              (on("units") ? A.qtyEq(i, qty) : "") +
+              (on("units") ? A.qtyEqBig(i, qty) : "") +
               '<span class="ir-chips">' +
                 (on("status") ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") +
                 (on("status") && st.cls !== "green" ? '<span class="chip ' + st.cls + '">' + st.label + "</span>" : "") +
@@ -393,7 +393,7 @@
         '<div class="spec-value">' + window.Barcode.block(it.barcode) + "</div></div>" +
       '<div class="spec-row"><span class="spec-label">كود الصنف</span><span class="spec-value big num">' + esc(it.code) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">اسم الصنف</span><span class="spec-value big">' + esc(it.name) + "</span></div>" +
-      '<div class="spec-row"><span class="spec-label">الكمية بالقطعة</span><span class="spec-value qty-line"><b class="num huge">' + fmt(qty) + "</b>" + A.qtyEq(it, qty) + "</span></div>" +
+      '<div class="spec-row"><span class="spec-label">الكمية بالقطعة</span><span class="spec-value qty-line"><b class="num huge">' + fmt(qty) + "</b>" + A.qtyEqBig(it, qty) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">تاريخ الإنتاج</span><span class="spec-value num">' + A.fmtDate(it.prod) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">تاريخ الانتهاء</span><span class="spec-value num">' + A.fmtDate(it.exp) + " " +
         (ex.cls !== "green" ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") + "</span></div>" +

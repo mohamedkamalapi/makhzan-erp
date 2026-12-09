@@ -111,7 +111,7 @@
       var op = document.getElementById("open-preview");
       if (op && f.oc) {
         var q = (parseInt(f.oc.value, 10) || 0) * ppb * bpc + (parseInt(f.ob.value, 10) || 0) * ppb + (parseInt(f.op.value, 10) || 0);
-        op.innerHTML = fmt(q) + " قطعة" + (q ? " " + A.qtyEq({ ppb: ppb, bpc: bpc }, q) : "");
+        op.innerHTML = fmt(q) + " قطعة" + (q ? " " + A.qtyEqBig({ ppb: ppb, bpc: bpc }, q) : "");
       }
     }
     f.addEventListener("input", recalc);

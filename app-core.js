@@ -328,11 +328,12 @@
       if (out !== p) el.setAttribute("aria-label", out);
     });
   }
-  function toggleLang() {
-    LANG = LANG === "en" ? "ar" : "en";
+  function setLang(l) {
+    LANG = l === "en" ? "en" : "ar";
     try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
     render();
   }
+  function toggleLang() { setLang(LANG === "en" ? "ar" : "en"); }
 
   /* ---------- icons ---------- */
   var ICONS = {
@@ -542,10 +543,10 @@
         '<div class="main">' +
           '<header class="topbar">' +
             '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
-            (route().name !== "home" && route().name !== "login" ? '<button class="btn icon ghost back-btn" data-act="go-back" aria-label="رجوع">' + icon("arrowRight") + "</button>" : "") +
             "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
             '<div class="spacer"></div>' +
-            '<div class="topbar-actions">' + (opts.actions || "") + '<button class="btn icon ghost lang-btn" data-act="toggle-lang" aria-label="Language">' + (LANG === "en" ? "ع" : "EN") + "</button></div>" +
+            '<div class="topbar-actions">' + (opts.actions || "") + "</div>" +
+            (route().name !== "home" && route().name !== "login" ? '<button class="btn icon ghost back-btn" data-act="go-back" aria-label="رجوع">' + icon("arrowRight") + "</button>" : "") +
           "</header>" +
           '<div class="content">' + inner + "</div>" +
         "</div>" +
@@ -639,6 +640,7 @@
 
   ACTIONS["go-back"] = function () { if (history.length > 1) history.back(); else go("#/"); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
+  ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
 
   window.addEventListener("hashchange", render);
 

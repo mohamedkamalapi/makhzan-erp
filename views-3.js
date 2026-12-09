@@ -168,6 +168,12 @@
       '<a href="#/settings/backup" data-nav class="' + (tab === "backup" ? "active" : "") + '">نسخة احتياطية</a>' +
       "</div>";
 
+    html += '<div class="card pad lang-card"><div class="lang-row"><span>لغة التطبيق</span>' +
+      '<div class="seg lang-seg">' +
+        '<button type="button" class="' + (A.lang() !== "en" ? "active" : "") + '" data-act="set-lang" data-lang="ar">العربية</button>' +
+        '<button type="button" class="' + (A.lang() === "en" ? "active" : "") + '" data-act="set-lang" data-lang="en">English</button>' +
+      "</div></div></div>";
+
     if (tab === "users") html += usersView();
     if (tab === "branches") html += branchesView();
     if (tab === "display") html += displayView();

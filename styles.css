@@ -803,3 +803,50 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
   .kpi{padding:14px 15px}
   .kpi .val{font-size:23px}
 }
+
+/* ============ full-width layout, bigger type ============ */
+.content{max-width:none;padding:8px 20px 34px}
+.page-head .ttl h1{font-size:24px}
+.kpi .val{font-size:26px}
+.table{font-size:13px}
+@media (max-width:520px){.content{padding:8px 14px 30px}}
+
+/* topbar: back arrow on the far left */
+.topbar .back-btn{margin-inline-start:6px}
+
+/* warehouse tabs: one full-width row, bigger */
+.seg.wh-seg{display:flex;width:100%;flex-wrap:nowrap;overflow-x:auto;gap:4px;margin-bottom:16px}
+.seg.wh-seg a{flex:1 0 auto;text-align:center;padding:13px 18px;font-size:14.5px;font-weight:800}
+@media (max-width:520px){
+  .seg.wh-seg a{padding:12px 14px;font-size:13.5px}
+}
+
+/* language control inside settings */
+.lang-card{margin-bottom:14px}
+.lang-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.lang-row > span{font-size:13px;font-weight:800;color:#12305F}
+.lang-seg a,.lang-seg button{padding:9px 18px;font-size:13px}
+
+/* compact labelled units inside list cards */
+.item-row .qty-eq-lg{gap:5px}
+.item-row .qty-eq-lg .q{min-width:54px;padding:5px 7px;border-radius:11px}
+.item-row .qty-eq-lg .q em{font-size:9.5px}
+.item-row .qty-eq-lg .q .ic svg{width:15px;height:15px}
+.item-row .qty-eq-lg .q b{font-size:14px}
+.spec-value .qty-eq-lg .q{min-width:62px}
+
+/* tabs fit one row on phones too */
+@media (max-width:520px){
+  .seg.wh-seg a{padding:11px 8px;font-size:12.5px;flex:1 1 0;min-width:0;text-align:center;white-space:nowrap}
+  .seg a,.seg button{padding:8px 12px;font-size:12px}
+}
+
+@media (max-width:520px){
+  .seg.wh-seg{gap:2px;padding:3px}
+  .seg.wh-seg a{padding:11px 5px;font-size:11.5px;flex:1 1 0;min-width:0;letter-spacing:0}
+}
+
+@media (max-width:520px){
+  .seg.wh-seg{align-items:stretch}
+  .seg.wh-seg a{white-space:normal;line-height:1.15;padding:9px 4px;font-size:11.5px;display:flex;align-items:center;justify-content:center}
+}
