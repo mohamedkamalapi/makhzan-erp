@@ -299,7 +299,13 @@
 
   /* ---------- warehouse (its own purchases, sales, movements, damages) ---------- */
   V.wh = function (r) {
-    var w = A.whById(r.id) || A.visibleWarehouses()[0];
+    var visW = A.visibleWarehouses();
+    var asked = r.id ? A.whById(r.id) : null;
+    /* a keeper may only open the warehouses assigned to him, even by typing the link */
+    if (r.id && (!asked || !visW.some(function (x) { return x.id === asked.id; }))) {
+      return { html: A.shell("غير متاح", "", deniedCard("المخزن ده مش من صلاحياتك")) };
+    }
+    var w = asked || visW[0];
     if (!w) return { html: A.shell("غير متاح", "", deniedCard("مفيش مخازن")) };
     var canEdit = A.canEditWh(w.id);
     var isProdWh = w.id === "wprod";
