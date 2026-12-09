@@ -575,6 +575,8 @@
             if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
             try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
             if (rerender) rerender();
+            /* the cloud copy replaced ours: upgrade any password still stored as text */
+            if (window.App && App.upgradePasswords) App.upgradePasswords();
           }
         }
         sync();
