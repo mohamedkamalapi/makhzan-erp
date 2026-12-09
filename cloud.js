@@ -61,7 +61,9 @@
     };
     Object.keys(parts).forEach(function (k) {
       if (k.indexOf("it/") === 0) out.items.push(parts[k]);
+      else if (k.indexOf("items/") === 0) out.items = out.items.concat(parts[k] || []);   /* legacy whole-warehouse row */
       else if (k.indexOf("doc/") === 0) out.docs.push(parts[k]);
+      else if (k.indexOf("months/") === 0) out.docs = out.docs.concat(parts[k] || []);    /* legacy month row */
       else if (k === "state/counts") out.counts = parts[k] || [];
       else if (k === "state/transfers") out.transfers = parts[k] || [];
     });
