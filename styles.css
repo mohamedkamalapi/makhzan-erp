@@ -1229,3 +1229,12 @@ a.row{text-decoration:none;color:inherit}
 
 /* colour dot inside a side-menu group label */
 .nav-label .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+
+/* clear separation between a screen title and the small line under it */
+.wh-banner h1{line-height:1.45}
+.wh-banner p{margin-top:6px;line-height:1.5}
+.wh-banner.compact{padding:12px 12px 11px}
+.wh-banner.compact h1{line-height:1.55}
+.wh-banner.compact p{margin-top:5px;line-height:1.5}
+.page-head .ttl h1{line-height:1.4}
+.page-head .ttl p{margin-top:6px;line-height:1.5}
