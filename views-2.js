@@ -1,0 +1,485 @@
+/* views part 2: item form, purchases, sales, damages, new document */
+(function () {
+  var A = window.App, S = A.S, V = A.VIEWS, ACT = A.ACTIONS;
+  var esc = A.esc, fmt = A.fmt, icon = A.icon;
+  var denied = window.__deniedCard;
+
+  function nextCode() {
+    var max = 100000;
+    S.db.items.forEach(function (i) { max = Math.max(max, parseInt(i.code, 10) || 0); });
+    return String(max + 1);
+  }
+  function nextBarcode() {
+    var seed = Date.now().toString().slice(-8);
+    return "6221" + seed + String(Math.floor(Math.random() * 10));
+  }
+  function nextNo(type) {
+    var max = 1000;
+    S.db.docs.forEach(function (d) { if (d.type === type) max = Math.max(max, d.no); });
+    return max + 1;
+  }
+
+  /* ---------------- item form ---------------- */
+  V["item-new"] = function (r) {
+    if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("تعديل المخزون مش ضمن صلاحياتك")) };
+    var wh = A.whById(r.id) || A.visibleWarehouses()[0];
+    var kind = r.q.kind === "raw" ? "raw" : "final";
+    var it = {
+      id: "", code: nextCode(), barcode: nextBarcode(), name: "", cat: kind === "raw" ? "مواد خام" : (S.db.categories[0] || ""),
+      wh: wh.id, ppb: 12, bpc: 10, prod: A.todayISO(), exp: "", min: 0, kind: kind
+    };
+    return { html: itemForm(it, true), after: formAfter };
+  };
+  V["item-edit"] = function (r) {
+    var it = A.itemById(r.id);
+    if (!it) return { html: A.shell("غير موجود", "", denied("الصنف مش موجود")) };
+    if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("تعديل المخزون مش ضمن صلاحياتك")) };
+    return { html: itemForm(it, false), after: formAfter };
+  };
+
+  function itemForm(it, isNew) {
+    var whs = A.visibleWarehouses();
+    var html = '<div class="page-head"><div class="ttl">' +
+      '<a class="back-link" href="' + (isNew ? "#/wh/" + it.wh : "#/item/" + it.id) + '" data-nav>' + icon("arrowRight") + (isNew ? "رجوع للمخزن" : "رجوع للصنف") + "</a>" +
+      "<h1>" + (isNew ? "صنف جديد" : "تعديل الصنف") + "</h1><p>البيانات الأساسية والوحدات والتواريخ</p></div></div>";
+
+    html += '<form data-form="item-save" data-id="' + it.id + '" data-new="' + (isNew ? 1 : 0) + '">';
+    html += '<div class="card pad">' +
+      '<div class="row-2">' +
+        '<div class="field"><label>اسم الصنف</label><input class="input" name="name" value="' + esc(it.name) + '" placeholder="مثال: برطمان بلاستيك 250 مل" required></div>' +
+        '<div class="field"><label>النوع</label><div class="seg" style="height:40px">' +
+          '<button type="button" class="kind-btn' + (it.kind !== "raw" ? " active" : "") + '" data-act="set-kind" data-kind="final">منتج نهائي</button>' +
+          '<button type="button" class="kind-btn' + (it.kind === "raw" ? " active" : "") + '" data-act="set-kind" data-kind="raw">مواد خام</button>' +
+        "</div><input type=\"hidden\" name=\"kind\" value=\"" + (it.kind === "raw" ? "raw" : "final") + '"></div>' +
+      "</div>" +
+      '<div class="row-2" style="margin-top:12px">' +
+        '<div class="field"><label>المخزن</label><select class="select" name="wh">' + whs.map(function (w) {
+          return '<option value="' + w.id + '"' + (w.id === it.wh ? " selected" : "") + ">" + esc(w.name) + "</option>";
+        }).join("") + "</select></div>" +
+        '<div class="field"><label>التصنيف</label><select class="select" name="cat">' + S.db.categories.map(function (c) {
+          return '<option' + (c === it.cat ? " selected" : "") + ">" + esc(c) + "</option>";
+        }).join("") + "</select></div>" +
+      "</div>" +
+      '<div class="row-2" style="margin-top:12px">' +
+        '<div class="field"><label>كود الصنف</label><input class="input num" name="code" value="' + esc(it.code) + '" required></div>' +
+        '<div class="field"><label>الباركود</label><div style="display:flex;gap:8px">' +
+          '<input class="input num" name="barcode" value="' + esc(it.barcode) + '" required>' +
+          '<button class="btn icon" type="button" data-act="regen-barcode" title="باركود جديد">' + icon("barcode") + "</button></div></div>" +
+      "</div></div>";
+
+    html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>الوحدات والتحويل</h2></div>' +
+      '<div class="row-2">' +
+        '<div class="field"><label>عدد القطع في العلبة</label><input class="input num" name="ppb" type="number" min="1" value="' + it.ppb + '" required></div>' +
+        '<div class="field"><label>عدد العلب في الكرتونة</label><input class="input num" name="bpc" type="number" min="1" value="' + it.bpc + '" required></div>' +
+      "</div>" +
+      '<div class="notice grey" style="margin-top:12px">' + icon("info") + '<div id="conv-preview">الكرتونة = ' + fmt(it.ppb * it.bpc) + " قطعة</div></div></div>";
+
+    html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>التواريخ والحد الأدنى</h2></div>' +
+      '<div class="row-3">' +
+        '<div class="field"><label>تاريخ الإنتاج</label><input class="input num" name="prod" type="date" value="' + it.prod + '" required></div>' +
+        '<div class="field"><label>تاريخ الانتهاء</label><input class="input num" name="exp" type="date" value="' + it.exp + '" required></div>' +
+        '<div class="field"><label>حد الطلب (قطعة)</label><input class="input num" name="min" type="number" min="0" value="' + it.min + '"></div>' +
+      "</div>";
+
+    if (isNew) {
+      html += '<div class="section-title" style="margin:18px 0 10px"><h2>رصيد افتتاحي</h2><span class="spacer"></span><span class="small muted">اختياري</span></div>' +
+        '<div class="row-3">' +
+          '<div class="field"><label>كرتونة</label><input class="input num" name="oc" type="number" min="0" value="0" data-calc="1"></div>' +
+          '<div class="field"><label>علبة</label><input class="input num" name="ob" type="number" min="0" value="0" data-calc="1"></div>' +
+          '<div class="field"><label>قطعة</label><input class="input num" name="op" type="number" min="0" value="0" data-calc="1"></div>' +
+        "</div>" +
+        '<div class="notice grey" style="margin-top:12px">' + icon("box") + '<div id="open-preview">0 قطعة</div></div>';
+    }
+    html += "</div>";
+
+    html += '<div style="display:flex;gap:8px;margin-top:16px">' +
+      '<button class="btn primary" type="submit">' + icon("check") + "حفظ الصنف</button>" +
+      '<a class="btn ghost" href="' + (isNew ? "#/wh/" + it.wh : "#/item/" + it.id) + '" data-nav>إلغاء</a></div>';
+    html += "</form>";
+    return A.shell(isNew ? "صنف جديد" : "تعديل الصنف", A.whById(it.wh).name, html);
+  }
+
+  function formAfter() {
+    var f = document.querySelector('form[data-form="item-save"]');
+    if (!f) return;
+    function recalc() {
+      var ppb = Math.max(1, parseInt(f.ppb.value, 10) || 1);
+      var bpc = Math.max(1, parseInt(f.bpc.value, 10) || 1);
+      var pv = document.getElementById("conv-preview");
+      if (pv) pv.textContent = "العلبة = " + fmt(ppb) + " قطعة · الكرتونة = " + fmt(bpc) + " علبة = " + fmt(ppb * bpc) + " قطعة";
+      var op = document.getElementById("open-preview");
+      if (op && f.oc) {
+        var q = (parseInt(f.oc.value, 10) || 0) * ppb * bpc + (parseInt(f.ob.value, 10) || 0) * ppb + (parseInt(f.op.value, 10) || 0);
+        op.textContent = fmt(q) + " قطعة" + (q ? " = " + A.qtyWords({ ppb: ppb, bpc: bpc }, q) : "");
+      }
+    }
+    f.addEventListener("input", recalc);
+    recalc();
+  }
+  ACT["set-kind"] = function (el) {
+    var f = el.closest("form");
+    f.kind.value = el.getAttribute("data-kind");
+    f.querySelectorAll(".kind-btn").forEach(function (b) { b.classList.toggle("active", b === el); });
+  };
+  ACT["regen-barcode"] = function (el) {
+    var f = el.closest("form");
+    f.barcode.value = nextBarcode();
+  };
+  ACT["form:item-save"] = function (f) {
+    var isNew = f.getAttribute("data-new") === "1";
+    var id = f.getAttribute("data-id");
+    var data = {
+      name: f.name.value.trim(),
+      kind: f.kind.value,
+      wh: f.wh.value,
+      cat: f.cat.value,
+      code: f.code.value.trim(),
+      barcode: f.barcode.value.trim(),
+      ppb: Math.max(1, parseInt(f.ppb.value, 10) || 1),
+      bpc: Math.max(1, parseInt(f.bpc.value, 10) || 1),
+      prod: f.prod.value,
+      exp: f.exp.value,
+      min: parseInt(f.min.value, 10) || 0
+    };
+    if (!data.name) { A.toast("اكتب اسم الصنف", "err"); return; }
+    if (S.db.items.some(function (i) { return i.code === data.code && i.id !== id; })) { A.toast("كود الصنف مستخدم بالفعل", "err"); return; }
+    if (S.db.items.some(function (i) { return i.barcode === data.barcode && i.id !== id; })) { A.toast("الباركود مستخدم بالفعل", "err"); return; }
+
+    if (isNew) {
+      data.id = "it" + (Date.now() % 1000000);
+      S.db.items.push(data);
+      var q = (parseInt(f.oc.value, 10) || 0) * data.ppb * data.bpc + (parseInt(f.ob.value, 10) || 0) * data.ppb + (parseInt(f.op.value, 10) || 0);
+      if (q > 0) {
+        S.db.docs.push({
+          id: "d" + (Date.now() % 1000000 + 1), no: nextNo("purchase"), type: "purchase", wh: data.wh, party: null,
+          date: A.todayISO(), note: "رصيد افتتاحي", by: S.user.name, lines: [{ item: data.id, qty: q }]
+        });
+      }
+      A.save(); A.invalidate();
+      A.toast("تم إضافة الصنف", "ok");
+      A.go("#/item/" + data.id);
+    } else {
+      var it = A.itemById(id);
+      Object.keys(data).forEach(function (k) { it[k] = data[k]; });
+      A.save(); A.invalidate();
+      A.toast("تم حفظ التعديلات", "ok");
+      A.go("#/item/" + id);
+    }
+  };
+
+  /* ---------------- document lists ---------------- */
+  function docsOf(type, whFilter) {
+    return S.db.docs.filter(function (d) {
+      return d.type === type && (!whFilter || d.wh === whFilter);
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
+  }
+  function docsTable(docs, emptyMsg) {
+    if (!docs.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + (emptyMsg || "مفيش حركات لسه") + "</div>";
+    var total = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+    var head = '<div class="table-wrap desktop-only"><table class="table"><thead><tr><th>الرقم</th><th>الطرف</th><th>المخزن</th><th>الأصناف</th><th>الكمية</th><th>التاريخ</th><th></th></tr></thead><tbody>';
+    var body = docs.map(function (d) {
+      var w = A.whById(d.wh);
+      var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      return '<tr data-act="doc-open" data-id="' + d.id + '" style="cursor:pointer">' +
+        '<td class="num" style="font-weight:800">' + A.docNo(d) + "</td>" +
+        "<td>" + esc(A.docTitle(d)) + "</td>" +
+        "<td class=\"small muted\">" + esc(w ? w.name : "") + "</td>" +
+        '<td class="num">' + d.lines.length + "</td>" +
+        '<td class="num" style="font-weight:800">' + fmt(q) + "</td>" +
+        '<td class="num small muted">' + A.fmtDate(d.date) + "</td>" +
+        '<td class="faint">' + icon("chevron") + "</td></tr>";
+    }).join("");
+    var cards = '<div class="mobile-cards">' + docs.map(function (d) {
+      var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+      var m = A.docMeta(d.type);
+      return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
+        '<div class="grow"><div class="title">' + esc(A.docTitle(d)) + '</div><div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.docItems(d)) + "</span><span>·</span><span>" + A.fmtDateShort(d.date) + "</span></div></div>" +
+        '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
+    }).join("") + "</div>";
+    return '<div class="stat-strip" style="padding:12px 16px;border-bottom:1px solid var(--line-2)">' +
+      '<span class="pill-stat"><span class="dot" style="background:var(--brand)"></span><b class="num">' + docs.length + "</b> حركة</span>" +
+      '<span class="pill-stat">إجمالي <b class="num">' + fmt(total) + "</b> قطعة</span></div>" +
+      head + body + "</tbody></table></div>" + cards;
+  }
+
+  function partiesView(kind) {
+    var isSupplier = kind === "supplier";
+    var list = isSupplier ? S.db.suppliers : S.db.customers;
+    var title = isSupplier ? "الموردين" : "العملاء";
+    var html = '<div class="tabs-row"><h2>' + title + '</h2><span class="chip line num">' + list.length + "</span><span class=\"spacer\"></span>" +
+      '<button class="btn primary" data-act="add-party" data-kind="' + kind + '">' + icon("plus") + "إضافة " + (isSupplier ? "مورد" : "عميل") + "</button></div>";
+    html += '<div class="card"><div class="rows">' + list.map(function (p) {
+      var docs = S.db.docs.filter(function (d) { return d.party === p.id; });
+      var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+      return '<div class="row"><span class="row-ico">' + icon(isSupplier ? "truck" : "users") + "</span>" +
+        '<div class="grow"><div class="title">' + esc(p.name) + '</div><div class="sub num">' + esc(p.phone || "—") + "</div></div>" +
+        '<div class="end"><b class="num">' + docs.length + '</b><span>حركة</span></div>' +
+        '<div class="end" style="min-width:80px"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div></div>';
+    }).join("") + "</div></div>";
+    return html;
+  }
+  ACT["add-party"] = function (el) {
+    var kind = el.getAttribute("data-kind");
+    var isSupplier = kind === "supplier";
+    A.openModal({
+      title: "إضافة " + (isSupplier ? "مورد" : "عميل"),
+      body: '<form id="party-form"><div class="field"><label>الاسم</label><input class="input" name="name" required autofocus></div>' +
+        '<div class="field" style="margin-top:12px"><label>رقم الهاتف</label><input class="input num" name="phone"></div></form>',
+      footer: '<button class="btn primary" data-act="save-party" data-kind="' + kind + '">حفظ</button>' +
+        '<button class="btn ghost" data-act="modal-close">إلغاء</button>',
+      after: function () { var i = document.querySelector("#party-form input"); if (i) i.focus(); }
+    });
+  };
+  ACT["save-party"] = function (el) {
+    var kind = el.getAttribute("data-kind");
+    var f = document.getElementById("party-form");
+    var name = f.name.value.trim();
+    if (!name) { A.toast("اكتب الاسم", "err"); return; }
+    var list = kind === "supplier" ? S.db.suppliers : S.db.customers;
+    list.push({ id: (kind === "supplier" ? "s" : "c") + (Date.now() % 100000), name: name, phone: f.phone.value.trim() });
+    A.save();
+    A.closeModal();
+    A.toast("تم الإضافة", "ok");
+    A.render();
+  };
+
+  /* purchases */
+  V.purchases = function (r) {
+    if (!A.can("purchases")) return { html: A.shell("غير متاح", "", denied("المشتريات مش ضمن صلاحياتك")) };
+    var tab = r.tab || "suppliers";
+    var html = '<div class="page-head"><div class="ttl"><h1>إدارة المشتريات</h1><p>الموردين والوارد والمرتجعات</p></div>' +
+      '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "فاتورة توريد</a></div></div>";
+    html += '<div class="seg" style="margin-bottom:16px">' +
+      segLink("#/purchases/suppliers", "الموردين", tab === "suppliers") +
+      segLink("#/purchases/in", "الوارد", tab === "in") +
+      segLink("#/purchases/returns", "مرتجع موردين", tab === "returns") + "</div>";
+    if (tab === "suppliers") html += partiesView("supplier");
+    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش فواتير توريد") + "</div>";
+    else html += '<div class="card"><div class="card-head"><h2>مرتجع موردين</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_supplier">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_supplier"), "مفيش مرتجعات") + "</div>";
+    return { html: A.shell("إدارة المشتريات", "", html) };
+  };
+
+  /* sales */
+  V.sales = function (r) {
+    if (!A.can("sales")) return { html: A.shell("غير متاح", "", denied("المبيعات مش ضمن صلاحياتك")) };
+    var tab = r.tab || "customers";
+    var html = '<div class="page-head"><div class="ttl"><h1>إدارة المبيعات</h1><p>العملاء والصادر ومرتجعات العملاء</p></div>' +
+      '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "أمر صرف</a></div></div>";
+    html += '<div class="seg" style="margin-bottom:16px">' +
+      segLink("#/sales/customers", "العملاء", tab === "customers") +
+      segLink("#/sales/out", "الصادر", tab === "out") +
+      segLink("#/sales/returns", "مرتجع عملاء", tab === "returns") + "</div>";
+    if (tab === "customers") html += partiesView("customer");
+    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش أذون صرف") + "</div>";
+    else html += '<div class="card"><div class="card-head"><h2>مرتجع عملاء</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_customer">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_customer"), "مفيش مرتجعات") + "</div>";
+    return { html: A.shell("إدارة المبيعات", "", html) };
+  };
+
+  function segLink(href, label, on) {
+    return '<a href="' + href + '" data-nav class="' + (on ? "active" : "") + '">' + label + "</a>";
+  }
+
+  /* damages */
+  V.damages = function () {
+    if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("المخزون مش ضمن صلاحياتك")) };
+    var docs = docsOf("damage");
+    var total = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+    var html = '<div class="page-head"><div class="ttl"><h1>الهوالك</h1><p>البضاعة التالفة والخارج من المخزن بدون بيع</p></div>' +
+      '<div><a class="btn danger" href="#/new-doc/damage">' + icon("damage") + "تسجيل هوالك</a></div></div>";
+    html += '<div class="kpis">' +
+      '<div class="kpi"><div class="lbl">إجمالي الهوالك</div><div class="val num" style="color:var(--red)">' + fmt(total) + '</div><div class="sub">قطعة</div></div>' +
+      '<div class="kpi"><div class="lbl">عدد العمليات</div><div class="val num">' + docs.length + '</div><div class="sub">عملية</div></div>' +
+      '<div class="kpi"><div class="lbl">آخر 30 يوم</div><div class="val num">' + fmt(docs.filter(function (d) { return A.daysLeft(d.date) > -30; }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0)) + '</div><div class="sub">قطعة</div></div>' +
+      '<div class="kpi"><div class="lbl">أكثر مخزن</div><div class="val" style="font-size:16px">' + esc(topWh(docs)) + '</div><div class="sub">هوالك</div></div>' +
+      "</div>";
+    html += '<div class="card" style="margin-top:16px">' + docsTable(docs, "مفيش هوالك مسجلة") + "</div>";
+    return { html: A.shell("الهوالك", "إدارة المخزون", html) };
+  };
+  function topWh(docs) {
+    var m = {};
+    docs.forEach(function (d) { m[d.wh] = (m[d.wh] || 0) + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); });
+    var best = null;
+    Object.keys(m).forEach(function (k) { if (!best || m[k] > m[best]) best = k; });
+    var w = best ? A.whById(best) : null;
+    return w ? w.name : "—";
+  }
+
+  /* ---------------- new document ---------------- */
+  var draft = null;
+
+  V["new-doc"] = function (r) {
+    var type = ["purchase", "sale", "ret_supplier", "ret_customer", "damage"].indexOf(r.parts[1]) > -1 ? r.parts[1] : "purchase";
+    var needPerm = (type === "purchase" || type === "ret_supplier") ? "purchases" : type === "damage" ? "stock" : "sales";
+    if (!A.can(needPerm)) return { html: A.shell("غير متاح", "", denied("العملية دي مش ضمن صلاحياتك")) };
+
+    var preItem = r.q.item ? A.itemById(r.q.item) : null;
+    var whs = A.visibleWarehouses();
+    var wh = preItem ? A.whById(preItem.wh) : whs[0];
+    var meta = A.docMeta(type);
+    draft = {
+      type: type,
+      wh: wh.id,
+      party: type === "damage" ? null : ((type === "purchase" || type === "ret_supplier") ? (S.db.suppliers[0] || {}).id : (S.db.customers[0] || {}).id),
+      date: A.todayISO(),
+      note: "",
+      lines: [{ item: preItem ? preItem.id : "", c: 0, b: 0, p: 0 }]
+    };
+    return { html: docForm(meta), after: docAfter };
+  };
+
+  function partyOptions(type, selected) {
+    var list = (type === "purchase" || type === "ret_supplier") ? S.db.suppliers : S.db.customers;
+    return list.map(function (p) {
+      return '<option value="' + p.id + '"' + (p.id === selected ? " selected" : "") + ">" + esc(p.name) + "</option>";
+    }).join("");
+  }
+  function itemOptions(wh, selected) {
+    return '<option value="">اختر الصنف</option>' + S.db.items.filter(function (i) { return i.wh === wh; }).map(function (i) {
+      return '<option value="' + i.id + '"' + (i.id === selected ? " selected" : "") + ">" + esc(i.name) + " · " + (i.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</option>";
+    }).join("");
+  }
+
+  function docForm(meta) {
+    var type = draft.type;
+    var whs = A.visibleWarehouses();
+    var title = "تسجيل " + meta.full;
+    var html = '<div class="page-head"><div class="ttl">' +
+      '<a class="back-link" href="#/purchases/in" data-nav>' + icon("arrowRight") + "رجوع</a>" +
+      "<h1>" + title + "</h1><p>" + (meta.sign > 0 ? "بيزود الكمية في المخزن" : "بيخصم من كمية المخزن") + "</p></div></div>";
+
+    html += '<form data-form="doc-save">';
+    html += '<div class="card pad"><div class="row-3">' +
+      '<div class="field"><label>المخزن</label><select class="select" name="wh">' + whs.map(function (w) {
+        return '<option value="' + w.id + '"' + (w.id === draft.wh ? " selected" : "") + ">" + esc(w.name) + "</option>";
+      }).join("") + "</select></div>" +
+      (type === "damage"
+        ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
+        : '<div class="field"><label>' + (type === "purchase" || type === "ret_supplier" ? "المورد" : "العميل") + '</label><select class="select" name="party">' + partyOptions(type, draft.party) + "</select></div>") +
+      '<div class="field"><label>التاريخ</label><input class="input num" type="date" name="date" value="' + draft.date + '"></div>' +
+      "</div></div>";
+
+    html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2><span class="spacer"></span>' +
+      '<button class="btn sm" type="button" data-act="line-add">' + icon("plus") + "صنف</button></div>" +
+      '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
+      '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
+
+    if (type !== "damage") {
+      html += '<div class="card pad" style="margin-top:14px"><div class="field"><label>ملاحظة</label>' +
+        '<textarea class="textarea" name="note" placeholder="ملاحظة على الحركة (اختياري)">' + esc(draft.note) + "</textarea></div></div>";
+    }
+
+    html += '<div style="display:flex;gap:8px;margin-top:16px">' +
+      '<button class="btn primary" type="submit">' + icon("check") + "حفظ " + meta.full + "</button>" +
+      '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
+    return A.shell(title, "حركة مخزنية", html);
+  }
+
+  function linesHTML() {
+    return draft.lines.map(function (l, i) {
+      var it = l.item ? A.itemById(l.item) : null;
+      var qty = it ? l.c * it.ppb * it.bpc + l.b * it.ppb + l.p : 0;
+      return '<div class="line-edit" data-line="' + i + '">' +
+        '<div class="field"><label>الصنف</label><select class="select" data-act="line-item" data-i="' + i + '">' + itemOptions(draft.wh, l.item) + "</select></div>" +
+        '<div class="field qty-in"><label>كرتونة</label><input class="input num" type="number" min="0" value="' + l.c + '" data-act="line-qty" data-i="' + i + '" data-u="c"></div>' +
+        '<div class="field qty-in"><label>علبة</label><input class="input num" type="number" min="0" value="' + l.b + '" data-act="line-qty" data-i="' + i + '" data-u="b"></div>' +
+        '<div class="field qty-in"><label>قطعة</label><input class="input num" type="number" min="0" value="' + l.p + '" data-act="line-qty" data-i="' + i + '" data-u="p"></div>' +
+        '<div class="tot num" data-tot="' + i + '">' + fmt(qty) + " قطعة</div>" +
+        '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button>" +
+        "</div>";
+    }).join("");
+  }
+  function summaryHTML() {
+    var total = 0, count = 0;
+    draft.lines.forEach(function (l) {
+      var it = l.item ? A.itemById(l.item) : null;
+      if (!it) return;
+      total += l.c * it.ppb * it.bpc + l.b * it.ppb + l.p;
+      count++;
+    });
+    return '<span class="pill-stat"><span class="dot" style="background:var(--brand)"></span><b class="num">' + count + "</b> صنف</span>" +
+      '<span class="pill-stat">إجمالي <b class="num">' + fmt(total) + "</b> قطعة</span>" +
+      (draft.type === "damage" ? '<span class="pill-stat" style="color:var(--red)">خصم من المخزن</span>' : "");
+  }
+  function refreshLine(i) {
+    var l = draft.lines[i];
+    var it = l.item ? A.itemById(l.item) : null;
+    var qty = it ? l.c * it.ppb * it.bpc + l.b * it.ppb + l.p : 0;
+    var el = document.querySelector('[data-tot="' + i + '"]');
+    if (el) el.textContent = fmt(qty) + " قطعة";
+    var sum = document.getElementById("doc-summary");
+    if (sum) sum.innerHTML = summaryHTML();
+  }
+  ACT["line-add"] = function () {
+    draft.lines.push({ item: "", c: 0, b: 0, p: 0 });
+    document.getElementById("lines").innerHTML = linesHTML();
+  };
+  ACT["line-del"] = function (el) {
+    if (draft.lines.length === 1) { draft.lines[0] = { item: "", c: 0, b: 0, p: 0 }; }
+    else draft.lines.splice(parseInt(el.getAttribute("data-i"), 10), 1);
+    document.getElementById("lines").innerHTML = linesHTML();
+    var sum = document.getElementById("doc-summary");
+    if (sum) sum.innerHTML = summaryHTML();
+  };
+  ACT["line-item"] = function (el) {
+    var i = parseInt(el.getAttribute("data-i"), 10);
+    draft.lines[i].item = el.value;
+    refreshLine(i);
+  };
+  ACT["line-qty"] = function (el) {
+    var i = parseInt(el.getAttribute("data-i"), 10);
+    var u = el.getAttribute("data-u");
+    draft.lines[i][u] = Math.max(0, parseInt(el.value, 10) || 0);
+    refreshLine(i);
+  };
+  function docAfter() {
+    var f = document.querySelector('form[data-form="doc-save"]');
+    if (!f) return;
+    f.wh.addEventListener("change", function () {
+      draft.wh = f.wh.value;
+      draft.lines.forEach(function (l) { l.item = ""; });
+      document.getElementById("lines").innerHTML = linesHTML();
+      var sum = document.getElementById("doc-summary");
+      if (sum) sum.innerHTML = summaryHTML();
+    });
+    if (f.party) f.party.addEventListener("change", function () { draft.party = f.party.value; });
+    f.date.addEventListener("change", function () { draft.date = f.date.value; });
+  }
+  ACT["form:doc-save"] = function (f) {
+    draft.wh = f.wh.value;
+    if (f.party) draft.party = f.party.value;
+    draft.date = f.date.value;
+    draft.note = f.note ? f.note.value.trim() : "";
+
+    var lines = draft.lines.filter(function (l) {
+      var it = l.item ? A.itemById(l.item) : null;
+      return it && (l.c * it.ppb * it.bpc + l.b * it.ppb + l.p) > 0;
+    }).map(function (l) {
+      var it = A.itemById(l.item);
+      return { item: l.item, qty: l.c * it.ppb * it.bpc + l.b * it.ppb + l.p };
+    });
+    if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
+    if (draft.type !== "damage" && !draft.party) { A.toast("اختار الطرف", "err"); return; }
+
+    if (A.docMeta(draft.type).sign < 0) {
+      var need = {};
+      lines.forEach(function (l) { need[l.item] = (need[l.item] || 0) + l.qty; });
+      var bad = Object.keys(need).filter(function (id) { return need[id] > A.stockOf(id, draft.wh); })[0];
+      if (bad) {
+        var it = A.itemById(bad);
+        A.toast("الكمية المتاحة من " + it.name + " هي " + fmt(A.stockOf(bad, draft.wh)) + " قطعة", "err");
+        return;
+      }
+    }
+    var doc = {
+      id: "d" + Date.now(), no: nextNo(draft.type), type: draft.type, wh: draft.wh,
+      party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
+      by: S.user.name, lines: lines
+    };
+    S.db.docs.push(doc);
+    A.save(); A.invalidate();
+    A.toast("تم تسجيل " + A.docMeta(draft.type).full + " · " + A.docNo(doc), "ok");
+    var back = draft.type === "purchase" ? "#/purchases/in" : draft.type === "sale" ? "#/sales/out"
+      : draft.type === "ret_supplier" ? "#/purchases/returns" : draft.type === "ret_customer" ? "#/sales/returns" : "#/damages";
+    A.go(back);
+  };
+})();

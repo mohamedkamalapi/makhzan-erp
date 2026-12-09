@@ -1,0 +1,535 @@
+/* ================= store + helpers + shell ================= */
+(function () {
+  var DB_KEY = "makhzan_erp_v1";
+  var SESSION_KEY = "makhzan_erp_session";
+
+  var S = {
+    db: null,
+    user: null,
+    ui: { navOpen: false, groupOpen: { stock: true, purchases: true, sales: true } }
+  };
+
+  /* ---------- storage ---------- */
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(DB_KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try { S.db = JSON.parse(raw); } catch (e) { S.db = null; }
+    }
+    if (!S.db || !S.db.items) {
+      S.db = window.buildSeed();
+      save();
+    }
+    var uid = null;
+    try { uid = localStorage.getItem(SESSION_KEY); } catch (e) {}
+    if (uid) S.user = S.db.users.filter(function (u) { return u.id === uid; })[0] || null;
+  }
+  function save() {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
+  }
+  function setSession(uid) {
+    try {
+      if (uid) localStorage.setItem(SESSION_KEY, uid);
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+  }
+
+  /* ---------- helpers ---------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString("en-US"); }
+
+  var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+  function parseD(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtDate(s) {
+    if (!s) return "—";
+    var d = parseD(s);
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+  }
+  function fmtDateShort(s) {
+    if (!s) return "—";
+    var d = parseD(s);
+    return d.getDate() + " " + MONTHS[d.getMonth()].slice(0, 5) + " " + String(d.getFullYear()).slice(2);
+  }
+  function daysBetween(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
+  function daysLeft(dateStr) { return daysBetween(todayISO(), dateStr); }
+  function relDays(dateStr) {
+    var d = daysBetween(dateStr, todayISO());
+    if (d === 0) return "اليوم";
+    if (d === 1) return "أمس";
+    if (d < 30) return "من " + d + " يوم";
+    return fmtDateShort(dateStr);
+  }
+
+  function whById(id) { return S.db.warehouses.filter(function (w) { return w.id === id; })[0]; }
+  function itemById(id) { return S.db.items.filter(function (i) { return i.id === id; })[0]; }
+  function userById(id) { return S.db.users.filter(function (u) { return u.id === id; })[0]; }
+  function partyName(doc) {
+    if (doc.type === "purchase" || doc.type === "ret_supplier") {
+      var s = S.db.suppliers.filter(function (x) { return x.id === doc.party; })[0];
+      return s ? s.name : "—";
+    }
+    if (doc.type === "sale" || doc.type === "ret_customer") {
+      var c = S.db.customers.filter(function (x) { return x.id === doc.party; })[0];
+      return c ? c.name : "—";
+    }
+    return "هوالك داخلية";
+  }
+  function partyLabel(doc) {
+    if (doc.type === "purchase" || doc.type === "ret_supplier") return "المورد";
+    if (doc.type === "sale" || doc.type === "ret_customer") return "العميل";
+    return "المخزن";
+  }
+
+  var DOC_META = {
+    purchase: { label: "وارد", full: "فاتورة توريد", tone: "green", sign: 1, prefix: "و", icon: "in" },
+    sale: { label: "صادر", full: "أمر صرف", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
+    ret_supplier: { label: "مرتجع مورد", full: "مرتجع للمورد", tone: "violet", sign: -1, prefix: "رم", icon: "ret" },
+    ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
+    damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" }
+  };
+  function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
+  function docNo(doc) { return docMeta(doc.type).prefix + "-" + doc.no; }
+  function docTitle(doc) {
+    if (doc.type === "damage") return doc.note || "هوالك";
+    return partyName(doc);
+  }
+  function docItems(doc) {
+    var names = doc.lines.map(function (l) { var it = itemById(l.item); return it ? it.name : ""; }).filter(Boolean);
+    if (doc.type === "damage" && names.length) return names[0] + (names.length > 1 ? " +" + (names.length - 1) : "");
+    return names.slice(0, 2).join(" · ") + (names.length > 2 ? " +" + (names.length - 2) : "");
+  }
+
+  /* stock */
+  var _stockCache = null;
+  function invalidate() { _stockCache = null; }
+  function stockMap() {
+    if (_stockCache) return _stockCache;
+    var m = {};
+    S.db.docs.forEach(function (doc) {
+      var sign = docMeta(doc.type).sign;
+      doc.lines.forEach(function (l) {
+        var k = l.item + "|" + doc.wh;
+        m[k] = (m[k] || 0) + sign * l.qty;
+      });
+    });
+    _stockCache = m;
+    return m;
+  }
+  function stockOf(itemId, whId) { return Math.max(0, stockMap()[itemId + "|" + whId] || 0); }
+  function itemStock(item) { return stockOf(item.id, item.wh); }
+  function whStock(whId) {
+    var m = stockMap(), total = 0;
+    Object.keys(m).forEach(function (k) {
+      if (k.split("|")[1] === whId) total += m[k];
+    });
+    return Math.max(0, total);
+  }
+  function whItems(whId) { return S.db.items.filter(function (i) { return i.wh === whId; }); }
+
+  /* quantity breakdown */
+  function parts(item, qty) {
+    var perCarton = item.ppb * item.bpc;
+    var cartons = Math.floor(qty / perCarton);
+    var rest = qty % perCarton;
+    var boxes = Math.floor(rest / item.ppb);
+    var pieces = rest % item.ppb;
+    return { cartons: cartons, boxes: boxes, pieces: pieces, perCarton: perCarton };
+  }
+  function qtyWords(item, qty) {
+    var p = parts(item, qty);
+    var out = [];
+    if (p.cartons) out.push(fmt(p.cartons) + " كرتونة");
+    if (p.boxes) out.push(fmt(p.boxes) + " علبة");
+    if (p.pieces || out.length === 0) out.push(fmt(p.pieces) + " قطعة");
+    return out.join(" + ");
+  }
+  function qtyChips(item, qty) {
+    var p = parts(item, qty);
+    var cells = [
+      { n: p.cartons, l: "كرتونة" },
+      { n: p.boxes, l: "علبة" },
+      { n: p.pieces, l: "قطعة" }
+    ];
+    return cells.map(function (c) {
+      return '<div class="qty-unit"><b class="num">' + fmt(c.n) + "</b><span>" + c.l + "</span></div>";
+    }).join("");
+  }
+
+  /* item states */
+  function expState(item) {
+    var d = daysLeft(item.exp);
+    if (d < 0) return { tone: "red", label: "منتهي", cls: "red", days: d };
+    if (d <= 90) return { tone: "red", label: "باقي " + d + " يوم", cls: "red", days: d };
+    if (d <= 180) return { tone: "orange", label: "باقي " + d + " يوم", cls: "orange", days: d };
+    return { tone: "green", label: "سليم · " + d + " يوم", cls: "green", days: d };
+  }
+  function stockState(item) {
+    var q = itemStock(item);
+    if (q === 0) return { cls: "red", label: "نفد" };
+    if (q < item.min) return { cls: "orange", label: "قرب النفاد" };
+    return { cls: "green", label: "متاح" };
+  }
+
+  /* permissions */
+  function can(perm) {
+    if (!S.user) return false;
+    if (S.user.role === "owner") return true;
+    return (S.user.perms || []).indexOf(perm) > -1;
+  }
+  function canWh(whId) {
+    if (!S.user) return false;
+    if (S.user.role === "owner") return true;
+    return (S.user.whs || []).indexOf(whId) > -1;
+  }
+  function visibleWarehouses() {
+    return S.db.warehouses.filter(function (w) { return canWh(w.id); });
+  }
+
+  /* ---------- icons ---------- */
+  var ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9.5"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/>',
+    box: '<path d="M21 8.5 12 3.5 3 8.5v7l9 5 9-5v-7Z"/><path d="m3 8.5 9 5 9-5"/><path d="M12 13.5v7"/>',
+    cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.6l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.7a1.6 1.6 0 0 0 1.6-1.3L21 7.5H6"/>',
+    wallet: '<path d="M20 8.5V6.8a1.8 1.8 0 0 0-1.8-1.8H5.5A2.5 2.5 0 0 0 3 7.5v9A2.5 2.5 0 0 0 5.5 19h13a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18.5 9H6"/><circle cx="16.5" cy="13.5" r="1.1"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
+    users: '<path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20"/><circle cx="9.5" cy="8" r="3.4"/><path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3"/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+    arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    truck: '<path d="M3 6.5h11v10H3z"/><path d="M14 9.5h4l3 3v4h-7z"/><circle cx="7" cy="18.5" r="1.6"/><circle cx="17.5" cy="18.5" r="1.6"/>',
+    receipt: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+    alert: '<path d="M10.3 4.3 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    trash: '<path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/>',
+    edit: '<path d="M4 20h4L20 8l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    download: '<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M4.5 19.5h15"/>',
+    upload: '<path d="M12 19V8"/><path d="m7.5 12 4.5-4.5L16.5 12"/><path d="M4.5 4.5h15"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    building: '<path d="M4 21V6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v15"/><path d="M15 10h4a1 1 0 0 1 1 1v10"/><path d="M8 9h3M8 13h3M8 17h3M2.5 21h19"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
+    list: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+    in: '<path d="M12 3.5v12"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M4.5 20.5h15"/>',
+    out: '<path d="M12 20.5v-12"/><path d="m7.5 13 4.5-4.5L16.5 13"/><path d="M4.5 3.5h15"/>',
+    ret: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    damage: '<path d="M12 3.5 3.5 20.5h17z"/><path d="M12 9.5v5"/><path d="M12 17.5h.01"/>',
+    grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.8h.01"/>',
+    logout: '<path d="M9 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H9"/><path d="M15.5 8 20 12l-4.5 4"/><path d="M20 12H9"/>',
+    barcode: '<path d="M4 5v14M7.5 5v14M11 5v10M14.5 5v14M18 5v10M20.5 5v14"/>',
+    shield: '<path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-2.5Z"/><path d="m9 12 2 2 4-4"/>'
+  };
+  function icon(name, cls) {
+    var p = ICONS[name] || ICONS.box;
+    return '<svg class="' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
+  }
+
+  /* ---------- toast / modal ---------- */
+  function toast(msg, tone) {
+    var wrap = $(".toast-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "toast-wrap";
+      document.body.appendChild(wrap);
+    }
+    var el = document.createElement("div");
+    el.className = "toast " + (tone || "");
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(function () {
+      el.style.transition = "opacity .25s ease, transform .25s ease";
+      el.style.opacity = "0";
+      el.style.transform = "translateY(6px)";
+      setTimeout(function () { el.remove(); }, 260);
+    }, 2600);
+  }
+
+  var modalState = null;
+  function openModal(opts) {
+    modalState = opts;
+    var root = document.getElementById("modal-root");
+    root.innerHTML =
+      '<div class="overlay" data-act="modal-overlay">' +
+        '<div class="modal" role="dialog" aria-modal="true">' +
+          '<div class="modal-head"><h2>' + opts.title + '</h2><button class="x-btn" data-act="modal-close" aria-label="إغلاق">' + icon("x") + "</button></div>" +
+          '<div class="modal-body">' + opts.body + "</div>" +
+          (opts.footer ? '<div class="modal-foot">' + opts.footer + "</div>" : "") +
+        "</div>" +
+      "</div>";
+    document.body.style.overflow = "hidden";
+    if (opts.after) opts.after();
+  }
+  function closeModal() {
+    document.getElementById("modal-root").innerHTML = "";
+    document.body.style.overflow = "";
+    modalState = null;
+  }
+  function confirmDialog(opts) {
+    return new Promise(function (resolve) {
+      openModal({
+        title: opts.title || "تأكيد",
+        body: '<p style="font-size:13.5px;line-height:1.7;color:var(--ink-2)">' + opts.text + "</p>",
+        footer:
+          '<button class="btn danger" data-act="confirm-yes">' + (opts.ok || "تأكيد") + "</button>" +
+          '<button class="btn ghost" data-act="confirm-no">إلغاء</button>' +
+          '<div class="spacer"></div>',
+        after: function () {
+          $('[data-act="confirm-yes"]').onclick = function () { closeModal(); resolve(true); };
+          $('[data-act="confirm-no"]').onclick = function () { closeModal(); resolve(false); };
+        }
+      });
+    });
+  }
+
+  /* ---------- routing ---------- */
+  function route() {
+    var h = (location.hash || "").replace(/^#\/?/, "");
+    var parts = h.split("?")[0].split("/").filter(Boolean);
+    var q = {};
+    var qs = h.split("?")[1];
+    if (qs) qs.split("&").forEach(function (kv) { var p = kv.split("="); q[p[0]] = decodeURIComponent(p[1] || ""); });
+    return { parts: parts, q: q, name: parts[0] || "home", id: parts[1] || "", tab: parts[1] || "" };
+  }
+  function go(hash) {
+    if (location.hash === hash) render();
+    else location.hash = hash;
+  }
+
+  /* ---------- nav ---------- */
+  function navItem(href, ico, label, active, badge) {
+    return '<a class="nav-item' + (active ? " active" : "") + '" href="' + href + '" data-nav>' +
+      '<span class="ico">' + icon(ico) + "</span><span>" + label + "</span>" +
+      (badge ? '<span class="badge num">' + badge + "</span>" : "") + "</a>";
+  }
+  function navGroup(key, ico, label, children, activeChild) {
+    var open = S.ui.groupOpen[key] !== false;
+    return '<div class="nav-group' + (open ? "" : " collapsed") + '">' +
+      '<div class="nav-label" data-act="toggle-group" data-key="' + key + '"><span style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;display:inline-flex">' + icon(ico) + "</span>" + label + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
+      '<div class="nav-children">' + children + "</div></div>";
+  }
+
+  function sidebar() {
+    var r = route();
+    var u = S.user;
+    var whs = visibleWarehouses();
+    var stockActive = whs.some(function (w) { return r.name === "wh" && r.id === w.id; }) || r.name === "item" || r.name === "item-new";
+    var html = "";
+    html += '<div class="brand"><div class="brand-mark">' + icon("layers", "") + "</div>" +
+      '<div class="brand-txt"><strong>' + esc(S.db.org.name) + "</strong><span>" + esc(S.db.org.sub) + "</span></div></div>" +
+      '<div class="nav-scroll">';
+
+    html += navItem("#/", "home", "لوحة التحكم", r.name === "home");
+
+    if (can("stock")) {
+      var kids = "";
+      whs.forEach(function (w) {
+        kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
+          '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
+          '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";
+      });
+      kids += navItem("#/damages", "damage", "الهوالك", r.name === "damages");
+      kids += navItem("#/movements", "list", "سجل الحركات", r.name === "movements");
+      html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
+    }
+
+    if (can("purchases")) {
+      var pk = navItem("#/purchases/suppliers", "truck", "الموردين", r.name === "purchases" && r.tab === "suppliers") +
+        navItem("#/purchases/in", "in", "الوارد", r.name === "purchases" && r.tab === "in") +
+        navItem("#/purchases/returns", "ret", "مرتجع موردين", r.name === "purchases" && r.tab === "returns");
+      html += navGroup("purchases", "truck", "إدارة المشتريات", pk);
+    }
+
+    if (can("sales")) {
+      var sk = navItem("#/sales/customers", "users", "العملاء", r.name === "sales" && r.tab === "customers") +
+        navItem("#/sales/out", "out", "الصادر", r.name === "sales" && r.tab === "out") +
+        navItem("#/sales/returns", "ret", "مرتجع عملاء", r.name === "sales" && r.tab === "returns");
+      html += navGroup("sales", "cart", "إدارة المبيعات", sk);
+    }
+
+    if (can("accounting")) {
+      html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting/balances" data-nav>' +
+        '<span class="ico">' + icon("wallet") + "</span><span>الحسابات</span>" +
+        '<span class="badge" style="background:#F1F4F9;color:#6B7A92">مراقب</span></a></div>';
+    }
+
+    if (can("settings")) {
+      html += '<div class="nav-group"><a class="nav-item' + (r.name === "settings" ? " active" : "") + '" href="#/settings/users" data-nav>' +
+        '<span class="ico">' + icon("settings") + "</span><span>الإعدادات</span></a></div>";
+    }
+
+    html += "</div>"; /* /nav-scroll */
+    html += '<div class="sidebar-foot">' +
+      '<a class="user-mini" href="#/settings/users" data-nav>' +
+        '<span class="avatar brand">' + esc((u.name || "م").trim().charAt(0)) + "</span>" +
+        '<span class="who"><b>' + esc(u.name) + "</b><span>" + roleLabel(u) + "</span></span>" +
+        icon("chevron", "") +
+      "</a>" +
+      '<a class="nav-item" data-act="logout" href="#/login" style="margin-top:4px">' + icon("logout", "ico") + "<span>خروج</span></a>" +
+      "</div>";
+    return html;
+  }
+
+  function roleLabel(u) {
+    if (u.role === "owner") return "المالك · كل الصلاحيات";
+    if (u.role === "keeper") return "أمين مخزن";
+    if (u.role === "accountant") return "محاسب · قراءة فقط";
+    if (u.role === "branch") {
+      var b = S.db.branches.filter(function (x) { return x.id === u.branch; })[0];
+      return "دخول فرع · " + (b ? b.name : "");
+    }
+    return "مستخدم";
+  }
+
+  function mobileNav() {
+    var r = route();
+    var items = [
+      { href: "#/", ico: "home", label: "الرئيسية", on: r.name === "home" },
+      { href: "#/wh/" + (visibleWarehouses()[0] ? visibleWarehouses()[0].id : "w5000"), ico: "layers", label: "المخازن", on: r.name === "wh" || r.name === "item" || r.name === "item-new" },
+      { href: "#/movements", ico: "list", label: "الحركات", on: r.name === "movements" },
+      { href: "#/accounting/balances", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
+      { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
+    ];
+    return '<nav class="mobile-nav">' + items.map(function (i) {
+      return '<a href="' + i.href + '" data-nav class="' + (i.on ? "active" : "") + '">' + icon(i.ico) + "<span>" + i.label + "</span></a>";
+    }).join("") + "</nav>";
+  }
+
+  function shell(title, subtitle, inner, opts) {
+    opts = opts || {};
+    var html = '<div class="scrim" data-act="close-nav"></div>' +
+      '<div class="shell">' +
+        '<aside class="sidebar' + (S.ui.navOpen ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
+        '<div class="main">' +
+          '<header class="topbar">' +
+            '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
+            "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
+            '<div class="spacer"></div>' +
+            '<div class="topbar-actions">' + (opts.actions || "") + "</div>" +
+          "</header>" +
+          '<div class="content">' + inner + "</div>" +
+        "</div>" +
+      "</div>" + mobileNav();
+    return html;
+  }
+
+  /* ---------- render ---------- */
+  var VIEWS = {};
+  function render() {
+    var app = document.getElementById("app");
+    var r = route();
+
+    if (!S.user && r.name !== "login") {
+      location.replace("#/login");
+      return;
+    }
+    if (S.user && r.name === "login") {
+      location.replace("#/");
+      return;
+    }
+    var view = VIEWS[r.name] || VIEWS.home;
+    var out = view(r);
+    if (out && out.html) app.innerHTML = out.html;
+    else app.innerHTML = out;
+    if (out && out.after) out.after();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- global click / submit ---------- */
+  var ACTIONS = {};
+  document.addEventListener("click", function (e) {
+    var nav = e.target.closest("[data-nav]");
+    if (nav) {
+      S.ui.navOpen = false;
+      var sb = document.getElementById("sidebar");
+      if (sb) sb.classList.remove("open");
+      var sc = $(".scrim");
+      if (sc) sc.classList.remove("open");
+    }
+    var t = e.target.closest("[data-act]");
+    if (!t) return;
+    var act = t.getAttribute("data-act");
+    if (act === "modal-overlay") {
+      if (e.target === t) closeModal();
+      return;
+    }
+    if (act === "modal-close") { closeModal(); return; }
+    if (act === "open-nav") {
+      S.ui.navOpen = true;
+      $("#sidebar").classList.add("open");
+      $(".scrim").classList.add("open");
+      return;
+    }
+    if (act === "close-nav") {
+      S.ui.navOpen = false;
+      $("#sidebar").classList.remove("open");
+      $(".scrim").classList.remove("open");
+      return;
+    }
+    if (act === "toggle-group") {
+      var key = t.getAttribute("data-key");
+      S.ui.groupOpen[key] = S.ui.groupOpen[key] === false;
+      var grp = t.parentElement;
+      grp.classList.toggle("collapsed", S.ui.groupOpen[key] === false);
+      return;
+    }
+    if (act === "logout") {
+      setSession(null);
+      S.user = null;
+      return;
+    }
+    var fn = ACTIONS[act];
+    if (fn) { fn(t, e); }
+  });
+
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest("form[data-form]");
+    if (!f) return;
+    e.preventDefault();
+    var fn = ACTIONS["form:" + f.getAttribute("data-form")];
+    if (fn) fn(f, e);
+  });
+
+  window.addEventListener("hashchange", render);
+
+  /* ---------- expose ---------- */
+  window.App = {
+    S: S, load: load, save: save, setSession: setSession, invalidate: invalidate,
+    $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
+    daysLeft: daysLeft, relDays: relDays, parseD: parseD,
+    whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
+    docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    stockMap: stockMap, parts: parts, qtyWords: qtyWords, qtyChips: qtyChips,
+    expState: expState, stockState: stockState, can: can, canWh: canWh, visibleWarehouses: visibleWarehouses,
+    icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
+    route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
+    roleLabel: roleLabel, modalState: function () { return modalState; }
+  };
+
+  /* ---------- boot ---------- */
+  function boot() {
+    load();
+    if (!location.hash) location.hash = S.user ? "#/" : "#/login";
+    render();
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
