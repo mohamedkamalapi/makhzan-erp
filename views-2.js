@@ -581,7 +581,7 @@
     A.toast("تم تسجيل " + A.docMeta(draft.type).full + " · " + A.docNo(doc), "ok");
     var back = draft.type === "purchase" ? "#/purchases/in" : draft.type === "sale" ? "#/sales/out"
       : draft.type === "ret_supplier" ? "#/purchases/returns" : draft.type === "ret_customer" ? "#/sales/returns" : "#/damages";
-    if (printAfterSave) { printAfterSave = false; A.go("#/print/doc/" + doc.id); return; }
+    if (printAfterSave) { printAfterSave = false; location.replace("#/print/doc/" + doc.id); return; }
     A.go(back);
   };
 })();

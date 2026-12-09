@@ -278,7 +278,7 @@
     damage: { label: "الهوالك", types: ["damage"], word: "قطعة" }
   };
   function repDocs(types) {
-    return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1; })
+    return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1 && A.docPass(d); })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
   function repQty(list) {
@@ -308,7 +308,7 @@
     var html = '';
     html += '<div class="tabs-row" style="margin-bottom:14px"><div class="seg rep-seg">' + REP_TABS.map(function (t) {
       return '<a href="#/reports?tab=' + t[0] + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + t[1] + "</a>";
-    }).join("") + "</div></div>";
+    }).join("") + "</div></div>" + A.filterBar("");
 
     if (tab === "overview") {
       var g = { out: repDocs(REP_GROUPS.out.types), inn: repDocs(REP_GROUPS.in.types), ret: repDocs(REP_GROUPS.ret.types), damage: repDocs(REP_GROUPS.damage.types) };
@@ -360,10 +360,10 @@
       if (d.type === "damage") return false;
       if (filter !== "all" && d.type !== filter) return false;
       if (whFilter && d.wh !== whFilter) return false;
-      return true;
+      return A.docPass(d);
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
 
-    var html = '<div class="page-head"><div class="ttl"><h1>سجل الحركات</h1></div></div>';
+    var html = '<div class="page-head"><div class="ttl"><h1>سجل الحركات</h1></div></div>' + A.filterBar("");
     var chips = [["all", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"]];
     html += '<div class="tabs-row"><div class="seg">' + chips.map(function (c) {
       return '<a href="#/movements?type=' + c[0] + (whFilter ? "&wh=" + whFilter : "") + '" data-nav class="' + (filter === c[0] ? "active" : "") + '">' + c[1] + "</a>";
@@ -671,6 +671,9 @@
   function displayView() {
     var d = getDisplay();
     var html = '<div class="tabs-row"><h2>العرض والطباعة</h2><span class="spacer"></span><span class="small muted">بيتحفظ تلقائي</span></div>';
+    var ex = A.expiryLimits();
+    html += '<div class="card pad" style="margin-bottom:14px"><div class="exp-head"><b>حدود الصلاحية (بالأيام)</b><span class="small muted">أقل من</span></div><div class="exp-row">' +
+      ex.map(function (v, i) { return '<input class="input num exp-in" type="number" min="1" inputmode="numeric" data-chg="exp" data-i="' + i + '" value="' + v + '">'; }).join("") + "</div></div>";
     html += '<div class="two-col">';
     html += '<div class="card"><div class="card-head"><h2>حقول قائمة الأصناف</h2><span class="spacer"></span>' + icon("grid", "muted") + "</div>" +
       '<div class="card-body"><div class="perm-grid">' + LIST_FIELDS.map(function (f) {
@@ -687,6 +690,14 @@
       "<div>دي إعدادات للعرض والطباعة بس، مش بتأثر على البيانات. أي حقل تشيله بيختفي من الشاشة أو من الورقة المطبوعة.</div></div>";
     return html;
   }
+  document.addEventListener("change", function (e) {
+    var t = e.target.closest ? e.target.closest('[data-chg="exp"]') : null;
+    if (!t) return;
+    var arr = A.expiryLimits().slice();
+    arr[parseInt(t.getAttribute("data-i"), 10)] = parseInt(t.value, 10) || 1;
+    arr.sort(function (a, b) { return b - a; });
+    S.db.settings.expiry = arr; A.save(); A.toast("اتحفظت حدود الصلاحية", "ok"); A.render();
+  });
   ACT["toggle-field"] = function (el) {
     var d = getDisplay();
     var scope = el.getAttribute("data-scope"), key = el.getAttribute("data-key");
@@ -853,7 +864,7 @@
         (d.sign ? '<div class="print-sign"><div>أمين المخزن</div><div>المراجع</div></div>' : "") +
         "</div>";
     }
-    var bar = '<div class="print-bar no-print"><a class="btn ghost" href="#/" data-nav>' + icon("arrowRight") + "رجوع</a>" +
+    var bar = '<div class="print-bar no-print"><button type="button" class="btn ghost" data-act="go-back">' + icon("arrowRight") + "رجوع</button>" +
       '<span class="spacer" style="flex:1"></span>' +
       '<button class="btn primary" data-act="do-print">' + icon("receipt") + "طباعة</button></div>";
     return {

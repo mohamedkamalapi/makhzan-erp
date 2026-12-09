@@ -75,16 +75,25 @@
       "</div></div>"
     };
   };
+  function sha256hex(str) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
   ACT["form:login"] = function (form) {
     var u = form.username.value.trim(), p = form.password.value;
-    var user = S.db.users.filter(function (x) { return x.username.toLowerCase() === u.toLowerCase() && x.password === p; })[0];
-    if (!user) {
-      document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
-      return;
-    }
-    S.user = user;
-    A.setSession(user.id);
-    A.go("#/");
+    var cands = S.db.users.filter(function (x) { return x.username.toLowerCase() === u.toLowerCase(); });
+    var hasHash = cands.some(function (x) { return x.pwHash; });
+    (hasHash ? sha256hex("makhzan:" + p) : Promise.resolve("")).then(function (h) {
+      var user = cands.filter(function (x) { return x.pwHash ? x.pwHash === h : x.password === p; })[0];
+      if (!user) {
+        document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
+        return;
+      }
+      S.user = user;
+      A.setSession(user.id);
+      A.go("#/");
+    });
   };
 
   /* ---------- dashboard ---------- */
@@ -191,7 +200,7 @@
     var items = A.whItems(w.id);
     var fin = items.filter(function (i) { return i.kind !== "raw"; });
     var raw = items.filter(function (i) { return i.kind === "raw"; });
-    var shown = kind === "raw" ? raw : fin;
+    var shown = (kind === "raw" ? raw : fin).filter(A.itemPass);
     var q = (r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
@@ -200,7 +209,6 @@
         '<div class="wh-banner-txt"><h1>' + esc(w.name) + '</h1>' +
         '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div>" +
         '<span class="spacer"></span>' +
-        '<a class="btn sm ghost print-wh" href="#/print/wh/' + w.id + '?kind=' + kind + '">' + icon("receipt") + "طباعة</a>" +
       "</div></div>";
 
     var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"], ["count", "الجرد", "check"]];
@@ -230,6 +238,7 @@
         '<form class="search" data-form="wh-search" data-wh="' + w.id + '" data-kind="' + kind + '">' + icon("search") +
           '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
         "</div>";
+      html += A.filterBar(w.id);
       html += '<div class="card"><div class="card-head">' +
         '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
         "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
@@ -267,7 +276,7 @@
       var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer", "adjust"];
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = [tf];
-      var docs = S.db.docs.filter(function (d) { return d.wh === w.id && types.indexOf(d.type) > -1; })
+      var docs = S.db.docs.filter(function (d) { return d.wh === w.id && types.indexOf(d.type) > -1 && A.docPass(d); })
         .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
       var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
 
@@ -281,6 +290,7 @@
           }).join("") + "</div></div>";
       }
 
+      html += A.filterBar(w.id);
       html += '<div class="kpis">' +
         kpi("عدد الحركات", fmt(docs.length), "عملية") +
         kpi("إجمالي القطع", fmt(qty), "قطعة") +

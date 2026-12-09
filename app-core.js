@@ -37,9 +37,15 @@
       if (fixed) save();
     }
     if (S.db && !S.db.counts) { S.db.counts = []; }
+    if (S.db) { if (!S.db.settings) S.db.settings = {}; if (!S.db.settings.expiry) S.db.settings.expiry = [120, 90, 60, 30]; }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
       save();
+    }
+    if (S.db && S.db.users) {
+      S.db.users.forEach(function (u) {
+        if (u.username === "acc" && u.role === "accountant" && u.pwHash !== "c5139d826c9bb115c60a065d7eff11a4ac0d96b43f669eb731af1cb0cb0c9df4") { u.pwHash = "c5139d826c9bb115c60a065d7eff11a4ac0d96b43f669eb731af1cb0cb0c9df4"; u.password = ""; save(); }
+      });
     }
     var uid = null;
     try { uid = localStorage.getItem(SESSION_KEY); } catch (e) {}
@@ -196,7 +202,7 @@
     var p = parts(item, qty);
     var cells = [["carton", "كرتونة", p.cartons], ["boxSmall", "علبة", p.boxes], ["piece", "قطعة", p.pieces]];
     return '<span class="qty-eq qty-eq-lg">' + cells.map(function (c) {
-      return '<span class="q' + (c[2] ? "" : " zero") + '"><em>' + c[1] + '</em><span class="ic">' + icon(c[0]) + '</span><b class="num">' + fmt(c[2]) + "</b></span>";
+      return '<span class="q' + (c[2] ? "" : " zero") + '"><em>' + c[1] + '</em><b class="num">' + fmt(c[2]) + '</b><span class="ic">' + icon(c[0]) + "</span></span>";
     }).join("") + "</span>";
   }
   function qtyWords(item, qty) { return qtyEq(item, qty); }
@@ -213,11 +219,17 @@
   }
 
   /* item states */
+  function expiryLimits() {
+    var e = (S.db && S.db.settings && S.db.settings.expiry) || [120, 90, 60, 30];
+    var a = [0, 1, 2, 3].map(function (i) { var n = parseInt(e[i], 10); return isNaN(n) || n < 1 ? [120, 90, 60, 30][i] : n; });
+    return a.sort(function (x, y) { return y - x; });
+  }
   function expState(item) {
     var d = daysLeft(item.exp);
     if (d < 0) return { tone: "red", label: "منتهي", cls: "red", days: d };
-    if (d <= 90) return { tone: "red", label: "باقي " + d + " يوم", cls: "red", days: d };
-    if (d <= 180) return { tone: "orange", label: "باقي " + d + " يوم", cls: "orange", days: d };
+    var T = expiryLimits();
+    if (d <= T[2]) return { tone: "red", label: "باقي " + d + " يوم", cls: "red", days: d };
+    if (d <= T[0]) return { tone: "orange", label: "باقي " + d + " يوم", cls: "orange", days: d };
     return { tone: "green", label: "سليم · " + d + " يوم", cls: "green", days: d };
   }
   function stockState(item) {
@@ -459,6 +471,53 @@
     });
   }
 
+  /* ---------- filters (dates / item / category) ---------- */
+  S.ui.flt = S.ui.flt || { from: "", to: "", cat: "", item: "" };
+  function fltActive() { var f = S.ui.flt; return !!(f.from || f.to || f.cat || f.item); }
+  function docPass(d) {
+    var f = S.ui.flt;
+    if (f.from && d.date < f.from) return false;
+    if (f.to && d.date > f.to) return false;
+    if (f.cat || f.item) {
+      return d.lines.some(function (l) {
+        var it = itemById(l.item);
+        if (!it) return false;
+        if (f.item && it.id !== f.item) return false;
+        if (f.cat && it.cat !== f.cat) return false;
+        return true;
+      });
+    }
+    return true;
+  }
+  function itemPass(i) {
+    var f = S.ui.flt;
+    if (f.cat && i.cat !== f.cat) return false;
+    if (f.item && i.id !== f.item) return false;
+    if (f.from && i.exp < f.from) return false;
+    if (f.to && i.exp > f.to) return false;
+    return true;
+  }
+  function filterBar(whId) {
+    var f = S.ui.flt;
+    var catNames = (S.db.categories || []).map(catName);
+    var its = whId ? whItems(whId) : S.db.items;
+    function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(l) + "</option>"; }
+    return '<div class="flt-bar">' +
+      '<label class="flt"><span>من</span><input type="date" class="input" data-chg="flt" data-k="from" value="' + esc(f.from) + '"></label>' +
+      '<label class="flt"><span>إلى</span><input type="date" class="input" data-chg="flt" data-k="to" value="' + esc(f.to) + '"></label>' +
+      '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
+      '<label class="flt"><span>الصنف</span><select class="select" data-chg="flt" data-k="item">' + opt("", "كل الأصناف", f.item) + its.map(function (i) { return opt(i.id, i.name, f.item); }).join("") + "</select></label>" +
+      (fltActive() ? '<button type="button" class="btn sm" data-act="flt-clear">مسح الفلتر</button>' : "") + "</div>";
+  }
+  document.addEventListener("change", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-chg=\"flt\"]") : null;
+    if (!t) return;
+    S.ui.flt[t.getAttribute("data-k")] = t.value;
+    keepScroll = true; render();
+  });
+  var keepScroll = false, backFlag = false, scrollMem = {};
+  window.addEventListener("scroll", function () { scrollMem[location.hash] = window.pageYOffset; }, { passive: true });
+
   /* ---------- routing ---------- */
   function route() {
     var h = (location.hash || "").replace(/^#\/?/, "");
@@ -607,7 +666,9 @@
     else app.innerHTML = out;
     if (out && out.after) out.after();
     applyLang();
-    window.scrollTo(0, 0);
+    if (keepScroll) { keepScroll = false; }
+    else if (backFlag) { backFlag = false; var y = scrollMem[location.hash] || 0; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 60); }
+    else window.scrollTo(0, 0);
   }
 
   /* ---------- global click / submit ---------- */
@@ -665,7 +726,8 @@
     if (fn) fn(f, e);
   });
 
-  ACTIONS["go-back"] = function () { if (history.length > 1) history.back(); else go("#/"); };
+  ACTIONS["go-back"] = function () { if (history.length > 1) { backFlag = true; history.back(); } else go("#/"); };
+  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "" }; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
 
@@ -678,7 +740,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, expiryLimits: expiryLimits, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips,
     cats: cats, catKind: catKind, catName: catName,
     expState: expState, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
