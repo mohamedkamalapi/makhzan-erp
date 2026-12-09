@@ -278,10 +278,10 @@
       var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
       var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
       html += '<div class="kpis compact4">' +
-        kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن") +
-        kpi("منتج نهائي", fmt(fin.length) + " صنف", fmt(fin.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
-        kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة") +
-        kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "var(--orange)" : "") +
+        kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +
+        kpi("منتج نهائي", fmt(fin.length) + " صنف", fmt(fin.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة", "blue") +
+        kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة", "blue") +
+        kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "orange" : "") +
         "</div>";
       html += '<div class="tabs-row" style="margin-top:18px">' +
         '<div class="seg">' +
@@ -466,7 +466,7 @@
             (on("barcode") ? '<td class="num small muted">' + esc(i.barcode) + "</td>" : "") +
             (on("code") ? '<td class="num">' + esc(i.code) + batchChip(i) + "</td>" : "") +
             (on("units") ? '<td style="white-space:nowrap">' + A.qtyEq(i, qty) + "</td>" : "") +
-            (on("qty") ? '<td class="num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
+            (on("qty") ? '<td class="num q-num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
             (on("prod") ? '<td class="num small muted">' + A.fmtDateShort(i.prod) + "</td>" : "") +
             (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
             (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
@@ -481,7 +481,7 @@
           var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
           return '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
             '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
-              '<div class="ir-qty"><b class="num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
+              '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
             '<div class="ir-fields">' +
               (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + batchChip(i) + "</b></div>" : "") +
               (on("barcode") ? '<div class="ir-f"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
