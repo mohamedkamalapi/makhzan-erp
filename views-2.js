@@ -891,9 +891,7 @@
       tl.forEach(function (t) { if ((t.no || 0) > tno) tno = t.no; });
       var tr = { id: A.uid("t"), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       tl.push(tr);
-      var tnoDoc = 0;
-      S.db.docs.forEach(function (d2) { if (d2.type === "transfer_out") tnoDoc = Math.max(tnoDoc, d2.no || 0); });
-      var outDoc = { id: A.uid("dTo"), no: tnoDoc + 1, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var outDoc = { id: A.uid("dTo"), no: nextNo("transfer_out", "wprod"), type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
       A.toast("اتسجل الصادر · منتظر استلام " + destW.name, "ok");
