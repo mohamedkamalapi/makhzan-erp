@@ -26,6 +26,10 @@
     }
     if (S.db && S.db.org && /صناع السعادة/.test(S.db.org.name || "")) { S.db.org.name = "جلاسبي فارما"; }
     if (S.db) fixNames(S.db);
+    if (S.db && S.db.warehouses && !S.db.warehouses.some(function (w) { return w.id === "wprod"; })) {
+      S.db.warehouses.push({ id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#C2410C", code: "WH-PR", prod: true });
+      save();
+    }
     if (S.db && S.db.users) {
       S.db.users.forEach(function (u) {
         if (!u.editWhs) {
@@ -184,6 +188,15 @@
     return Math.max(0, total);
   }
   function whItems(whId) { return S.db.items.filter(function (i) { return i.wh === whId; }); }
+  /* إجمالي المتاح للصنف في كل الأماكن (المخازن + الإنتاج) */
+  function availByCode(code) {
+    var m = stockMap(), total = 0;
+    S.db.items.forEach(function (i) {
+      if ((i.code || i.barcode || i.name) !== code) return;
+      total += m[i.id + "|" + i.wh] || 0;
+    });
+    return Math.max(0, total);
+  }
 
   /* quantity breakdown */
   function parts(item, qty) {
@@ -635,6 +648,7 @@
     if (u.role === "owner") return "المالك · كل الصلاحيات";
     if (u.role === "keeper") { var hw = S.db.warehouses.filter(function (x) { return x.id === u.homeWh; })[0]; return "أمين مخزن · " + (hw ? hw.name : ""); }
     if (u.role === "accountant") return "محاسب";
+    if (u.role === "production") return "إنتاج";
     if (u.role === "branch") {
       var b = S.db.branches.filter(function (x) { return x.id === u.branch; })[0];
       return "دخول فرع · " + (b ? b.name : "");
@@ -793,7 +807,7 @@
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
-    roleLabel: roleLabel, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
+    roleLabel: roleLabel, availByCode: availByCode, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
   /* ---------- boot ---------- */

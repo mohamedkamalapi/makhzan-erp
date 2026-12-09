@@ -137,7 +137,7 @@
     var whs = A.visibleWarehouses();
     var all = S.db.items;
     var totalPieces = all.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
-    var low = all.filter(function (i) { return A.stockState(i).cls !== "green"; });
+    var low = all.filter(function (i) { return (i.min || 0) > 0 && A.availByCode(i.code || i.barcode || i.name) < i.min; });
     var nearExp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
     var monthDamages = S.db.docs.filter(function (d) {
       return d.type === "damage" && A.daysLeft(d.date) > -30;
@@ -240,11 +240,14 @@
     var q = (r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
+    var prodQty = A.whStock("wprod");
+    var whQty = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; }).reduce(function (t2, x) { return t2 + A.whStock(x.id); }, 0);
     var html = '<div class="wh-banner compact">' +
       '<div class="wh-banner-row">' + whMark(w, 34) +
         '<div class="wh-banner-txt"><h1>' + esc(w.name) + '</h1>' +
         '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div>" +
         '<span class="spacer"></span>' +
+        '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>" +
       "</div></div>";
 
     var tabs = [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"], ["count", "الجرد", "check"]];

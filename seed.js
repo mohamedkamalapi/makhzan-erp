@@ -21,7 +21,8 @@
     var warehouses = [
       { id: "w5000", name: "مخزن الـ5000", short: "5000", color: "#0A6BFF", code: "WH-5000" },
       { id: "wglass", name: "مخزن جلاسبي", short: "جلاسبي", color: "#6E56CF", code: "WH-GL" },
-      { id: "wplastic", name: "مخزن البلاستيك", short: "بلاستيك", color: "#0E9AA7", code: "WH-PL" }
+      { id: "wplastic", name: "مخزن البلاستيك", short: "بلاستيك", color: "#0E9AA7", code: "WH-PL" },
+      { id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#C2410C", code: "WH-PR", prod: true }
     ];
 
     var categories = [
@@ -213,6 +214,25 @@
         perms: ["sales"], whs: ["w5000", "wglass", "wplastic"], branch: "b1"
       }
     ];
+
+    /* منتج نهائي مركون عند الإنتاج (نفس أكواد المخازن) */
+    var prodItems = items.filter(function (i) { return i.code === "100001" || i.code === "100002"; }).map(function (src, ix) {
+      var c = JSON.parse(JSON.stringify(src));
+      c.id = "itP" + (ix + 1);
+      c.wh = "wprod";
+      return c;
+    });
+    items = items.concat(prodItems);
+
+    users.push({
+      id: "u6", name: "مسؤول الإنتاج", username: "prod", password: "1234", role: "production",
+      homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null
+    });
+
+    docs.push({
+      id: "dP1", type: "adjust", no: 1, wh: "wprod", party: null, date: daysAgo(0), note: "رصيد افتتاحي عند الإنتاج",
+      by: "مسؤول الإنتاج", lines: [{ item: "itP1", qty: 240, dir: 1 }, { item: "itP2", qty: 120, dir: 1 }]
+    });
 
     return {
       version: 4,

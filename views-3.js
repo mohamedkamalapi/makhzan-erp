@@ -464,7 +464,7 @@
           '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0642\u0637\u0639\u0629</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
           '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
           S.db.warehouses.map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
-          '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th></tr></thead><tbody>' +
+          '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th><th>الإجمالي المتاح</th></tr></thead><tbody>' +
           rows.map(function (g) {
             var it = (g.items && g.items[0]) || null;
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
@@ -476,7 +476,7 @@
               "<td>" + (it ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
               "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
               S.db.warehouses.map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
-              "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td></tr>";
+              "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td><td class='b'>" + fmt(g.bal) + "</td></tr>";
           }).join("") +
           "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
     } else {
@@ -582,7 +582,7 @@
     ["accounting", "الحسابات", "wallet"],
     ["settings", "الإعدادات", "settings"]
   ];
-  var ROLES = [["owner", "مالك"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["branch", "فرع"]];
+  var ROLES = [["owner", "مالك"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["production", "إنتاج"], ["branch", "فرع"]];
 
   function usersView() {
     var html = '<div class="tabs-row"><h2>المستخدمون والصلاحيات</h2><span class="chip line num">' + S.db.users.length + '</span><span class="spacer"></span>' +

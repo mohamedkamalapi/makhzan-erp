@@ -491,7 +491,7 @@
   function docForm(meta) {
     printAfterSave = false;
     var type = draft.type;
-    var whs = A.visibleWarehouses();
+    var whs = A.visibleWarehouses().filter(function (w) { return w.id !== "wprod"; });
     var title = "تسجيل " + meta.full;
     var code = meta.prefix + "-" + nextNo(type);
     var html = '<div class="page-head"><div class="ttl">' +
