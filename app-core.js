@@ -6,7 +6,7 @@
   var S = {
     db: null,
     user: null,
-    ui: { navOpen: false, groupOpen: (function(){ try { return JSON.parse(localStorage.getItem("makhzan_nav_v1")||"{}")||{}; } catch(e){ return {}; } })() }
+    ui: { navOpen: false, groupOpen: {} }
   };
 
   /* ---------- storage ---------- */
@@ -705,8 +705,9 @@
   }
   function navGroup(key, ico, label, children, activeChild) {
     var open = S.ui.groupOpen[key] === true;
+    var dot = key === "stock" ? '<span class="dot" style="background:#C2410C"></span>' : "";
     return '<div class="nav-group' + (open ? "" : " collapsed") + '">' +
-      '<div class="nav-label" data-act="toggle-group" data-key="' + key + '"><span style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;display:inline-flex">' + icon(ico) + "</span>" + label + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
+      '<div class="nav-label" data-act="toggle-group" data-key="' + key + '"><span style="display:flex;align-items:center;gap:8px">' + dot + '<span style="width:16px;height:16px;display:inline-flex">' + icon(ico) + "</span>" + label + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
       '<div class="nav-children">' + children + "</div></div>";
   }
 
@@ -920,7 +921,6 @@
         S.ui.groupOpen[key] = true;
         if (key.indexOf("wh-") === 0) S.ui.groupOpen["stock"] = true;
       }
-      try { localStorage.setItem("makhzan_nav_v1", JSON.stringify(S.ui.groupOpen)); } catch (e2) {}
       var sb = $("#sidebar");
       if (sb) sb.innerHTML = sidebar();
       return;
