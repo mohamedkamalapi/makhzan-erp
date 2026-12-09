@@ -118,7 +118,7 @@
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", monthDamages ? "var(--red)" : "") +
       "</div>";
 
-    if (A.can("accounting") && window.__whCards) {
+    if (S.user && S.user.role === "accountant" && window.__whCards) {
       html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>' + window.__whCards();
     }
 
