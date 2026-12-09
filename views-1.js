@@ -141,13 +141,35 @@
     var fail = function () {
       document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
     };
-    if (!user) { fail(); return; }
     var done = function () {
       S.user = user;
       A.setSession(user.id);
       if (A.startSync) A.startSync();
       A.go("#/");
     };
+    if (!user) {
+      /* first sign-in on a device with no local user list: ask the server directly */
+      var cs0 = window.CloudSync;
+      if (!cs0 || !cs0.login) { fail(); return; }
+      cs0.login(u.toLowerCase() + "@makhzan.app", p).then(function (res) {
+        if (!res || !res.ok) { fail(); return; }
+        var pr = res.profile || {};
+        user = {
+          id: pr.id || u.toLowerCase(),
+          username: (pr.username || u).toLowerCase(),
+          name: pr.name || u,
+          role: pr.role || "store",
+          editWhs: pr.edit_whs || [],
+          viewWhs: pr.view_whs || [],
+          homeWh: pr.home_wh || null
+        };
+        if (!S.db.users) S.db.users = [];
+        var dup = S.db.users.filter(function (x) { return x.username === user.username; })[0];
+        if (dup) { user = dup; } else { S.db.users.push(user); try { A.save(); } catch (e) {} }
+        done();
+      }).catch(fail);
+      return;
+    }
     /* the local hash stays as the fallback: a server hiccup never locks anyone out */
     var localCheck = function () {
       var check;
