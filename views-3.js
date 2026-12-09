@@ -20,7 +20,7 @@
 
     if (tab === "balances") {
       html += '<div class="card"><div class="card-head"><h2>أرصدة المخازن</h2><span class="spacer"></span><span class="lock">' + icon("lock") + "قراءة فقط</span></div>" +
-        '<div class="table-wrap"><table class="table"><thead><tr><th>المخزن</th><th>منتج نهائي</th><th>مواد خام</th><th>إجمالي القطع</th><th>كراتين مكافئة</th><th>تنبيهات</th></tr></thead><tbody>' +
+        '<div class="table-wrap desktop-only"><table class="table"><thead><tr><th>المخزن</th><th>منتج نهائي</th><th>مواد خام</th><th>إجمالي القطع</th><th>كراتين مكافئة</th><th>تنبيهات</th></tr></thead><tbody>' +
         S.db.warehouses.map(function (w) {
           var items = A.whItems(w.id);
           var fin = items.filter(function (i) { return i.kind !== "raw"; });
