@@ -11,7 +11,10 @@
     return "\u0641\u064a " + fmt(stock.length) + " \u0645\u062e\u0627\u0632\u0646" + (hasProd ? " + \u0627\u0644\u0625\u0646\u062a\u0627\u062c" : "");
   }
   function batchChip(it) {
-    return it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
+    if (!it) return "";
+    var bs = A.batchInfo(it.id, it.wh) || [];
+    if (bs.length > 1) return ' <span class="chip line num">' + fmt(bs.length) + " \u0628\u0627\u062a\u0634\u0627\u062a</span>";
+    return it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
   }
   function kindChip(kind) {
     return kind === "raw"
