@@ -385,6 +385,7 @@
 
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2><span class="spacer"></span>' +
         (isProdWh && tab === "in" && canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="prod-in">' + icon("in") + "إضافة وارد</button>" : "") +
+        (isProdWh && tab === "out" && canEdit && A.canEdit("stock") ? '<a class="btn sm primary" href="#/transfer-new" data-nav>' + icon("plus") + "تحويل جديد</a>" : "") +
         (canEdit && adds[tab] && (isProdWh || addOk[tab]) ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
         "</div>" + whDocs(docs, "مفيش حركات في المخزن ده") + "</div>";
     }
