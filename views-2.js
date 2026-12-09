@@ -77,8 +77,8 @@
 
     html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>التواريخ والحد الأدنى</h2></div>' +
       '<div class="row-3">' +
-        '<div class="field"><label>تاريخ الإنتاج</label><input class="input num" name="prod" type="date" value="' + it.prod + '" required></div>' +
-        '<div class="field"><label>تاريخ الانتهاء</label><input class="input num" name="exp" type="date" value="' + it.exp + '" required></div>' +
+        '<div class="field"><label>تاريخ الإنتاج</label>' + A.dateField('name="prod" required', it.prod) + '</div>' +
+        '<div class="field"><label>تاريخ الانتهاء</label>' + A.dateField('name="exp" required', it.exp) + '</div>' +
         '<div class="field"><label>حد الطلب (قطعة)</label><input class="input num" name="min" type="number" min="0" value="' + it.min + '"></div>' +
       "</div>";
 
@@ -516,7 +516,7 @@
       (type === "damage"
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
         : isProdOut ? destField() : partyField(type)) +
-      '<div class="field"><label>التاريخ</label><input class="input num" type="date" name="date" value="' + draft.date + '"></div>' +
+      '<div class="field"><label>التاريخ</label>' + A.dateField('name="date"', draft.date) + '</div>' +
       "</div></div>";
 
     html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
@@ -706,8 +706,8 @@
           '<div class="field"><label>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</label><input class="input num" name="barcode" value="' + barcode + '"></div>' +
         "</div>" +
         '<div class="two-fields" style="margin-top:12px">' +
-          '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0625\u0646\u062a\u0627\u062c</label><input class="input num" type="date" name="prod" value="' + A.todayISO() + '"></div>' +
-          '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</label><input class="input num" type="date" name="exp"></div>' +
+          '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0625\u0646\u062a\u0627\u062c</label>' + A.dateField('name="prod"', A.todayISO()) + '</div>' +
+          '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</label>' + A.dateField('name="exp"', "") + '</div>' +
         "</div>" +
         '<div class="two-fields" style="margin-top:12px">' +
           '<div class="field"><label>\u0627\u0644\u0643\u0631\u062a\u0648\u0646\u0629 \u0641\u064a\u0647\u0627 \u0643\u0627\u0645 \u0639\u0644\u0628\u0629</label><input class="input num" type="number" min="0" name="ppb" value="12"></div>' +

@@ -6,7 +6,7 @@
   var S = {
     db: null,
     user: null,
-    ui: { navOpen: false, groupOpen: { stock: true, purchases: true, sales: true } }
+    ui: { navOpen: false, groupOpen: (function(){ try { return JSON.parse(localStorage.getItem("makhzan_nav_v1")||"{}")||{}; } catch(e){ return {}; } })() }
   };
 
   /* ---------- storage ---------- */
@@ -327,6 +327,31 @@
     if (d <= T[0]) return { tone: "green", label: lbl, cls: "lime", days: d };
     return { tone: "green", label: "سليم · " + d + " يوم", cls: "green", days: d };
   }
+  var __dtSeq = 0;
+  function fmtDMY(iso) {
+    var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+  }
+  function isoFromDMY(txt) {
+    var t = String(txt || "").trim().replace(/[^0-9]/g, "/").replace(/\/+/g, "/");
+    var p = t.split("/").filter(Boolean);
+    if (p.length !== 3) return "";
+    var d = parseInt(p[0], 10), mo = parseInt(p[1], 10), y = parseInt(p[2], 10);
+    if (y < 100) y += 2000;
+    if (!(d >= 1 && d <= 31) || !(mo >= 1 && mo <= 12) || y < 1900 || y > 2200) return "";
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+    return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
+  /* dd/mm/yyyy text field + calendar button, while the real value stays ISO in a native date input */
+  function dateField(attrs, value) {
+    var id = "dt" + (++__dtSeq);
+    return '<span class="dtf">' +
+      '<input class="input num dtf-txt" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" value="' + (value ? fmtDMY(value) : "") + '" data-dt-txt="' + id + '">' +
+      '<button type="button" class="dtf-cal" data-act="dt-open" data-dt="' + id + '" aria-label="تقويم">' + icon("calendar") + "</button>" +
+      '<input class="dtf-native" id="' + id + '" type="date" value="' + esc(value || "") + '" ' + (attrs || "") + ">" +
+      "</span>";
+  }
   function expDate(item, full) {
     if (!item || !item.exp) return "—";
     var ex = expState(item);
@@ -643,8 +668,8 @@
     return '<div class="flt-bar">' +
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
         opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
-      '<label class="flt"><span>من</span><input type="date" class="input" data-chg="flt" data-k="from" value="' + esc(f.from) + '"></label>' +
-      '<label class="flt"><span>إلى</span><input type="date" class="input" data-chg="flt" data-k="to" value="' + esc(f.to) + '"></label>' +
+      '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
+      '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
       '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
       '<label class="flt"><span>الصنف</span><select class="select" data-chg="flt" data-k="item">' + opt("", "كل الأصناف", f.item) + its.map(function (i) { return opt(i.id, i.name, f.item); }).join("") + "</select></label>" +
       (fltActive() ? '<button type="button" class="btn sm" data-act="flt-clear">مسح الفلتر</button>' : "") + "</div>";
@@ -679,7 +704,7 @@
       (badge ? '<span class="badge num">' + badge + "</span>" : "") + "</a>";
   }
   function navGroup(key, ico, label, children, activeChild) {
-    var open = S.ui.groupOpen[key] !== false;
+    var open = S.ui.groupOpen[key] === true;
     return '<div class="nav-group' + (open ? "" : " collapsed") + '">' +
       '<div class="nav-label" data-act="toggle-group" data-key="' + key + '"><span style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;display:inline-flex">' + icon(ico) + "</span>" + label + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
       '<div class="nav-children">' + children + "</div></div>";
@@ -698,7 +723,8 @@
     }).join("");
   }
   function whGroup(w, active) {
-    return '<div class="nav-group"><div class="nav-label" data-act="toggle-group" data-key="wh-' + w.id + '">' +
+    var open = S.ui.groupOpen['wh-' + w.id] === true;
+    return '<div class="nav-group' + (open ? '' : ' collapsed') + '"><div class="nav-label" data-act="toggle-group" data-key="wh-' + w.id + '">' +
       '<span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + w.color + '"></span>' + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
       '<div class="nav-children">' + whChildren(w, active) + "</div></div>";
   }
@@ -888,9 +914,15 @@
     }
     if (act === "toggle-group") {
       var key = t.getAttribute("data-key");
-      S.ui.groupOpen[key] = S.ui.groupOpen[key] === false;
-      var grp = t.parentElement;
-      grp.classList.toggle("collapsed", S.ui.groupOpen[key] === false);
+      var wasOpen = S.ui.groupOpen[key] === true;
+      S.ui.groupOpen = {};
+      if (!wasOpen) {
+        S.ui.groupOpen[key] = true;
+        if (key.indexOf("wh-") === 0) S.ui.groupOpen["stock"] = true;
+      }
+      try { localStorage.setItem("makhzan_nav_v1", JSON.stringify(S.ui.groupOpen)); } catch (e2) {}
+      var sb = $("#sidebar");
+      if (sb) sb.innerHTML = sidebar();
       return;
     }
     if (act === "logout") {
@@ -916,6 +948,35 @@
   });
 
   ACTIONS["go-back"] = function () { if (history.length > 1) { backFlag = true; history.back(); } else go("#/"); };
+  ACTIONS["dt-open"] = function (el) {
+    var n = document.getElementById(el.getAttribute("data-dt"));
+    if (!n) return;
+    try { if (n.showPicker) n.showPicker(); else n.click(); } catch (e) { try { n.click(); } catch (e2) {} }
+  };
+  function dtSyncFromText(el) {
+    var n = document.getElementById(el.getAttribute("data-dt-txt"));
+    if (!n) return;
+    var iso = isoFromDMY(el.value);
+    n.value = iso;
+    n.dispatchEvent(new Event("change", { bubbles: true }));
+    if (iso) el.value = fmtDMY(iso);
+  }
+  document.addEventListener("blur", function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains("dtf-txt")) dtSyncFromText(e.target);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target && e.target.classList && e.target.classList.contains("dtf-txt")) {
+      e.preventDefault();
+      dtSyncFromText(e.target);
+    }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains("dtf-txt")) { dtSyncFromText(t); return; }
+    if (!t || !t.classList || !t.classList.contains("dtf-native")) return;
+    var txt = t.parentNode && t.parentNode.querySelector(".dtf-txt");
+    if (txt) txt.value = fmtDMY(t.value);
+  });
   ACTIONS["rep-wh"] = function (el) { S.ui.repWh = el.getAttribute("data-w"); keepScroll = true; render(); };
   ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all" }; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
@@ -930,7 +991,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,

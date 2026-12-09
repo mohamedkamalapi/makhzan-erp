@@ -1252,3 +1252,11 @@ a.row{text-decoration:none;color:inherit}
 .wh-layout{display:block}
 .wh-layout > .wh-main{min-width:0}
 .exp-color-cell b{direction:ltr;unicode-bidi:isolate;font-family:inherit;letter-spacing:.3px}
+
+/* dd/mm/yyyy date field with its own calendar button */
+.dtf{position:relative;display:flex;align-items:center;gap:6px;width:100%}
+.dtf .dtf-txt{flex:1 1 auto;min-width:0;text-align:start;direction:ltr;unicode-bidi:isolate}
+.dtf .dtf-cal{flex:0 0 auto;width:34px;height:38px;border:1px solid var(--line);background:#fff;border-radius:11px;display:grid;place-items:center;cursor:pointer;color:var(--blue-mid)}
+.dtf .dtf-cal svg{width:17px;height:17px}
+.dtf .dtf-cal:hover{background:#F2F6FD;border-color:#CBDAF2}
+.dtf .dtf-native{position:absolute;inset-inline-end:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}

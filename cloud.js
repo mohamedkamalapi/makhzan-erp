@@ -1,14 +1,24 @@
-/* Cloud sync layer (Firestore). Inert until firebase-config.js defines window.FIREBASE_CONFIG. */
+/* Cloud sync layer (Supabase REST). Inert until supabase-config.js defines window.SUPABASE_CONFIG. */
 (function () {
-  var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var db = null, fs = null, authMod = null;
+  var TABLE = "kv";
   var S = null, rerender = null;
   var last = {};        // sliceKey -> JSON string already written
   var pending = null;   // debounce timer
   var ready = false;
-  function appKey() { return window.APP_KEY || ""; }
 
-  function cfg() { return window.FIREBASE_CONFIG || null; }
+  function appKey() { return window.APP_KEY || ""; }
+  function cfg() { return window.SUPABASE_CONFIG || null; }
+
+  function base() {
+    var c = cfg();
+    return c ? String(c.url).replace(/\/+$/, "") + "/rest/v1/" + TABLE : "";
+  }
+  function headers(extra) {
+    var c = cfg();
+    var h = { apikey: c.key, "x-app-key": appKey(), "Content-Type": "application/json" };
+    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    return h;
+  }
 
   /* ---------- slice helpers (pure) ---------- */
   function slices(d) {
@@ -57,76 +67,55 @@
     return out;
   }
 
-  function parseKey(k) { var p = k.split("/"); return { coll: p[0], id: p[1] }; }
-
-  /* ---------- firebase boot ---------- */
-  function init() {
-    var c = cfg();
-    return import(SDK + "firebase-app.js").then(function (appMod) {
-      return Promise.all([import(SDK + "firebase-firestore.js"), import(SDK + "firebase-auth.js")]).then(function (mods) {
-        fs = mods[0]; authMod = mods[1];
-        var app = appMod.initializeApp(c);
-        try {
-          db = fs.initializeFirestore(app, {
-            localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() })
-          });
-        } catch (e) {
-          db = fs.getFirestore(app);
-        }
-        if (c.useAuth) {
-          return authMod.getAuth(app).authStateReady().then(function () {
-            var au = authMod.getAuth(app);
-            if (au.currentUser) return null;
-            return authMod.signInAnonymously(au).catch(function () { return null; });
-          });
-        }
-        return null;
+  /* ---------- transport ---------- */
+  function readAll() {
+    return fetch(base() + "?select=k,v", { headers: headers() }).then(function (r) {
+      if (!r.ok) throw new Error("read " + r.status);
+      return r.json();
+    }).then(function (rows) {
+      var parts = {};
+      (rows || []).forEach(function (row) {
+        if (row && row.k) parts[row.k] = row.v;
+        last[row.k] = JSON.stringify(row.v);
       });
+      return parts;
     });
   }
 
-  function readAll() {
-    var getDoc = fs.getDoc, getDocs = fs.getDocs, doc = fs.doc, coll = fs.collection;
-    var keys = ["state/meta", "state/counts", "state/transfers"];
-    return Promise.all([
-      getDoc(doc(db, "state", "meta")),
-      getDoc(doc(db, "state", "counts")),
-      getDoc(doc(db, "state", "transfers")),
-      appKey() ? getDocs(fs.query(coll(db, "items"), fs.where("k", "==", appKey()))) : getDocs(coll(db, "items")),
-      appKey() ? getDocs(fs.query(coll(db, "months"), fs.where("k", "==", appKey()))) : getDocs(coll(db, "months"))
-    ]).then(function (res) {
-      var parts = {};
-      res.slice(0, 3).forEach(function (snap, ix) {
-        if (snap.exists()) parts[keys[ix]] = snap.data().v;
-      });
-      res[3].forEach(function (d) { parts["items/" + d.id] = d.data().v || []; });
-      res[4].forEach(function (d) { parts["months/" + d.id] = d.data().v || []; });
-      return parts;
-    });
+  function upsert(rows) {
+    if (!rows.length) return Promise.resolve();
+    return fetch(base(), {
+      method: "POST",
+      headers: headers({ Prefer: "resolution=merge-duplicates,return=minimal" }),
+      body: JSON.stringify(rows)
+    }).then(function (r) { if (!r.ok) throw new Error("write " + r.status); });
+  }
+
+  function remove(keys) {
+    if (!keys.length) return Promise.resolve();
+    var q = "?k=in.(" + keys.map(function (k) { return '"' + k.replace(/"/g, '\\"') + '"'; }).join(",") + ")";
+    return fetch(base() + q, { method: "DELETE", headers: headers({ Prefer: "return=minimal" }) })
+      .then(function (r) { if (!r.ok) throw new Error("delete " + r.status); });
   }
 
   function writeChanged(d) {
     var now = slices(d);
     var stamp = Date.now();
     now["state/meta"].stamp = stamp;
-    var jobs = [];
-    var setDoc = fs.setDoc, doc = fs.doc, deleteDoc = fs.deleteDoc;
+    var rows = [], dead = [];
     Object.keys(now).forEach(function (k) {
       var json = JSON.stringify(now[k]);
       if (last[k] === json) return;
       last[k] = json;
-      var pk = parseKey(k);
-      jobs.push(setDoc(doc(db, pk.coll, pk.id), { v: now[k], at: Date.now(), k: appKey() }));
+      rows.push({ k: k, v: now[k], at: new Date().toISOString() });
     });
     Object.keys(last).forEach(function (k) {
       if (now[k] !== undefined) return;
-      var pk = parseKey(k);
-      jobs.push(deleteDoc(doc(db, pk.coll, pk.id)));
+      dead.push(k);
       delete last[k];
     });
-    return Promise.all(jobs).then(function (r) {
+    return Promise.all([upsert(rows), remove(dead)]).then(function () {
       d.cloudStamp = stamp;
-      return r;
     });
   }
 
@@ -144,34 +133,37 @@
   function start(state, rerenderFn) {
     S = state; rerender = rerenderFn;
     if (!cfg()) return;
-    init().then(function () {
+    readAll().then(function (parts) {
       ready = true;
-      return readAll().then(function (parts) {
-        var remote = assemble(parts);
-        var remoteHas = (remote.items || []).length || (remote.docs || []).length ||
-          (remote.users || []).length || (remote.warehouses || []).length;
-        var localHas = (S.db.items || []).length || (S.db.docs || []).length;
-        if (remoteHas) {
-          var localStamp = Number(S.db.cloudStamp || 0);
-          var remoteStamp = Number((parts["state/meta"] || {}).stamp || 0);
-          if (!localHas || remoteStamp >= localStamp) {
-            var merged = remote;
-            merged.cloudStamp = remoteStamp;
-            S.db = merged;
-            if (S.user) {
-              S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
-            }
-            try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
-            if (rerender) rerender();
+      var remote = assemble(parts);
+      var remoteHas = (remote.items || []).length || (remote.docs || []).length ||
+        (remote.users || []).length || (remote.warehouses || []).length;
+      var localHas = (S.db.items || []).length || (S.db.docs || []).length;
+      if (remoteHas) {
+        var localStamp = Number(S.db.cloudStamp || 0);
+        var remoteStamp = Number((parts["state/meta"] || {}).stamp || 0);
+        if (!localHas || remoteStamp >= localStamp) {
+          var merged = remote;
+          merged.cloudStamp = remoteStamp;
+          S.db = merged;
+          if (S.user) {
+            S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
           }
-        } else if (localHas) {
-          writeChanged(S.db).catch(function () {});
+          try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
+          if (rerender) rerender();
         }
-      });
+      } else if (localHas) {
+        writeChanged(S.db).catch(function () {});
+      }
     }).catch(function (e) {
       if (window.console) console.warn("cloud start failed", e && e.message);
     });
   }
 
-  window.CloudSync = { start: start, push: push, enabled: function () { return !!cfg(); }, ready: function () { return ready; }, _slices: slices, _assemble: assemble };
+  window.CloudSync = {
+    start: start, push: push,
+    enabled: function () { return !!cfg(); },
+    ready: function () { return ready; },
+    _slices: slices, _assemble: assemble
+  };
 })();
