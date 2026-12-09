@@ -324,25 +324,22 @@
     var tone = { green: "#0B7A45", lime: "#5E8A10", orange: "#C46A0A", deep: "#C2410C", red: "#C0313A", dead: "#8B1A22" };
     var soft = { green: "#E9F9EF", lime: "#EAF5D3", orange: "#FFF0E4", deep: "#FBD9C8", red: "#FAD3D5", dead: "#FAD3D5" };
 
-    function card(it) {
+    function block(it) {
       var ex = A.expState(it), st = A.stockState(it), qty = A.itemStock(it);
       var fields = [];
-      if (on("code")) fields.push("<span>الكود <b>" + esc(it.code || "—") + "</b></span>");
+      if (on("code")) fields.push("<span>كود الصنف <b>" + esc(it.code || "—") + "</b></span>");
       if (on("barcode")) fields.push("<span>الباركود <b>" + esc(it.barcode || "—") + "</b></span>");
       if (on("prod")) fields.push("<span>الإنتاج <b>" + A.fmtDate(it.prod) + "</b></span>");
       if (on("exp")) fields.push("<span>الانتهاء <b>" + A.fmtDate(it.exp) + "</b></span>");
-      var units = "";
-      if (on("units")) {
-        var p = A.parts(it, qty);
-        units = "<div class='cu'><span><b>" + fmt(p.cartons) + "</b>كرتونة</span><span><b>" + fmt(p.boxes) + "</b>علبة</span><span><b>" + fmt(p.pieces) + "</b>قطعة</span></div>";
-      }
+      var p = A.parts(it, qty);
+      var units = "<div class='cu'><span><b>" + fmt(p.cartons) + "</b>كرتونة</span><span><b>" + fmt(p.boxes) + "</b>علبة</span><span><b>" + fmt(p.pieces) + "</b>قطعة</span></div>";
       var st1 = on("status")
         ? "<div class='cs'><span style='color:" + (tone[ex.cls] || "#0B7A45") + ";background:" + (soft[ex.cls] || "#E9F9EF") + "'>" + (ex.days < 0 ? "منتهي" : "باقي " + ex.days + " يوم") + "</span>" +
           (st.cls !== "green" ? "<span style='color:#B94F26;background:#FFF0E4'>" + st.label + "</span>" : "") + "</div>"
         : "";
-      return "<td class='card'><div class='cr'><div class='cn'>" + esc(it.name) + "</div>" +
+      return "<div class='it'><div class='cr'><div class='cn'>" + esc(it.name) + "</div>" +
         (on("qty") ? "<div class='cq'><b>" + fmt(qty) + "</b><i>قطعة</i></div>" : "") + "</div>" +
-        (fields.length ? "<div class='cf'>" + fields.join("") + "</div>" : "") + units + st1 + "</td>";
+        (fields.length ? "<div class='cf'>" + fields.join("") + "</div>" : "") + units + st1 + "</div>";
     }
 
     var body = "";
@@ -357,13 +354,10 @@
       });
       groups.sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
       groups.forEach(function (g) {
-        body += "<div class='cat'><span>" + esc(g.name) + "</span><i>" + g.items.length + " صنف</i></div>";
-        var cells = g.items.map(card);
-        for (var k = 0; k < cells.length; k += 2) body += "<table class='grid'><tr>" + cells[k] + (cells[k + 1] || "<td class='card empty'></td>") + "</tr></table>";
+        body += "<div class='cat'><span>" + esc(g.name) + "</span><i>" + g.items.length + " صنف</i></div>" + g.items.map(block).join("");
       });
     } else {
-      var all = f.list.map(card);
-      for (var k2 = 0; k2 < all.length; k2 += 2) body += "<table class='grid'><tr>" + all[k2] + (all[k2 + 1] || "<td class='card empty'></td>") + "</tr></table>";
+      body = f.list.map(block).join("");
     }
     var total = f.list.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
     var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>أصناف " + esc(wh.name) + "</title><style>" +
@@ -372,22 +366,20 @@
       "h1{font-size:18px;margin:0 0 3px}p.m{font-size:10.5px;color:#64748B;margin:0 0 8px}" +
       ".cat{display:flex;align-items:center;gap:8px;background:#EFF5FF;color:#0A4FCB;border-radius:8px;padding:5px 9px;margin:8px 0 4px;font-size:11.5px;font-weight:800}" +
       ".cat i{font-style:normal;font-size:10px;color:#5B76A8;font-weight:700}" +
-      "table.grid{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed}" +
-      "td.card{border:1px solid #E2EAF6;border-radius:10px;padding:7px 8px;vertical-align:top}" +
-      "td.card.empty{border:0}" +
-      ".cr{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}" +
-      ".cn{font-size:11.5px;font-weight:800;line-height:1.35}" +
-      ".cq{text-align:center;white-space:nowrap}.cq b{font-size:14px;font-weight:800;color:#0A6BFF}.cq i{font-style:normal;font-size:9px;color:#64748B;margin-inline-start:2px}" +
-      ".cf{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:5px;font-size:9.5px;color:#64748B}.cf b{color:#0B1F3A;font-weight:700}" +
-      ".cu{display:flex;gap:4px;margin-top:5px}.cu span{border:1px solid #DCE9FF;background:#F4F8FF;border-radius:6px;padding:1px 5px;font-size:9.5px;font-weight:700;color:#12305F}" +
-      ".cu b{font-size:11px;font-weight:800;margin-inline-end:2px}" +
-      ".cs{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}.cs span{font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px}" +
-      "tfoot td{border-top:2px solid #0A6BFF;padding-top:6px;font-size:11px;font-weight:800}" +
+      ".it{border:1px solid #E2EAF6;border-radius:10px;padding:8px 10px;margin-bottom:6px;page-break-inside:avoid;break-inside:avoid}" +
+      ".cr{display:flex;align-items:baseline;justify-content:space-between;gap:10px}" +
+      ".cn{font-size:12px;font-weight:800;line-height:1.4}" +
+      ".cq{white-space:nowrap}.cq b{font-size:16px;font-weight:800;color:#0A6BFF}.cq i{font-style:normal;font-size:9.5px;color:#64748B;margin-inline-start:3px}" +
+      ".cf{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:10px;color:#64748B}.cf b{color:#0B1F3A;font-weight:700}" +
+      ".cu{display:flex;gap:6px;margin-top:6px}.cu span{border:1px solid #DCE9FF;background:#F4F8FF;border-radius:7px;padding:2px 8px;font-size:10px;font-weight:700;color:#12305F}" +
+      ".cu b{font-size:12.5px;font-weight:800;margin-inline-end:3px}" +
+      ".cs{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.cs span{font-size:9.5px;font-weight:800;padding:1.5px 6px;border-radius:5px}" +
+      ".tot{border-top:2px solid #0A6BFF;margin-top:8px;padding-top:7px;font-size:11.5px;font-weight:800}" +
       "</style></head><body>" +
       "<h1>" + esc(wh.name) + " · " + (f.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h1>" +
       "<p class='m'>" + A.fmtDate(A.todayISO()) + " · " + esc(filterText(f, wh)) + " · " + fmt(f.list.length) + " صنف</p>" +
       body +
-      "<table class='grid'><tfoot><tr><td colspan='2'>إجمالي القطع: " + fmt(total) + "</td></tr></tfoot></table>" +
+      "<div class='tot'>إجمالي القطع: " + fmt(total) + "</div>" +
       "</body></html>";
     var fr = document.createElement("iframe");
     fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
@@ -444,28 +436,39 @@
     var list = rows();
     if (!list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
     var H = head();
+    var tBal = list.reduce(function (s, g) { return s + g.bal; }, 0);
     var body = list.map(function (g) {
-      return "<tr><td class='c n'>" + esc(g.code || "—") + "</td><td>" + esc(g.name) + "</td><td>" + esc(g.cat || "") +
-        "</td><td class='c b'>" + fmt(g.inQ) + "</td><td class='c b'>" + fmt(g.outQ) + "</td><td class='c b'>" + fmt(g.bal) + "</td>" +
-        S.db.warehouses.map(function (w) { return "<td class='c'>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
-        "<td class='c b'>" + fmt(g.bal) + "</td></tr>";
+      var it = (g.items && g.items[0]) || null;
+      var p = it ? A.parts(it, g.bal) : null;
+      var units = p ? "<div class='cu'><span><b>" + fmt(p.cartons) + "</b>كرتونة</span><span><b>" + fmt(p.boxes) + "</b>علبة</span><span><b>" + fmt(p.pieces) + "</b>قطعة</span></div>" : "";
+      var whs = "<div class='whs'>" + S.db.warehouses.map(function (w) {
+        return "<span>" + esc(w.short || w.name) + ": <b>" + fmt(g.by[w.id] || 0) + "</b></span>";
+      }).join("") + "</div>";
+      return "<div class='it'><div class='cr'><div class='cn'>" + esc(g.name) + "</div><div class='cq'><b>" + fmt(g.bal) + "</b><i>قطعة</i></div></div>" +
+        "<div class='cf'><span>كود الصنف <b>" + esc(g.code || "—") + "</b></span><span>الفئة <b>" + esc(g.cat || "—") + "</b></span>" +
+        (it ? "<span>الإنتاج <b>" + A.fmtDate(it.prod) + "</b></span><span>الانتهاء <b>" + A.fmtDate(it.exp) + "</b></span>" : "") +
+        "<span>وارد <b>" + fmt(g.inQ) + "</b></span><span>صادر <b>" + fmt(g.outQ) + "</b></span></div>" +
+        units + whs + "</div>";
     }).join("");
-    var tIn = list.reduce(function (s, g) { return s + g.inQ; }, 0), tOut = list.reduce(function (s, g) { return s + g.outQ; }, 0), tBal = list.reduce(function (s, g) { return s + g.bal; }, 0);
     var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>الأصناف على المخازن</title>" +
-      "<style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}" +
+      "<style>@page{size:A4;margin:10mm}*{box-sizing:border-box}" +
       "body{font-family:Almarai,Segoe UI,Arial,sans-serif;color:#0B1F3A;margin:0}" +
-      "h1{font-size:17px;margin:0 0 4px}p.m{font-size:10.5px;color:#64748B;margin:0 0 10px}" +
-      "table{width:100%;border-collapse:collapse;font-size:10px}" +
-      "th{background:#0A6BFF;color:#fff;padding:6px 4px;text-align:right;font-size:9.5px;white-space:nowrap}" +
-      "td{padding:5px 4px;border-bottom:1px solid #E2EAF6;text-align:right}td.c{text-align:center}td.b{font-weight:800}" +
-      "tr:nth-child(even) td{background:#F7FAFF}" +
-      "tfoot td{border-top:2px solid #0A6BFF;font-weight:800;padding-top:7px;font-size:11px}</style></head><body>" +
+      "h1{font-size:18px;margin:0 0 3px}p.m{font-size:10.5px;color:#64748B;margin:0 0 8px}" +
+      ".it{border:1px solid #E2EAF6;border-radius:10px;padding:8px 10px;margin-bottom:6px;page-break-inside:avoid;break-inside:avoid}" +
+      ".cr{display:flex;align-items:baseline;justify-content:space-between;gap:10px}" +
+      ".cn{font-size:12px;font-weight:800;line-height:1.4}" +
+      ".cq{white-space:nowrap}.cq b{font-size:16px;font-weight:800;color:#0A6BFF}.cq i{font-style:normal;font-size:9.5px;color:#64748B;margin-inline-start:3px}" +
+      ".cf{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:10px;color:#64748B}.cf b{color:#0B1F3A;font-weight:700}" +
+      ".cu{display:flex;gap:6px;margin-top:6px}.cu span{border:1px solid #DCE9FF;background:#F4F8FF;border-radius:7px;padding:2px 8px;font-size:10px;font-weight:700;color:#12305F}" +
+      ".cu b{font-size:12.5px;font-weight:800;margin-inline-end:3px}" +
+      ".whs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:9.5px;color:#64748B}" +
+      ".whs b{color:#12305F;font-weight:800;margin-inline-start:3px}" +
+      ".tot{border-top:2px solid #0A6BFF;margin-top:8px;padding-top:7px;font-size:11.5px;font-weight:800}" +
+      "</style></head><body>" +
       "<h1>الأصناف على المخازن · " + esc(scopeName()) + "</h1>" +
       "<p class='m'>" + A.fmtDate(A.todayISO()) + " · " + list.length + " صنف</p>" +
-      "<table><thead><tr>" + H.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody>" +
-      "<tfoot><tr><td colspan='3'>الإجمالي</td><td class='c'>" + fmt(tIn) + "</td><td class='c'>" + fmt(tOut) + "</td><td class='c'>" + fmt(tBal) + "</td>" +
-      S.db.warehouses.map(function (w) { return "<td class='c'>" + fmt(list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0)) + "</td>"; }).join("") +
-      "<td class='c'>" + fmt(tBal) + "</td></tr></tfoot></table></body></html>";
+      body +
+      "<div class='tot'>إجمالي القطع: " + fmt(tBal) + "</div></body></html>";
     var fr = document.createElement("iframe");
     fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
     document.body.appendChild(fr);
