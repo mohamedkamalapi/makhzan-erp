@@ -64,7 +64,7 @@
       '<div class="row-2" style="margin-top:12px">' +
         '<div class="field"><label>كود الصنف</label><input class="input num" name="code" value="' + esc(it.code) + '" required></div>' +
         '<div class="field"><label>الباركود</label><div style="display:flex;gap:8px">' +
-          '<input class="input num" name="barcode" value="' + esc(it.barcode) + '" required>' +
+          '<input class="input num" name="barcode" value="' + esc(it.barcode) + '">' +
           '<button class="btn icon" type="button" data-act="regen-barcode" title="باركود جديد">' + icon("barcode") + "</button></div></div>" +
       "</div></div>";
 
