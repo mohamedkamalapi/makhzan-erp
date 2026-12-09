@@ -216,7 +216,7 @@
 
     return {
       version: 3,
-      org: { name: "صناع السعادة", sub: "نظام المخازن والحسابات" },
+      org: { name: "جلاسبي فارما", sub: "نظام المخازن والحسابات" },
       warehouses: warehouses,
       categories: categories,
       items: items,

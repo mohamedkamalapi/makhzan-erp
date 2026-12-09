@@ -68,7 +68,8 @@
             '<button class="btn primary block" style="margin-top:16px;height:44px" type="submit">دخول</button>' +
           "</form>" +
         "</div>" +
-        '<div class="login-foot">دخول المالك أو حساب المخزن أو الفرع<br><span class="num">owner · 1234</span></div>' +
+        '<div class="login-foot">دخول المالك أو حساب المخزن أو الفرع<br><span class="num">owner · 1234</span>' +
+          '<br><button class="btn ghost sm" style="margin-top:10px" data-act="toggle-lang">' + (A.lang() === "en" ? "العربية" : "English") + "</button></div>" +
       "</div></div>"
     };
   };

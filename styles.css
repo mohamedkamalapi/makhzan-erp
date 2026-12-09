@@ -607,3 +607,11 @@ button{font-family:inherit;font-size:inherit}
 .rep b{color:#0A4FCB}
 .rep-lbl{color:#2A4C86}
 .rep i{color:#5A76A6}
+.topbar .back-btn{margin-inline-end:2px}
+.topbar .lang-btn{font-size:12px;font-weight:800;letter-spacing:.3px;min-width:40px;color:var(--brand-ink)}
+.topbar-actions{display:flex;align-items:center;gap:6px}
+@media (max-width:920px){
+  html[dir="ltr"] .sidebar{transform:translateX(-100%)}
+  html[dir="ltr"] .sidebar.open{transform:none}
+}
+html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}

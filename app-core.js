@@ -16,6 +16,7 @@
     if (raw) {
       try { S.db = JSON.parse(raw); } catch (e) { S.db = null; }
     }
+    if (S.db && S.db.org && /صناع السعادة/.test(S.db.org.name || "")) { S.db.org.name = "جلاسبي فارما"; }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
       save();
@@ -45,6 +46,8 @@
 
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   function parseD(s) { var p = String(s).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
   function todayISO() {
@@ -54,6 +57,7 @@
   function fmtDate(s) {
     if (!s) return "—";
     var d = parseD(s);
+    if (LANG === "en") return d.getDate() + " " + MONTHS_EN[d.getMonth()] + " " + d.getFullYear();
     return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
   }
   function fmtDateShort(s) {
@@ -215,6 +219,100 @@
   }
   function editableWarehouses() {
     return S.db.warehouses.filter(function (w) { return canEditWh(w.id); });
+  }
+
+  /* ---------- language ---------- */
+  var LANG_KEY = "makhzan_erp_lang";
+  var LANG = "ar";
+  try { LANG = localStorage.getItem(LANG_KEY) || "ar"; } catch (e) { LANG = "ar"; }
+  try {
+    var qlang = new URLSearchParams(location.search).get("lang");
+    if (qlang === "en" || qlang === "ar") { LANG = qlang; localStorage.setItem(LANG_KEY, qlang); }
+  } catch (e) {}
+  var EN = {
+    "لوحة التحكم": "Dashboard", "إدارة المخزون": "Inventory", "الحسابات": "Accounts", "الإعدادات": "Settings",
+    "خروج": "Sign out", "المخازن": "Warehouses", "الحركات": "Movements", "الرئيسية": "Home",
+    "الأصناف": "Items", "مشتريات": "Purchases", "مبيعات": "Sales", "مرتجعات": "Returns", "حركات": "Log", "هوالك": "Damages",
+    "منتج نهائي": "Finished goods", "مواد خام": "Raw materials", "إجمالي القطع": "Total pieces", "في المخزن": "In stock",
+    "تنبيهات": "Alerts", "إجمالي الأصناف": "Total items", "أصناف محتاجة متابعة": "Items to watch",
+    "هوالك آخر 30 يوم": "Damages, 30 days", "تقارير سريعة": "Quick reports", "فواتير التوريد": "Supply invoices",
+    "أذون الصرف": "Issue notes", "المرتجعات": "Returns", "الهوالك": "Damages", "أقرب أصناف للانتهاء": "Nearest expiry",
+    "آخر الحركات": "Recent movements", "تنبيهات المخزون": "Stock alerts", "الكل": "All", "صنف جديد": "New item",
+    "طباعة": "Print", "تعديل": "Edit", "وارد": "In", "صادر": "Out", "الباركود": "Barcode", "كود الصنف": "Item code",
+    "اسم الصنف": "Item name", "الكمية بالقطعة": "Quantity (pieces)", "تاريخ الإنتاج": "Production date",
+    "تاريخ الانتهاء": "Expiry date", "المخزن": "Warehouse", "الحالة": "Status", "الوحدات": "Units", "الإنتاج": "Production",
+    "الانتهاء": "Expiry", "الصنف": "Item", "كرتونة": "Carton", "علبة": "Box", "قطعة": "Piece", "سليم": "OK",
+    "قرب النفاد": "Low stock", "نفد": "Out of stock", "منتهي": "Expired", "مرتجع موردين": "Supplier return",
+    "مرتجع عملاء": "Customer return", "تسجيل هوالك": "Record damage", "عدد الحركات": "Movements",
+    "آخر حركة": "Last movement", "الأرصدة": "Balances", "سجل المرتجعات": "Returns log", "سجل الهوالك": "Damages log",
+    "المستخدمون": "Users", "الفروع": "Branches", "العرض والطباعة": "Display & printing", "نسخ احتياطي": "Backup",
+    "اسم المستخدم": "Username", "كلمة المرور": "Password", "الدور": "Role", "حفظ": "Save", "إلغاء": "Cancel",
+    "بحث": "Search", "مشتريات المخزن": "Warehouse purchases", "مبيعات المخزن": "Warehouse sales",
+    "مرتجعات المخزن": "Warehouse returns", "سجل حركات المخزن": "Warehouse movement log", "هوالك المخزن": "Warehouse damages",
+    "توريد جديد": "New supply", "صادر جديد": "New issue", "مرتجع جديد": "New return", "لوحة": "Board",
+    "دخول": "Sign in", "الكمية": "Qty", "المخزون": "Stock", "الفرع": "Branch", "العميل": "Customer",
+    "المورد": "Supplier", "التاريخ": "Date", "الأصناف": "Items", "الإجمالي": "Total", "النوع": "Type",
+    "التصنيف": "Category", "الوحدات والتحويل": "Units & conversion", "بيانات الصنف": "Item details",
+    "حركة الصنف": "Item movements", "حد الطلب": "Reorder point", "العلبة": "Box", "الكرتونة": "Carton",
+    "الكمية الحالية": "Current quantity", "الباقي للانتهاء": "Days left", "حفظ الصنف": "Save item",
+    "رصيد افتتاحي": "Opening balance", "تسجيل فاتورة توريد": "New supply invoice", "تسجيل صادر": "New issue note",
+    "تسجيل مرتجع": "New return", "رجوع": "Back", "الكل": "All", "عملية": "operations", "حركة": "movements",
+    "مفيش حركات": "No movements", "قطعة دخلت": "pieces in", "قطعة خرجت": "pieces out", "الصافي": "Net",
+    "مرتجع من عملاء": "From customers", "مرتجع لموردين": "To suppliers", "عدد المرتجعات": "Returns",
+    "عدد العمليات": "Operations", "آخر 30 يوم": "Last 30 days", "متوسط العملية": "Average", "أكثر مخزن": "Top warehouse",
+    "نظرة سريعة على المخازن": "A quick look at the warehouses", "دخول المالك أو حساب المخزن أو الفرع": "Owner, warehouse or branch login",
+    "اسم المستخدم أو كلمة المرور غلط": "Wrong username or password", "أهلاً أستاذ محمد": "Welcome, Mohamed",
+    "وارد جديد": "New supply", "صادر جديد": "New issue", "كل الأرقام بالقطعة": "All numbers in pieces", "مخازن": "warehouses",
+    "الصفحة مش متاحة لحسابك": "Not available for your account", "رجوع للوحة التحكم": "Back to dashboard"
+  };
+  var EN_PATTERNS = [
+    [/^في ([\d,]+) مخازن$/, "in $1 warehouses"],
+    [/^([\d,]+) منتج نهائي · ([\d,]+) مواد خام$/, "$1 finished · $2 raw"],
+    [/^باقي ([\d,]+) يوم$/, "$1 days left"],
+    [/^سليم · ([\d,]+) يوم$/, "OK · $1 days"],
+    [/^([\d,]+) صنف$/, "$1 items"],
+    [/^([\d,]+) قطعة$/, "$1 pieces"],
+    [/^([\d,]+) عملية$/, "$1 operations"],
+    [/^([\d,]+) حركة$/, "$1 movements"],
+    [/^([\d,]+) قطعة دخلت$/, "$1 pieces in"],
+    [/^([\d,]+) قطعة خرجت$/, "$1 pieces out"]
+  ];
+  function tr(str) {
+    if (LANG !== "en") return str;
+    var hit = EN[str];
+    if (hit) return hit;
+    for (var i = 0; i < EN_PATTERNS.length; i++) if (EN_PATTERNS[i][0].test(str)) return str.replace(EN_PATTERNS[i][0], EN_PATTERNS[i][1]);
+    return str;
+  }
+  function applyLang() {
+    var en = LANG === "en";
+    document.documentElement.lang = en ? "en" : "ar";
+    document.documentElement.dir = en ? "ltr" : "rtl";
+    if (!en) return;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var node, list = [];
+    while ((node = walker.nextNode())) list.push(node);
+    list.forEach(function (n) {
+      var t = n.nodeValue.trim();
+      if (!t) return;
+      var out = tr(t);
+      if (out !== t) n.nodeValue = n.nodeValue.replace(t, out);
+    });
+    document.querySelectorAll("[placeholder]").forEach(function (el) {
+      var p = el.getAttribute("placeholder");
+      var out = tr(p);
+      if (out !== p) el.setAttribute("placeholder", out);
+    });
+    document.querySelectorAll("[aria-label]").forEach(function (el) {
+      var p = el.getAttribute("aria-label");
+      var out = tr(p);
+      if (out !== p) el.setAttribute("aria-label", out);
+    });
+  }
+  function toggleLang() {
+    LANG = LANG === "en" ? "ar" : "en";
+    try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
+    render();
   }
 
   /* ---------- icons ---------- */
@@ -425,9 +523,10 @@
         '<div class="main">' +
           '<header class="topbar">' +
             '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
+            (route().name !== "home" && route().name !== "login" ? '<button class="btn icon ghost back-btn" data-act="go-back" aria-label="رجوع">' + icon("arrowRight") + "</button>" : "") +
             "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
             '<div class="spacer"></div>' +
-            '<div class="topbar-actions">' + (opts.actions || "") + "</div>" +
+            '<div class="topbar-actions">' + (opts.actions || "") + '<button class="btn icon ghost lang-btn" data-act="toggle-lang" aria-label="Language">' + (LANG === "en" ? "ع" : "EN") + "</button></div>" +
           "</header>" +
           '<div class="content">' + inner + "</div>" +
         "</div>" +
@@ -460,6 +559,7 @@
     if (out && out.html) app.innerHTML = out.html;
     else app.innerHTML = out;
     if (out && out.after) out.after();
+    applyLang();
     window.scrollTo(0, 0);
   }
 
@@ -518,6 +618,9 @@
     if (fn) fn(f, e);
   });
 
+  ACTIONS["go-back"] = function () { if (history.length > 1) history.back(); else go("#/"); };
+  ACTIONS["toggle-lang"] = function () { toggleLang(); };
+
   window.addEventListener("hashchange", render);
 
   /* ---------- expose ---------- */
@@ -532,7 +635,7 @@
     expState: expState, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
-    roleLabel: roleLabel, modalState: function () { return modalState; }
+    roleLabel: roleLabel, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
   /* ---------- boot ---------- */
