@@ -321,66 +321,57 @@
     if (!f.list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
     var cfg = (window.__display ? window.__display().list : {});
     function on(k) { return cfg[k] !== false; }
-    var tone = { green: "#0B7A45", lime: "#5E8A10", orange: "#C46A0A", deep: "#C2410C", red: "#C0313A", dead: "#8B1A22" };
-    var soft = { green: "#E9F9EF", lime: "#EAF5D3", orange: "#FFF0E4", deep: "#FBD9C8", red: "#FAD3D5", dead: "#FAD3D5" };
 
-    function block(it) {
-      var ex = A.expState(it), st = A.stockState(it), qty = A.itemStock(it);
-      var fields = [];
-      if (on("code")) fields.push("<span>كود الصنف <b>" + esc(it.code || "—") + "</b></span>");
-      if (on("barcode")) fields.push("<span>الباركود <b>" + esc(it.barcode || "—") + "</b></span>");
-      if (on("prod")) fields.push("<span>الإنتاج <b>" + A.fmtDate(it.prod) + "</b></span>");
-      if (on("exp")) fields.push("<span>الانتهاء <b>" + A.fmtDate(it.exp) + "</b></span>");
-      var p = A.parts(it, qty);
-      var units = "<div class='cu'><span><b>" + fmt(p.cartons) + "</b>كرتونة</span><span><b>" + fmt(p.boxes) + "</b>علبة</span><span><b>" + fmt(p.pieces) + "</b>قطعة</span></div>";
-      var st1 = on("status")
-        ? "<div class='cs'><span style='color:" + (tone[ex.cls] || "#0B7A45") + ";background:" + (soft[ex.cls] || "#E9F9EF") + "'>" + (ex.days < 0 ? "منتهي" : "باقي " + ex.days + " يوم") + "</span>" +
-          (st.cls !== "green" ? "<span style='color:#B94F26;background:#FFF0E4'>" + st.label + "</span>" : "") + "</div>"
-        : "";
-      return "<div class='it'><div class='cr'><div class='cn'>" + esc(it.name) + "</div>" +
-        (on("qty") ? "<div class='cq'><b>" + fmt(qty) + "</b><i>قطعة</i></div>" : "") + "</div>" +
-        (fields.length ? "<div class='cf'>" + fields.join("") + "</div>" : "") + units + st1 + "</div>";
-    }
+    var cols = ["#", "الصنف"];
+    if (on("code")) cols.push("كود الصنف");
+    if (on("barcode")) cols.push("الباركود");
+    if (on("prod")) cols.push("الإنتاج");
+    if (on("exp")) cols.push("الانتهاء");
+    if (on("qty")) cols.push("القطعة");
+    if (on("units")) cols.push("كرتونة", "علبة", "قطعة");
 
-    var body = "";
-    if (on("cat")) {
-      var order = (S.db.categories || []).map(function (c) { return A.catName(c); });
-      var groups = [];
-      f.list.forEach(function (i) {
-        var nm = i.cat || "بدون تصنيف";
-        var g = groups.filter(function (x) { return x.name === nm; })[0];
-        if (!g) { g = { name: nm, items: [] }; groups.push(g); }
-        g.items.push(i);
-      });
-      groups.sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
-      groups.forEach(function (g) {
-        body += "<div class='cat'><span>" + esc(g.name) + "</span><i>" + g.items.length + " صنف</i></div>" + g.items.map(block).join("");
-      });
-    } else {
-      body = f.list.map(block).join("");
-    }
-    var total = f.list.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
-    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>أصناف " + esc(wh.name) + "</title><style>" +
-      "@page{size:A4;margin:10mm}*{box-sizing:border-box}" +
+    var tQ = 0, tC = 0, tB = 0, tP = 0;
+    var rows = f.list.map(function (it, i) {
+      var qty = A.itemStock(it), pr = A.parts(it, qty);
+      tQ += qty; tC += pr.cartons; tB += pr.boxes; tP += pr.pieces;
+      var cells = ["<td class='c n'>" + (i + 1) + "</td>", "<td class='nm'>" + esc(it.name) + "</td>"];
+      if (on("code")) cells.push("<td class='c n'>" + esc(it.code || "\u2014") + "</td>");
+      if (on("barcode")) cells.push("<td class='c n'>" + esc(it.barcode || "\u2014") + "</td>");
+      if (on("prod")) cells.push("<td class='c'>" + A.fmtDate(it.prod) + "</td>");
+      if (on("exp")) cells.push("<td class='c'>" + A.fmtDate(it.exp) + "</td>");
+      if (on("qty")) cells.push("<td class='c b'>" + fmt(qty) + "</td>");
+      if (on("units")) cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
+      return "<tr>" + cells.join("") + "</tr>";
+    }).join("");
+
+    var numCols = (on("qty") ? 1 : 0) + (on("units") ? 3 : 0);
+    var lead = cols.length - numCols;
+    var foot = "<tr><td class='b' colspan='" + lead + "'>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</td>" +
+      (on("qty") ? "<td class='c b'>" + fmt(tQ) + "</td>" : "") +
+      (on("units") ? "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" : "") +
+      "</tr>";
+
+    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>\u0623\u0635\u0646\u0627\u0641 " + esc(wh.name) + "</title><style>" +
+      "@page{size:A4;margin:9mm}*{box-sizing:border-box}" +
       "body{font-family:Almarai,Segoe UI,Arial,sans-serif;color:#0B1F3A;margin:0}" +
-      "h1{font-size:18px;margin:0 0 3px}p.m{font-size:10.5px;color:#64748B;margin:0 0 8px}" +
-      ".cat{display:flex;align-items:center;gap:8px;background:#EFF5FF;color:#0A4FCB;border-radius:8px;padding:5px 9px;margin:8px 0 4px;font-size:11.5px;font-weight:800}" +
-      ".cat i{font-style:normal;font-size:10px;color:#5B76A8;font-weight:700}" +
-      ".it{border:1px solid #E2EAF6;border-radius:10px;padding:8px 10px;margin-bottom:6px;page-break-inside:avoid;break-inside:avoid}" +
-      ".cr{display:flex;align-items:baseline;justify-content:space-between;gap:10px}" +
-      ".cn{font-size:12px;font-weight:800;line-height:1.4}" +
-      ".cq{white-space:nowrap}.cq b{font-size:16px;font-weight:800;color:#0A6BFF}.cq i{font-style:normal;font-size:9.5px;color:#64748B;margin-inline-start:3px}" +
-      ".cf{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:10px;color:#64748B}.cf b{color:#0B1F3A;font-weight:700}" +
-      ".cu{display:flex;gap:6px;margin-top:6px}.cu span{border:1px solid #DCE9FF;background:#F4F8FF;border-radius:7px;padding:2px 8px;font-size:10px;font-weight:700;color:#12305F}" +
-      ".cu b{font-size:12.5px;font-weight:800;margin-inline-end:3px}" +
-      ".cs{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.cs span{font-size:9.5px;font-weight:800;padding:1.5px 6px;border-radius:5px}" +
-      ".tot{border-top:2px solid #0A6BFF;margin-top:8px;padding-top:7px;font-size:11.5px;font-weight:800}" +
+      ".ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0A6BFF;padding-bottom:7px;margin-bottom:9px}" +
+      ".ph b{display:block;font-size:14px;font-weight:800}.ph span{display:block;font-size:9.5px;color:#64748B;margin-top:2px}" +
+      ".ph .d{font-size:10px;color:#64748B;font-weight:700}" +
+      "h1{font-size:13px;margin:0 0 3px}p.m{font-size:9.5px;color:#64748B;margin:0 0 8px}" +
+      "table{width:100%;border-collapse:collapse;font-size:9.5px}" +
+      "th{background:#0A6BFF;color:#fff;padding:5px 3px;font-size:8.8px;font-weight:800;text-align:center;white-space:nowrap}" +
+      "td{padding:4.5px 3px;border-bottom:1px solid #E7EEF9;text-align:center;white-space:nowrap}" +
+      "td.nm{text-align:right;font-weight:700;white-space:normal}" +
+      "td.n{font-variant-numeric:tabular-nums}td.b{font-weight:800}" +
+      "tbody tr:nth-child(even) td{background:#F7FAFF}" +
+      "tfoot td{border-top:2px solid #0A6BFF;border-bottom:0;padding-top:6px;font-size:10px}" +
       "</style></head><body>" +
-      "<h1>" + esc(wh.name) + " · " + (f.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h1>" +
-      "<p class='m'>" + A.fmtDate(A.todayISO()) + " · " + esc(filterText(f, wh)) + " · " + fmt(f.list.length) + " صنف</p>" +
-      body +
-      "<div class='tot'>إجمالي القطع: " + fmt(total) + "</div>" +
-      "</body></html>";
+      "<div class='ph'><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div><div class='d'>" + A.fmtDate(A.todayISO()) + "</div></div>" +
+      "<h1>" + esc(wh.name) + " \u00b7 " + (f.kind === "raw" ? "\u0645\u0648\u0627\u062f \u062e\u0627\u0645" : "\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a") + "</h1>" +
+      "<p class='m'>" + esc(filterText(f, wh)) + " \u00b7 " + fmt(f.list.length) + " \u0635\u0646\u0641</p>" +
+      "<table><thead><tr>" + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
+      "<tbody>" + rows + "</tbody><tfoot>" + foot + "</tfoot></table></body></html>";
+
     var fr = document.createElement("iframe");
     fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
     document.body.appendChild(fr);
@@ -434,45 +425,55 @@
 
   ACT["xl-stock-pdf"] = function () {
     var list = rows();
-    if (!list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
-    var H = head();
-    var tBal = list.reduce(function (s, g) { return s + g.bal; }, 0);
-    var body = list.map(function (g) {
+    if (!list.length) { A.toast("\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647", "err"); return; }
+    var cols = ["#", "الصنف", "الكود", "الباركود", "الإنتاج", "الانتهاء", "القطعة", "كرتونة", "علبة", "قطعة"];
+    var whs = S.db.warehouses;
+    whs.forEach(function (w) { cols.push(w.short || w.name); });
+    cols.push("وارد", "صادر");
+
+    var tQ = 0, tC = 0, tB = 0, tP = 0, tIn = 0, tOut = 0, tWh = {};
+    var body = list.map(function (g, i) {
       var it = (g.items && g.items[0]) || null;
-      var p = it ? A.parts(it, g.bal) : null;
-      var units = p ? "<div class='cu'><span><b>" + fmt(p.cartons) + "</b>كرتونة</span><span><b>" + fmt(p.boxes) + "</b>علبة</span><span><b>" + fmt(p.pieces) + "</b>قطعة</span></div>" : "";
-      var whs = "<div class='whs'>" + S.db.warehouses.map(function (w) {
-        return "<span>" + esc(w.short || w.name) + ": <b>" + fmt(g.by[w.id] || 0) + "</b></span>";
-      }).join("") + "</div>";
-      return "<div class='it'><div class='cr'><div class='cn'>" + esc(g.name) + "</div><div class='cq'><b>" + fmt(g.bal) + "</b><i>قطعة</i></div></div>" +
-        "<div class='cf'><span>كود الصنف <b>" + esc(g.code || "—") + "</b></span>" +
-        (it && it.barcode ? "<span>الباركود <b>" + esc(it.barcode) + "</b></span>" : "") +
-        "<span>الفئة <b>" + esc(g.cat || "—") + "</b></span>" +
-        (it ? "<span>الإنتاج <b>" + A.fmtDate(it.prod) + "</b></span><span>الانتهاء <b>" + A.fmtDate(it.exp) + "</b></span>" : "") +
-        "</div>" +
-        units + whs +
-        "<div class='whs'><span>وارد <b>" + fmt(g.inQ) + "</b></span><span>صادر <b>" + fmt(g.outQ) + "</b></span></div></div>";
+      var pr = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
+      tQ += g.bal; tC += pr.cartons; tB += pr.boxes; tP += pr.pieces; tIn += g.inQ; tOut += g.outQ;
+      var cells = ["<td class='c n'>" + (i + 1) + "</td>", "<td class='nm'>" + esc(g.name) + "</td>",
+        "<td class='c n'>" + esc(g.code || "\u2014") + "</td>",
+        "<td class='c n'>" + esc(it && it.barcode ? it.barcode : "\u2014") + "</td>",
+        "<td class='c'>" + (it ? A.fmtDate(it.prod) : "\u2014") + "</td>",
+        "<td class='c'>" + (it ? A.fmtDate(it.exp) : "\u2014") + "</td>",
+        "<td class='c b'>" + fmt(g.bal) + "</td>",
+        "<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>"];
+      whs.forEach(function (w) { cells.push("<td class='c'>" + fmt(g.by[w.id] || 0) + "</td>"); });
+      cells.push("<td class='c'>" + fmt(g.inQ) + "</td><td class='c'>" + fmt(g.outQ) + "</td>");
+      return "<tr>" + cells.join("") + "</tr>";
     }).join("");
-    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>الأصناف على المخازن</title>" +
-      "<style>@page{size:A4;margin:10mm}*{box-sizing:border-box}" +
+
+    var foot = "<tr><td class='b' colspan='6'>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</td>" +
+      "<td class='c b'>" + fmt(tQ) + "</td><td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" +
+      whs.map(function (w) { return "<td class='c b'>" + fmt(list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0)) + "</td>"; }).join("") +
+      "<td class='c b'>" + fmt(tIn) + "</td><td class='c b'>" + fmt(tOut) + "</td></tr>";
+
+    var html = "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0639\u0644\u0649 \u0627\u0644\u0645\u062e\u0627\u0632\u0646</title><style>" +
+      "@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}" +
       "body{font-family:Almarai,Segoe UI,Arial,sans-serif;color:#0B1F3A;margin:0}" +
-      "h1{font-size:18px;margin:0 0 3px}p.m{font-size:10.5px;color:#64748B;margin:0 0 8px}" +
-      ".it{border:1px solid #E2EAF6;border-radius:10px;padding:8px 10px;margin-bottom:6px;page-break-inside:avoid;break-inside:avoid}" +
-      ".cr{display:flex;align-items:baseline;justify-content:space-between;gap:10px}" +
-      ".cn{font-size:12px;font-weight:800;line-height:1.4}" +
-      ".cq{white-space:nowrap}.cq b{font-size:16px;font-weight:800;color:#0A6BFF}.cq i{font-style:normal;font-size:9.5px;color:#64748B;margin-inline-start:3px}" +
-      ".cf{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:5px;font-size:10px;color:#64748B}.cf b{color:#0B1F3A;font-weight:700}" +
-      ".cu{display:flex;gap:6px;margin-top:6px}.cu span{border:1px solid #DCE9FF;background:#F4F8FF;border-radius:7px;padding:2px 8px;font-size:10px;font-weight:700;color:#12305F}" +
-      ".cu b{font-size:12.5px;font-weight:800;margin-inline-end:3px}" +
-      ".whs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:9.5px;color:#64748B}" +
-      ".whs span{display:inline-flex;align-items:center;gap:4px;border:1px solid #E2EAF6;background:#F8FAFF;border-radius:7px;padding:1.5px 7px}" +
-      ".whs b{color:#12305F;font-weight:800;margin-inline-start:3px}" +
-      ".tot{border-top:2px solid #0A6BFF;margin-top:8px;padding-top:7px;font-size:11.5px;font-weight:800}" +
+      ".ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0A6BFF;padding-bottom:7px;margin-bottom:8px}" +
+      ".ph b{display:block;font-size:14px;font-weight:800}.ph span{display:block;font-size:9.5px;color:#64748B;margin-top:2px}" +
+      ".ph .d{font-size:10px;color:#64748B;font-weight:700}" +
+      "h1{font-size:13px;margin:0 0 3px}p.m{font-size:9.5px;color:#64748B;margin:0 0 7px}" +
+      "table{width:100%;border-collapse:collapse;font-size:8.6px}" +
+      "th{background:#0A6BFF;color:#fff;padding:4.5px 2px;font-size:8px;font-weight:800;text-align:center;white-space:nowrap}" +
+      "td{padding:4px 2px;border-bottom:1px solid #E7EEF9;text-align:center;white-space:nowrap}" +
+      "td.nm{text-align:right;font-weight:700;white-space:normal}" +
+      "td.n{font-variant-numeric:tabular-nums}td.b{font-weight:800}" +
+      "tbody tr:nth-child(even) td{background:#F7FAFF}" +
+      "tfoot td{border-top:2px solid #0A6BFF;border-bottom:0;padding-top:6px;font-size:9px}" +
       "</style></head><body>" +
-      "<h1>الأصناف على المخازن · " + esc(scopeName()) + "</h1>" +
-      "<p class='m'>" + A.fmtDate(A.todayISO()) + " · " + list.length + " صنف</p>" +
-      body +
-      "<div class='tot'>إجمالي القطع: " + fmt(tBal) + "</div></body></html>";
+      "<div class='ph'><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div><div class='d'>" + A.fmtDate(A.todayISO()) + "</div></div>" +
+      "<h1>\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0639\u0644\u0649 \u0627\u0644\u0645\u062e\u0627\u0632\u0646 \u00b7 " + esc(scopeName()) + "</h1>" +
+      "<p class='m'>" + fmt(list.length) + " \u0635\u0646\u0641</p>" +
+      "<table><thead><tr>" + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
+      "<tbody>" + body + "</tbody><tfoot>" + foot + "</tfoot></table></body></html>";
+
     var fr = document.createElement("iframe");
     fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
     document.body.appendChild(fr);
