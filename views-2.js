@@ -196,7 +196,7 @@
         '<td class="num small muted">' + A.fmtDate(d.date) + "</td>" +
         '<td class="faint">' + icon("chevron") + "</td></tr>";
     }).join("");
-    var cards = '<div class="mobile-cards">' + docs.map(function (d) {
+    var cards = '<div class="rows doc-grid">' + docs.map(function (d) {
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       var m = A.docMeta(d.type);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
@@ -544,7 +544,18 @@
     var qty = l.qty || 0;
     var rem = out ? avail - others - qty : avail + others + qty;
     var bad = out && rem < 0;
-    return '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
+    var dateChip = "";
+    if (out) {
+      var sibs = siblings(it, draft.wh);
+      if (sibs.length > 1) {
+        var near = fefoOf(it, draft.wh);
+        var isNear = near.id === it.id;
+        dateChip = '<span class="avail-chip date' + (isNear ? "" : " far") + '"><span class="ac-lbl">تاريخ السحب</span>' +
+          '<b class="num">' + (it.exp ? A.fmtDate(it.exp) : "—") + "</b>" +
+          '<span class="dim">' + (isNear ? "الأقرب انتهاءً" : "مش الأقرب · الأقرب " + A.fmtDate(near.exp)) + "</span></span>";
+      }
+    }
+    return dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, avail) + "</span></span>" +
       '<span class="avail-chip rest' + (bad ? " bad" : "") + '"><span class="ac-lbl">' + (out ? "هيتبقى" : "هيبقى بعد الإضافة") + '</span><b class="num">' + fmt(Math.abs(rem)) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, Math.abs(rem)) + "</span></span>" +
@@ -573,30 +584,56 @@
         "</div>";
     }).join("");
   }
+  /* same product, several expiry dates: one group */
+  function sibKey(it) { return it.code || it.barcode || it.name; }
+  function siblings(it, wh) {
+    var key = sibKey(it);
+    return S.db.items.filter(function (x) { return x.wh === wh && sibKey(x) === key; });
+  }
+  function fefoOf(it, wh) {
+    var list = siblings(it, wh);
+    if (list.length < 2) return it;
+    var today = A.todayISO();
+    var live = list.filter(function (x) { return x.exp && x.exp >= today; });
+    var pool = (live.length ? live : list).slice();
+    pool.sort(function (a, b) { return String(a.exp || "9999-12-31").localeCompare(String(b.exp || "9999-12-31")); });
+    return pool[0] || it;
+  }
   function pickList(i, term) {
     var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
     if (!box) return;
     var t = (term || "").trim().toLowerCase();
     if (!t) { box.innerHTML = ""; box.classList.remove("open"); return; }
+    var out = A.docMeta(draft.type).sign < 0;
     var hits = S.db.items.filter(function (it) { return it.wh === draft.wh; }).filter(function (it) {
       return it.barcode === t || it.code === t || (it.name + " " + it.barcode + " " + it.code).toLowerCase().indexOf(t) > -1;
-    }).slice(0, 6);
+    }).slice(0, 8);
     box.innerHTML = hits.length ? hits.map(function (it) {
+      var near = out ? fefoOf(it, draft.wh) : it;
+      var many = siblings(it, draft.wh).length > 1;
       return '<button type="button" class="pick-row" data-act="line-pick" data-i="' + i + '" data-id="' + it.id + '">' +
-        '<span class="pick-name">' + esc(it.name) + '</span><span class="pick-code num">' + esc(it.barcode) + "</span></button>";
+        '<span class="pick-name">' + esc(it.name) +
+          (it.exp ? ' <span class="pick-exp num">' + A.fmtDate(it.exp) + "</span>" : "") +
+          (many && near.id === it.id ? ' <span class="pick-near">الأقرب</span>' : "") +
+        '</span><span class="pick-code num">' + esc(it.barcode) + "</span></button>";
     }).join("") : '<div class="pick-empty">مفيش نتائج</div>';
     box.classList.add("open");
   }
   function pickItem(i, id) {
     var it = A.itemById(id);
     if (!it) return;
-    draft.lines[i].item = id;
-    draft.lines[i].q = it.name;
+    var out = A.docMeta(draft.type).sign < 0;
+    var best = out ? fefoOf(it, draft.wh) : it;
+    var switched = best.id !== it.id;
+    draft.lines[i].item = best.id;
+    draft.lines[i].q = best.name;
+    draft.lines[i].fromExp = switched ? (it.exp || "") : "";
     var sEl = document.querySelector('[data-role="search"][data-i="' + i + '"]');
-    if (sEl) sEl.value = it.name;
+    if (sEl) sEl.value = best.name;
     var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
     if (box) { box.innerHTML = ""; box.classList.remove("open"); }
     refreshLine(i);
+    if (switched) A.toast("الصنف له أكتر من تاريخ: السحب من " + A.fmtDate(best.exp) + " (الأقرب انتهاءً) مش من " + A.fmtDate(it.exp), "ok");
     var qEl = document.querySelector('[data-role="qty"][data-i="' + i + '"]');
     if (qEl) qEl.focus();
   }

@@ -705,6 +705,7 @@
     var out = view(r);
     if (out && out.html) app.innerHTML = out.html;
     else app.innerHTML = out;
+    if (window.__upgradeDocCards) window.__upgradeDocCards(app);
     if (out && out.after) out.after();
     applyLang();
     if (keepScroll) { keepScroll = false; }

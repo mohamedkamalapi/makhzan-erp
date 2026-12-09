@@ -17,6 +17,37 @@
       (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
   }  window.__kpi = kpi;
 
+  /* full document card: everything the user needs at a glance */
+  function docCardInner(d) {
+    var m = A.docMeta(d.type), w = A.whById(d.wh);
+    var net = A.docNet(d);
+    var lines = d.lines.map(function (l) {
+      var it = A.itemById(l.item);
+      if (!it) return "";
+      return '<div class="dc-line"><div class="dc-ln">' + esc(it.name) + "</div>" +
+        '<div class="dc-lc num">كود الصنف ' + esc(it.code || "—") + "</div>" +
+        '<div class="dc-lq">' + A.qtyEqBig(it, l.qty) + "</div></div>";
+    }).join("");
+    return '<div class="dc-top"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
+        '<div class="dc-ttl"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
+          '<div class="sub num">' + A.docNo(d) + "</div></div>" +
+        '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>' +
+      '<div class="dc-meta"><span>المخزن <b>' + esc(w ? w.name : "—") + "</b></span><span>التاريخ <b>" + A.fmtDate(d.date) + "</b></span></div>" +
+      '<div class="dc-lines">' + lines + "</div>";
+  }
+  function upgradeDocCards(root) {
+    var els = root.querySelectorAll('.doc-grid .row[data-act="doc-open"]');
+    Array.prototype.forEach.call(els, function (el) {
+      if (el.getAttribute("data-done")) return;
+      var d = S.db.docs.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+      if (!d) return;
+      el.setAttribute("data-done", "1");
+      el.className = "row doc-card";
+      el.innerHTML = docCardInner(d);
+    });
+  }
+  window.__upgradeDocCards = upgradeDocCards;
+
   function docRow(doc, opts) {
     opts = opts || {};
     var m = A.docMeta(doc.type);
