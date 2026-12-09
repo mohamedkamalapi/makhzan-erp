@@ -1222,3 +1222,7 @@ a.row{text-decoration:none;color:inherit}
 .swatch span{width:24px;height:24px;border-radius:50%;display:block}
 .swatch input{position:absolute;opacity:0;pointer-events:none}
 .swatch.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--soft-2)}
+
+/* production sub-items in the side menu (desktop) */
+.nav-item.sub{padding-inline-start:30px;font-size:12.5px}
+.nav-item.sub .ico svg{width:15px;height:15px}

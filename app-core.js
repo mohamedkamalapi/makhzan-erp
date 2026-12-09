@@ -674,6 +674,18 @@
       '<div class="nav-children">' + children + "</div></div>";
   }
 
+  function prodChildren(wid, active) {
+    var tabs = [["items", "layers", "الأصناف"], ["in", "in", "وارد"], ["out", "out", "صادر"], ["moves", "list", "سجل الحركات"], ["count", "check", "الجرد"], ["damages", "damage", "الهوالك"]];
+    return tabs.map(function (t) {
+      return '<a class="nav-item sub' + (active === t[0] ? " active" : "") + '" href="#/wh/' + wid + '?tab=' + t[0] + '" data-nav><span class="ico">' + icon(t[1]) + "</span><span>" + t[2] + "</span></a>";
+    }).join("");
+  }
+  function prodGroup(w, active) {
+    return '<div class="nav-group"><div class="nav-label" data-act="toggle-group" data-key="prod">' +
+      '<span style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;display:inline-flex">' + icon("layers") + "</span>" + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
+      '<div class="nav-children">' + prodChildren(w.id, active) + "</div></div>";
+  }
+
   function sidebar() {
     var r = route();
     var u = S.user;
@@ -688,11 +700,14 @@
 
     if (can("stock") && u.role === "production") {
       var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];
-      if (pw) html += '<div class="nav-group"><a class="nav-item' + (r.name === "wh" && r.id === pw.id ? " active" : "") + '" href="#/wh/' + pw.id + '" data-nav>' +
-        '<span class="dot" style="background:' + pw.color + '"></span><span>' + esc(pw.name) + "</span></a></div>";
+      if (pw) html += prodGroup(pw, r.name === "wh" && r.id === pw.id ? (r.q.tab || "items") : "");
     } else if (can("stock") && u.role !== "accountant" && whs.length) {
       var kids = "";
       whs.forEach(function (w) {
+        if (w.id === "wprod") {
+          kids += prodGroup(w, r.name === "wh" && r.id === "wprod" ? (r.q.tab || "items") : "");
+          return;
+        }
         kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
           '<span class="dot" style="background:' + w.color + '"></span><span>' + esc(w.name) + "</span>" +
           '<span class="badge num">' + fmt(whItems(w.id).length) + "</span></a>";

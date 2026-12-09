@@ -232,7 +232,7 @@
       items: items,
       suppliers: suppliers,
       customers: customers,
-      docs: docs,
+      docs: [],
       counts: [],
       users: users,
       settings: { accountingLive: false }
