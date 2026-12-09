@@ -1035,8 +1035,17 @@
     var dwh = A.whById(doc.wh);
     var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
     var blocks = [];
-    if (show("wh")) blocks.push(["\u0627\u0644\u0645\u062e\u0632\u0646", dwh ? dwh.name : "\u2014"]);
-    if (doc.type !== "damage" && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
+    if (doc.type === "transfer_out" || doc.type === "transfer_in") {
+      /* a transfer always names both sides the same way: من مخزن / إلى مخزن */
+      var srcWh = doc.type === "transfer_out" ? doc.wh : doc.party;
+      var dstWh = doc.type === "transfer_out" ? doc.party : doc.wh;
+      var nm = function (id) { var w = A.whById(id); return w ? w.name : (A.partyName(doc) || "\u2014"); };
+      blocks.push(["\u0645\u0646 \u0645\u062e\u0632\u0646", nm(srcWh)]);
+      blocks.push(["\u0625\u0644\u0649 \u0645\u062e\u0632\u0646", nm(dstWh)]);
+    } else {
+      if (show("wh")) blocks.push(["\u0627\u0644\u0645\u062e\u0632\u0646", dwh ? dwh.name : "\u2014"]);
+      if (doc.type !== "damage" && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
+    }
     if (show("date")) blocks.push(["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(doc.date)]);
     blocks.push(["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(doc.lines.length) + " \u0635\u0646\u0641"]);
     blocks.push(["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(totQty) + " \u0642\u0637\u0639\u0629"]);
@@ -1087,10 +1096,43 @@
     if (!doc) { needAll(); return { html: A.shell("\u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f", "", denied("\u0627\u0644\u062d\u0631\u0643\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629")) }; }
     var m = A.docMeta(doc.type);
     var inner = '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
-    var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>";
+    var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
+      (S.user && S.user.role === "owner" && !doc.cancelled
+        ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0633\u062a\u0646\u062f</button>'
+        : "");
     return { html: A.shell(m.label + " \u00b7 " + A.docNo(doc), m.full, inner, { actions: actions }) };
   };
 
+  ACT["doc-cancel"] = function (el) {
+    if (!S.user || S.user.role !== "owner") { A.toast("\u0627\u0644\u0625\u0644\u063a\u0627\u0621 \u0644\u0644\u0645\u0627\u0644\u0643 \u0628\u0633", "err"); return; }
+    var doc = S.db.docs.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+    if (!doc) return;
+    if (doc.cancelled) { A.toast("\u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0645\u0644\u063a\u064a \u0628\u0627\u0644\u0641\u0639\u0644", "err"); return; }
+    A.openModal({
+      title: "\u0625\u0644\u063a\u0627\u0621 " + A.docNo(doc),
+      body: '<div class="notice grey" style="margin-bottom:12px">' + icon("info") +
+        '<div>\u0627\u0644\u0631\u0642\u0645 \u0641\u0636\u0644 \u0645\u062d\u062c\u0648\u0632 \u0648\u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0641\u0636\u0644 \u0641\u064a \u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0628\u0639\u0644\u0627\u0645\u0629 \u00ab\u0645\u0644\u063a\u064a\u00bb\u060c \u0648\u0627\u0644\u0643\u0645\u064a\u0629 \u062a\u0631\u062c\u0639 \u0644\u0644\u0645\u062e\u0632\u0648\u0646.</div></div>' +
+        '<form id="cancel-form"><div class="field"><label>\u0633\u0628\u0628 \u0627\u0644\u0625\u0644\u063a\u0627\u0621</label><input class="input" name="reason" required autofocus placeholder="\u0645\u062b\u0627\u0644: \u062e\u0637\u0623 \u0641\u064a \u0627\u0644\u0643\u0645\u064a\u0629"></div></form>',
+      footer: '<button class="btn danger" data-act="doc-cancel-do" data-id="' + doc.id + '">\u062a\u0623\u0643\u064a\u062f \u0627\u0644\u0625\u0644\u063a\u0627\u0621</button>' +
+        '<button class="btn ghost" data-act="modal-close">\u0631\u062c\u0648\u0639</button>'
+    });
+  };
+  ACT["doc-cancel-do"] = function (el) {
+    if (!S.user || S.user.role !== "owner") { A.toast("\u0627\u0644\u0625\u0644\u063a\u0627\u0621 \u0644\u0644\u0645\u0627\u0644\u0643 \u0628\u0633", "err"); return; }
+    var doc = S.db.docs.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+    if (!doc) return;
+    var f = document.getElementById("cancel-form");
+    var reason = f && f.reason ? String(f.reason.value || "").trim() : "";
+    if (!reason) { A.toast("\u0627\u0643\u062a\u0628 \u0633\u0628\u0628 \u0627\u0644\u0625\u0644\u063a\u0627\u0621", "err"); return; }
+    doc.cancelled = true;
+    doc.cancelReason = reason;
+    doc.cancelledBy = S.user.name;
+    doc.cancelledAt = A.todayISO();
+    A.save(); if (A.invalidate) A.invalidate();
+    A.closeModal();
+    A.toast("\u0627\u062a\u0644\u063a\u0649 " + A.docNo(doc) + " \u0648\u0627\u0644\u0643\u0645\u064a\u0629 \u0631\u062c\u0639\u062a", "ok");
+    A.render();
+  };
   /* ---------------- print ---------------- */
   V.print = function (r) {
     var what = r.parts[1] || "item";
