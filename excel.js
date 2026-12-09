@@ -13,7 +13,8 @@
       document.head.appendChild(s);
     });
   }
-  function nextNo(type) {
+  function nextNo(type, wh) {
+    if (A.nextNo) return A.nextNo(type, wh);
     var n = 0;
     S.db.docs.forEach(function (d) { if (d.type === type && (d.no || 0) > n) n = d.no; });
     return n + 1;
@@ -210,7 +211,7 @@
       if (u.batch) u.item.batch = u.batch;
     });
     if (lines.length) {
-      S.db.docs.push({ id: A.uid("d"), no: nextNo("adjust"), type: "adjust", wh: p.wh.id, party: null, date: A.todayISO(),
+      S.db.docs.push({ id: A.uid("d"), no: nextNo("adjust", p.wh.id), type: "adjust", wh: p.wh.id, party: null, date: A.todayISO(),
         note: "استيراد شيت إكسيل", by: S.user.name, lines: lines });
     }
     A.save(); A.invalidate(); A.closeModal();
@@ -243,7 +244,7 @@
             A.whItems(w.id).forEach(function (i) { var q = A.itemStock(i); if (q > 0) lines.push({ item: i.id, qty: q, dir: -1 }); });
             if (lines.length) {
               n += lines.length;
-              S.db.docs.push({ id: A.uid("d" + w.id), no: nextNo("adjust"), type: "adjust", wh: w.id, party: null, date: A.todayISO(),
+              S.db.docs.push({ id: A.uid("d" + w.id), no: nextNo("adjust", w.id), type: "adjust", wh: w.id, party: null, date: A.todayISO(),
                 note: "تصفير الكميات", by: S.user.name, lines: lines });
             }
           });
