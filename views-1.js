@@ -4,6 +4,12 @@
   var esc = A.esc, fmt = A.fmt, icon = A.icon;
 
   /* ---------- shared bits ---------- */
+  function pieceSub(whs) {
+    var stock = whs.filter(function (w) { return w.id !== "wprod"; });
+    var hasProd = whs.some(function (w) { return w.id === "wprod"; });
+    if (whs.length === 1) return "\u0641\u064a " + esc(whs[0].name);
+    return "\u0641\u064a " + fmt(stock.length) + " \u0645\u062e\u0627\u0632\u0646" + (hasProd ? " + \u0627\u0644\u0625\u0646\u062a\u0627\u062c" : "");
+  }
   function batchChip(it) {
     return it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
   }
@@ -167,7 +173,7 @@
 
     html += '<div class="kpis">' +
       kpi("إجمالي الأصناف", fmt(mainItems.length), itemSub, "blue") +
-      kpi("إجمالي القطع", fmt(totalPieces), whs.length === 1 ? "في " + esc(whs[0].name) : "في " + whs.length + " مخازن", "green") +
+      kpi("إجمالي القطع", fmt(totalPieces), pieceSub(whs), "green") +
       kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
       "</div>";
