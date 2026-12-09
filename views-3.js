@@ -1212,6 +1212,18 @@
           "</select></div>" +
           '<div class="field qty-in"><label>الكمية</label><input class="input num" type="number" min="0" data-role="t-qty" data-i="' + i + '" value="' + (l.qty || "") + '" placeholder="0"></div>' +
           '<div class="conv small muted">' + (it ? A.lineMeta({ it: it, qty: l.qty || 0 }) : "اختار الصنف") + "</div>" +
+          (function () {
+            if (!it) return "";
+            var bts = A.batchInfo(it.id, "wprod").filter(function (b) { return b.qty > 0; });
+            if (!bts.length) return "";
+            if (bts.length === 1 && !l.batch) l.batch = bts[0].batch;
+            return '<div class="field"><label>الباتش</label><select class="input" data-role="t-batch" data-i="' + i + '">' +
+              (bts.length > 1 ? '<option value=""' + (l.batch ? "" : " selected") + '>اختر الباتش</option>' : "") +
+              bts.map(function (b) {
+                return '<option value="' + esc(b.batch) + '"' + (l.batch === b.batch ? " selected" : "") + ">" +
+                  esc(b.batch || "—") + " · متاح " + fmt(b.qty) + (b.pexp ? " · ينتهي " + A.fmtDate(b.pexp) : "") + "</option>";
+              }).join("") + "</select></div>";
+          })() +
           '<button class="del-btn" type="button" data-act="t-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button></div>";
       }).join("");
       html += '<div class="xl-bar" style="margin-top:12px"><button class="btn" type="button" data-act="t-add">' + icon("plus") + "صنف تاني</button>" +
@@ -1225,7 +1237,15 @@
         el.addEventListener("change", function () {
           var i = parseInt(el.getAttribute("data-i"), 10);
           tDraft.lines[i].item = el.value;
+          var bb = el.value ? A.batchInfo(el.value, "wprod").filter(function (b) { return b.qty > 0; }) : [];
+          tDraft.lines[i].batch = bb.length === 1 ? bb[0].batch : "";
           A.render();
+        });
+      });
+      document.querySelectorAll('[data-role="t-batch"]').forEach(function (el) {
+        el.addEventListener("change", function () {
+          var i = parseInt(el.getAttribute("data-i"), 10);
+          tDraft.lines[i].batch = el.value;
         });
       });
       document.querySelectorAll('[data-role="t-qty"]').forEach(function (el) {
@@ -1248,13 +1268,20 @@
     if (!lines.length) { A.toast("اختار صنف وكمية", "err"); return; }
     var bad = lines.filter(function (l) { var it = A.itemById(l.item); return !it || l.qty > A.itemStock(it); })[0];
     if (bad) { A.toast("الكمية أكبر من المتاح عند الإنتاج", "err"); return; }
+    var needB = lines.filter(function (l) {
+      var bb = A.batchInfo(l.item, "wprod").filter(function (b) { return b.qty > 0; });
+      return bb.length > 1 && !l.batch;
+    })[0];
+    if (needB) { A.toast("اختار الباتش اللي هيتحول", "err"); return; }
+    var overB = lines.filter(function (l) { return l.batch && l.qty > A.batchQty(l.item, "wprod", l.batch); })[0];
+    if (overB) { A.toast("الكمية في الباتش " + overB.batch + " أقل من كده", "err"); return; }
     var list = A.transfers();
     var no = 0;
     list.forEach(function (t) { if ((t.no || 0) > no) no = t.no; });
     list.push({
       id: "t" + Date.now(), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
       by: S.user.name, status: "pending",
-      lines: lines.map(function (l) { return { item: l.item, qty: l.qty }; })
+      lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; })
     });
     A.save();
     tDraft = null;
@@ -1338,10 +1365,10 @@
         twin.wh = t.to;
         S.db.items.push(twin);
       }
-      return { item: twin.id, qty: l.qty };
+      return { item: twin.id, qty: l.qty, batch: l.batch || "" };
     });
     S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
-    S.db.docs.push({ id: "dTo" + Date.now() + "c", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty }; }) });
+    S.db.docs.push({ id: "dTo" + Date.now() + "c", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) });
     t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
