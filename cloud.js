@@ -20,6 +20,7 @@
   function hdr(extra) {
     var c = cfg();
     var h = { apikey: c.key, "x-app-key": appKey(), "Content-Type": "application/json" };
+    if (authTok) h.Authorization = "Bearer " + authTok;
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
@@ -620,10 +621,48 @@
   }
 
   /* ---------- server login (Supabase Auth) ---------- */
-  var authTok = null, authUid = null;
+  var AUTH_KEY = "makhzan_auth";
+  var authTok = null, authUid = null, authExp = 0, authRef = null;
   function authBase() { var c = cfg(); return c ? String(c.url).replace(/\/+$/, "") : ""; }
   function authHeader() { return authTok ? { Authorization: "Bearer " + authTok } : {}; }
-  function signOut() { authTok = null; authUid = null; }
+  function loadAuth() {
+    try {
+      var j = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+      if (j && j.t) { authTok = j.t; authUid = j.u || null; authExp = j.e || 0; authRef = j.r || null; }
+    } catch (e) {}
+  }
+  function saveAuth() {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify({ t: authTok, u: authUid, e: authExp, r: authRef })); } catch (e) {}
+  }
+  function signOut() {
+    authTok = null; authUid = null; authExp = 0; authRef = null;
+    try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  }
+  function refreshToken() {
+    var c = cfg();
+    if (!c || !authRef) return Promise.resolve(authTok);
+    return fetch(authBase() + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { apikey: c.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: authRef })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.access_token) {
+        authTok = j.access_token;
+        authExp = Date.now() + (j.expires_in || 3600) * 1000;
+        if (j.refresh_token) authRef = j.refresh_token;
+        saveAuth();
+      }
+      return authTok;
+    }).catch(function () { return authTok; });
+  }
+  function ensureToken() {
+    if (!authTok) loadAuth();
+    if (!authTok) return Promise.resolve(null);
+    if (!authExp || Date.now() < authExp - 120000) return Promise.resolve(authTok);
+    return refreshToken();
+  }
+  loadAuth();
+  setInterval(function () { ensureToken(); }, 600000);
   function profile() {
     if (!authTok || !authUid) return Promise.resolve(null);
     return fetch(base() + "profiles?select=username,name,role,home_wh,edit_whs,view_whs&id=eq." + authUid, { headers: hdr(authHeader()) })
@@ -643,6 +682,9 @@
         if (r.ok && j && j.access_token) {
           authTok = j.access_token;
           authUid = (j.user && j.user.id) || null;
+          authExp = Date.now() + (j.expires_in || 3600) * 1000;
+          authRef = j.refresh_token || null;
+          saveAuth();
           return profile().then(function (pr) { return { ok: true, profile: pr }; });
         }
         var code = (j && (j.error_code || j.error)) || "";
@@ -664,7 +706,7 @@
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
     docsFrom: function () { return docsFrom; },
     docsWindowDays: function () { return DOCS_DAYS; },
-    login: login, profile: profile, signOut: signOut,
+    login: login, profile: profile, signOut: signOut, ensureToken: ensureToken,
     _slices: slices, _assemble: assemble
   };
 })();
