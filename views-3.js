@@ -1281,8 +1281,8 @@
       '<th class="st-name">الصنف</th><th>الكمية</th><th>كود الصنف</th><th>الباركود</th><th>الانتهاء</th></tr></thead><tbody>' +
       t.lines.map(function (l) {
         var it = A.itemById(l.item) || {};
-        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td><td class='b'>" + fmt(l.qty) +
-          (it.ppb ? '<div class="qty-units">' + A.qtyChips(it, l.qty) + "</div>" : "") +
+        return "<tr><td class='st-name'>" + esc(it.name || "—") + "</td><td class='b'><div class='qty-inline'><b class='num'>" + fmt(l.qty) + "</b>" +
+          (it.ppb ? '<div class="qty-units">' + A.qtyChips(it, l.qty) + "</div>" : "") + "</div></td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
           "</td><td class='n'>" + esc(it.code || "—") + "</td><td class='n'>" + esc(it.barcode || "—") + "</td><td>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div></div>";
     if (t.status !== "pending") {

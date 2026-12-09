@@ -1275,3 +1275,6 @@ a.row{text-decoration:none;color:inherit}
 .qty-units .qty-unit{min-width:0;padding:4px 8px;border-radius:9px;gap:0}
 .qty-units .qty-unit b{font-size:13px}
 .qty-units .qty-unit span{font-size:9.5px}
+
+.qty-inline{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.qty-inline .qty-units{margin-top:0}

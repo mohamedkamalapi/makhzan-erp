@@ -292,7 +292,7 @@
         if (remoteHas) {
           var localStamp = Number(S.db.cloudStamp || 0);
           var remoteStamp = Number((parts["state/meta"] || {}).stamp || 0);
-          if (!localHas || remoteStamp >= localStamp) {
+          if (true) {   /* cloud is the source of truth on every load: a stale device must never push its old copy back */
             var merged = remote;
             merged.cloudStamp = remoteStamp;
             S.db = merged;
