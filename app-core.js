@@ -205,6 +205,11 @@
      Each movement updates it inside the same database transaction, so two movements at the same
      moment can never lose or double a quantity. If the balance is ever missing, we fall back to
      counting the movements, and the periodic check repairs the stored one. */
+  /* unique id per device: two devices must never generate the same document id,
+     otherwise one movement silently overwrites the other one. */
+  var _devTag = Math.random().toString(36).slice(2, 6), _uidN = 0;
+  function uid(prefix) { _uidN++; return (prefix || "") + Date.now().toString(36) + "-" + _devTag + _uidN.toString(36); }
+
   var _stockCache = null;
   function invalidate() { _stockCache = null; }
   function balKey(item, wh, batch) { return item + "|" + wh + "|" + (batch || ""); }
@@ -1103,7 +1108,7 @@
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
-    docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    uid: uid, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
