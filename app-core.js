@@ -682,7 +682,7 @@
   }
   function prodGroup(w, active) {
     return '<div class="nav-group"><div class="nav-label" data-act="toggle-group" data-key="prod">' +
-      '<span style="display:flex;align-items:center;gap:8px"><span style="width:16px;height:16px;display:inline-flex">' + icon("layers") + "</span>" + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
+      '<span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + w.color + '"></span>' + esc(w.name) + '</span><span class="chev">' + icon("chevron") + "</span></div>" +
       '<div class="nav-children">' + prodChildren(w.id, active) + "</div></div>";
   }
 
