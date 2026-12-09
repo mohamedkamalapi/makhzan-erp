@@ -1,7 +1,7 @@
 /* excel export/import for stock counts + owner-only quantity reset */
 (function () {
   var A = window.App, S = A.S, ACT = A.ACTIONS, esc = A.esc, fmt = A.fmt, icon = A.icon;
-  var HEAD = ["كود الصنف", "اسم الصنف", "الفئة", "الباركود", "الكمية", "تاريخ الإنتاج", "تاريخ الانتهاء"];
+  var HEAD = ["كود الصنف", "اسم الصنف", "الفئة", "الباركود", "رقم الباتش", "الكمية", "تاريخ الإنتاج", "تاريخ الانتهاء"];
 
   function loadXL() {
     return new Promise(function (res, rej) {
@@ -45,7 +45,7 @@
     if (!wh) return;
     loadXL().then(function (X) {
       var ws = X.utils.aoa_to_sheet([HEAD]);
-      ws["!cols"] = [{ wch: 12 }, { wch: 34 }, { wch: 22 }, { wch: 18 }, { wch: 10 }, { wch: 16 }, { wch: 16 }];
+      ws["!cols"] = [{ wch: 12 }, { wch: 34 }, { wch: 22 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 16 }, { wch: 16 }];
       var wb = X.utils.book_new();
       X.utils.book_append_sheet(wb, ws, "الأصناف");
       wb.Workbook = { Views: [{ RTL: true }] };
@@ -64,10 +64,10 @@
         return (a.kind === b.kind ? 0 : a.kind === "raw" ? 1 : -1) || String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar");
       });
       var rows = [HEAD].concat(items.map(function (i) {
-        return [i.code, i.name, i.cat, i.barcode || "", A.itemStock(i), i.prod || "", i.exp || ""];
+        return [i.code, i.name, i.cat, i.barcode || "", i.batch || "", A.itemStock(i), i.prod || "", i.exp || ""];
       }));
       var ws = X.utils.aoa_to_sheet(rows);
-      ws["!cols"] = [{ wch: 12 }, { wch: 34 }, { wch: 22 }, { wch: 18 }, { wch: 10 }, { wch: 16 }, { wch: 16 }];
+      ws["!cols"] = [{ wch: 12 }, { wch: 34 }, { wch: 22 }, { wch: 18 }, { wch: 16 }, { wch: 10 }, { wch: 16 }, { wch: 16 }];
       var wb = X.utils.book_new();
       X.utils.book_append_sheet(wb, ws, "الأصناف");
       wb.Workbook = { Views: [{ RTL: true }] };
@@ -91,6 +91,7 @@
         else if (/فئه|فئة|تصنيف/.test(t)) c.cat = i;
         else if (/انتاج/.test(t)) c.prod = i;
         else if (/انتهاء|صلاحيه/.test(t)) c.exp = i;
+        else if (/باتش|batch/.test(t)) c.batch = i;
       });
       if (c.qty !== undefined && (c.code !== undefined || c.name !== undefined || c.bar !== undefined)) { hi = r; col = c; }
     }
@@ -122,7 +123,7 @@
         if (seen[key]) { errs.push("سطر " + n + ": الصنف متكرر (" + newName + ")"); continue; }
         seen[key] = 1;
         add.push({ name: newName, code: String(digits(vals(col.code)) || "").trim(), barcode: String(bar || "").trim(),
-          cat: String(vals(col.cat) || "").trim(), qty: q, prod: pd.ok || "", exp: ed.ok || "", id: "it" + (++maxId) });
+          cat: String(vals(col.cat) || "").trim(), batch: String(vals(col.batch) || "").trim(), qty: q, prod: pd.ok || "", exp: ed.ok || "", id: "it" + (++maxId) });
         continue;
       }
       if (seen[it.id]) { errs.push("سطر " + n + ": الصنف متكرر (" + it.name + ")"); continue; }
@@ -130,7 +131,9 @@
       var cur = A.itemStock(it), u = { item: it, from: cur, to: q === null ? cur : q };
       if (pd.ok && pd.ok !== it.prod) u.prod = pd.ok;
       if (ed.ok && ed.ok !== it.exp) u.exp = ed.ok;
-      if (u.to !== cur || u.prod || u.exp) upd.push(u); else same++;
+      var bt = String(vals(col.batch) || "").trim();
+      if (bt && bt !== (it.batch || "")) u.batch = bt;
+      if (u.to !== cur || u.prod || u.exp || u.batch) upd.push(u); else same++;
     }
     return { upd: upd, add: add, same: same, errs: errs, wh: wh };
   }
@@ -191,7 +194,7 @@
     (p.add || []).forEach(function (u) {
       var un = unitDefault(u.cat);
       var item = { id: u.id, code: u.code || "", barcode: u.barcode || "", name: u.name, cat: u.cat || "",
-        wh: p.wh.id, ppb: un.ppb, bpc: un.bpc, prod: u.prod || "", exp: u.exp || "", min: 0, kind: "final" };
+        wh: p.wh.id, ppb: un.ppb, bpc: un.bpc, batch: u.batch || "", prod: u.prod || "", exp: u.exp || "", min: 0, kind: "final" };
       if (item.cat && !(S.db.categories || []).some(function (c) { return (typeof c === "string" ? c : c.name) === item.cat; })) {
         S.db.categories = S.db.categories || [];
         S.db.categories.push({ id: "cx" + Date.now() + newCount, name: item.cat, kind: "final" });
@@ -204,6 +207,7 @@
       if (u.to !== u.from) lines.push({ item: u.item.id, qty: Math.abs(u.to - u.from), dir: u.to > u.from ? 1 : -1 });
       if (u.prod) u.item.prod = u.prod;
       if (u.exp) u.item.exp = u.exp;
+      if (u.batch) u.item.batch = u.batch;
     });
     if (lines.length) {
       S.db.docs.push({ id: "d" + Date.now(), no: nextNo("adjust"), type: "adjust", wh: p.wh.id, party: null, date: A.todayISO(),
