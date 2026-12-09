@@ -1109,7 +1109,8 @@
       body: '<form id="prodin-form"><div class="field"><label>الصنف</label><select class="select" name="code">' + opts + "</select></div>" +
         '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div>' +
         '<div class="field" style="margin-top:12px"><label>رقم الباتش</label><input class="input num" name="batch" type="text" placeholder="رقم الباتش · اختياري" autocomplete="off"></div>' +
-        '<div class="field" style="margin-top:12px"><label>تاريخ الإنتاج</label>' + A.dateField('name="pdate"', "") + '</div></form>',
+        '<div class="field" style="margin-top:12px"><label>تاريخ الإنتاج</label>' + A.dateField('name="pdate"', "") + '</div>' +
+        '<div class="field" style="margin-top:12px"><label>تاريخ الانتهاء</label>' + A.dateField('name="pexp"', "") + '</div></form>',
       footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn" data-act="prod-in-new">' + icon("plus") + 'صنف جديد</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
     });
   };
@@ -1136,8 +1137,10 @@
     var code = f.code.value, qty = parseInt(f.qty.value, 10);
     var batch = f.batch ? String(f.batch.value || "").trim() : "";
     var pdate = f.pdate ? String(f.pdate.value || "").trim() : "";
+    var pexp = f.pexp ? String(f.pexp.value || "").trim() : "";
     if (!qty || qty < 1) { A.toast("اكتب كمية صحيحة", "err"); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(pdate)) { A.toast("اكتب تاريخ الإنتاج", "err"); return; }
+    if (pexp && !/^\d{4}-\d{2}-\d{2}$/.test(pexp)) { A.toast("تاريخ الانتهاء مش مظبوط", "err"); return; }
     var src = S.db.items.filter(function (i) { return i.code === code && i.wh !== "wprod"; })[0];
     if (!src) { A.toast("الصنف مش موجود", "err"); return; }
     var target = S.db.items.filter(function (i) { return i.code === code && i.wh === "wprod"; })[0];
@@ -1147,11 +1150,12 @@
       target.wh = "wprod";
       S.db.items.push(target);
     }
-    target.batch = batch;
+    if (batch) target.batch = batch;
     target.prod = pdate;
+    if (pexp) target.exp = pexp;
     var no = 0;
     S.db.docs.forEach(function (d) { if (d.type === "adjust") no = Math.max(no, d.no || 0); });
-    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch, pdate: pdate }] });
+    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
     A.invalidate();
     A.save();
     A.closeModal();
