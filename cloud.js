@@ -48,6 +48,7 @@
     };
     out["state/counts"] = d.counts || [];
     out["state/transfers"] = d.transfers || [];
+    out["state/pwreq"] = d.pwreq || [];
     (d.items || []).forEach(function (it) { out["it/" + it.id] = it; });
     (d.docs || []).forEach(function (dc) { out["doc/" + dc.id] = dc; });
     return out;
@@ -63,7 +64,7 @@
       settings: meta.settings || {},
       categories: meta.categories || [],
       dataReset: meta.dataReset || "",
-      items: [], docs: [], counts: [], transfers: [], bal: {}
+      items: [], docs: [], counts: [], transfers: [], pwreq: [], bal: {}
     };
     Object.keys(parts).forEach(function (k) {
       if (k.indexOf("it/") === 0) out.items.push(parts[k]);
@@ -73,6 +74,7 @@
       else if (k === "state/bal") out.bal = parts[k] || {};
       else if (k === "state/counts") out.counts = parts[k] || [];
       else if (k === "state/transfers") out.transfers = parts[k] || [];
+      else if (k === "state/pwreq") out.pwreq = parts[k] || [];
     });
     return out;
   }
@@ -101,6 +103,7 @@
     if (k === "state/bal") { S.db.bal = v || {}; if (window.App && App.invalidate) App.invalidate(); return true; }
     if (k === "state/counts") { S.db.counts = v || []; return true; }
     if (k === "state/transfers") { S.db.transfers = v || []; return true; }
+    if (k === "state/pwreq") { S.db.pwreq = v || []; return true; }
     if (k === "state/meta") {
       var m = v || {};
       if (m.org) S.db.org = m.org;
