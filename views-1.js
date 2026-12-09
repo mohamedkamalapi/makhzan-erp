@@ -4,6 +4,9 @@
   var esc = A.esc, fmt = A.fmt, icon = A.icon;
 
   /* ---------- shared bits ---------- */
+  function batchChip(it) {
+    return it && it.batch ? ' <span class="chip line num">\u0628\u0627\u062a\u0634 ' + esc(it.batch) + "</span>" : "";
+  }
   function kindChip(kind) {
     return kind === "raw"
       ? '<span class="chip violet"><span class="dot"></span>مواد خام</span>'
@@ -455,7 +458,7 @@
           return '<tr data-act="open-item" data-id="' + i.id + '" style="cursor:pointer">' +
             '<td><div class="name">' + esc(i.name) + "</div></td>" +
             (on("barcode") ? '<td class="num small muted">' + esc(i.barcode) + "</td>" : "") +
-            (on("code") ? '<td class="num">' + esc(i.code) + "</td>" : "") +
+            (on("code") ? '<td class="num">' + esc(i.code) + batchChip(i) + "</td>" : "") +
             (on("units") ? '<td style="white-space:nowrap">' + A.qtyEq(i, qty) + "</td>" : "") +
             (on("qty") ? '<td class="num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
             (on("prod") ? '<td class="num small muted">' + A.fmtDateShort(i.prod) + "</td>" : "") +
@@ -474,7 +477,7 @@
             '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
               '<div class="ir-qty"><b class="num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
             '<div class="ir-fields">' +
-              (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + "</b></div>" : "") +
+              (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + batchChip(i) + "</b></div>" : "") +
               (on("barcode") ? '<div class="ir-f"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
               (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
               (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
@@ -517,7 +520,7 @@
     html += '<div class="card pad spec-card">' +
       '<div class="spec-row spec-barcode"><span class="spec-label">الباركود</span>' +
         '<div class="spec-value">' + window.Barcode.block(it.barcode) + "</div></div>" +
-      '<div class="spec-row"><span class="spec-label">كود الصنف</span><span class="spec-value big num">' + esc(it.code) + "</span></div>" +
+      '<div class="spec-row"><span class="spec-label">كود الصنف</span><span class="spec-value big num">' + esc(it.code) + batchChip(it) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">اسم الصنف</span><span class="spec-value big">' + esc(it.name) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">الكمية بالقطعة</span><span class="spec-value qty-line"><b class="num huge">' + fmt(qty) + "</b>" + A.qtyEqBig(it, qty) + "</span></div>" +
       '<div class="spec-row"><span class="spec-label">تاريخ الإنتاج</span><span class="spec-value num">' + A.fmtDate(it.prod) + "</span></div>" +
