@@ -17,6 +17,15 @@
       try { S.db = JSON.parse(raw); } catch (e) { S.db = null; }
     }
     if (S.db && S.db.org && /صناع السعادة/.test(S.db.org.name || "")) { S.db.org.name = "جلاسبي فارما"; }
+    if (S.db && S.db.users) {
+      S.db.users.forEach(function (u) {
+        if (!u.editWhs) {
+          if (u.role === "owner") u.editWhs = S.db.warehouses.map(function (w) { return w.id; });
+          else if (u.role === "accountant" || u.role === "branch") u.editWhs = [];
+          else u.editWhs = u.homeWh ? [u.homeWh] : [];
+        }
+      });
+    }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
       save();
@@ -213,9 +222,11 @@
   function visibleWarehouses() { return S.db.warehouses; }
   /* writing is limited to the user's own warehouse */
   function canEditWh(whId) {
-    if (!S.user) return false;
+    if (!S.user || !whId) return false;
+    if (S.user.role === "owner") return true;
     if (S.user.role === "accountant" || S.user.role === "branch") return false;
-    return !!whId && S.user.homeWh === whId;
+    var list = S.user.editWhs || (S.user.homeWh ? [S.user.homeWh] : []);
+    return list.indexOf(whId) > -1;
   }
   function editableWarehouses() {
     return S.db.warehouses.filter(function (w) { return canEditWh(w.id); });

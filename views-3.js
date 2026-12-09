@@ -170,7 +170,7 @@
 
   function userModal(u) {
     var isNew = !u;
-    u = u || { id: "", name: "", username: "", password: "", role: "keeper", perms: ["stock"], homeWh: (S.db.warehouses[0] || {}).id || null, whs: [], branch: null };
+    u = u || { id: "", name: "", username: "", password: "", role: "keeper", perms: ["stock"], homeWh: (S.db.warehouses[0] || {}).id || null, editWhs: [(S.db.warehouses[0] || {}).id].filter(Boolean), whs: [], branch: null };
     var body = '<form id="user-form">' +
       '<div class="row-2"><div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(u.name) + '" required></div>' +
       '<div class="field"><label>الدور</label><select class="select" name="role">' + ROLES.map(function (r) {
@@ -183,7 +183,12 @@
         var on = (u.perms || []).indexOf(p[0]) > -1;
         return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="perm" value="' + p[0] + '"' + (on ? " checked" : "") + ">" + p[1] + "</label>";
       }).join("") + "</div>" +
-      '<div class="section-title" style="margin:16px 0 8px"><h2>المخزن المسؤول عنه</h2></div>' +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>المخازن المسموح له بالتعديل فيها</h2></div>' +
+      '<div class="perm-grid">' + S.db.warehouses.map(function (w) {
+        var on = (u.editWhs || []).indexOf(w.id) > -1;
+        return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="editwh" value="' + w.id + '"' + (on ? " checked" : "") + ">" + esc(w.name) + "</label>";
+      }).join("") + "</div>" +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>المخزن الأساسي (اللي بيفتح أول حاجة)</h2></div>' +
       '<select class="select" name="homeWh"><option value="">بدون مخزن (مشاهدة فقط)</option>' + S.db.warehouses.map(function (w) {
         return '<option value="' + w.id + '"' + (u.homeWh === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>";
       }).join("") + "</select>" +
@@ -211,9 +216,11 @@
     var f = document.getElementById("user-form");
     var perms = [].slice.call(f.querySelectorAll('input[name="perm"]:checked')).map(function (c) { return c.value; });
     var homeWh = f.homeWh ? (f.homeWh.value || null) : null;
+    var editWhs = [].slice.call(f.querySelectorAll('input[name="editwh"]:checked')).map(function (c) { return c.value; });
+    if (f.role.value === "owner") editWhs = S.db.warehouses.map(function (w) { return w.id; });
     var data = {
       name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
-      role: f.role.value, perms: perms, homeWh: homeWh, whs: homeWh ? [homeWh] : [], branch: f.branch.value || null
+      role: f.role.value, perms: perms, homeWh: homeWh, editWhs: editWhs, whs: homeWh ? [homeWh] : [], branch: f.branch.value || null
     };
     if (!data.name || !data.username || !data.password) { A.toast("كمّل البيانات", "err"); return; }
     if (S.db.users.some(function (u) { return u.username.toLowerCase() === data.username.toLowerCase() && u.id !== id; })) {
