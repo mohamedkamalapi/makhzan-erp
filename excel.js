@@ -285,7 +285,7 @@
     if (f.q) bits.push("بحث: " + f.q);
     return bits.join(" · ");
   }
-  var HEAD = ["كود الصنف", "اسم الصنف", "الفئة", "الباركود", "الكمية", "تاريخ الإنتاج", "تاريخ الانتهاء", "الحالة"];
+  var HEAD = ["كود الصنف", "اسم الصنف", "الفئة", "الباركود", "الباتش", "الكمية", "تاريخ الإنتاج", "تاريخ الانتهاء", "الحالة"];
   var ST = { green: 6, lime: 7, orange: 8, deep: 9, red: 10, dead: 11 };
 
   function exportItems(whId, opts) {
@@ -299,19 +299,32 @@
     ];
     f.list.forEach(function (i) {
       var ex = A.expState(i);
+      var bs = A.batchInfo(i.id, wh.id) || [];
+      var multi = bs.length > 1, one = bs.length === 1 ? bs[0] : null;
       rows.push({ h: 20, cells: [
         { v: i.code || "", s: 3 },
         { v: i.name, s: 3 },
         { v: i.cat || "", s: 3 },
         { v: i.barcode || "", s: 3 },
+        { v: multi ? "متعدد · " + bs.length + " باتش" : (one ? one.batch : (i.batch || "")), s: 3 },
         { v: A.itemStock(i), t: "n", s: 12 },
-        { v: A.fmtDate(i.prod), s: 12 },
-        { v: A.fmtDate(i.exp), s: 12 },
+        { v: A.fmtDate(multi ? "" : (one ? one.pdate : i.prod)), s: 12 },
+        { v: A.fmtDate(multi ? "" : (one ? one.pexp : i.exp)), s: 12 },
         { v: ex.days < 0 ? "منتهي" : "باقي " + ex.days + " يوم", s: ST[ex.cls] || 6 }
       ] });
+      if (multi) bs.forEach(function (b) {
+        rows.push({ h: 18, cells: [
+          { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 },
+          { v: b.batch, s: 3 },
+          { v: b.qty, t: "n", s: 12 },
+          { v: A.fmtDate(b.pdate), s: 12 },
+          { v: A.fmtDate(b.pexp), s: 12 },
+          { v: "", s: 3 }
+        ] });
+      });
     });
     rows.push({ h: 22, cells: [{ v: "إجمالي القطع", s: 13 }, { v: f.list.reduce(function (s, i) { return s + A.itemStock(i); }, 0), t: "n", s: 12 }] });
-    window.XW.build({ cols: [12, 34, 22, 18, 12, 16, 16, 18], rows: rows, freeze: 3 }).then(function (blob) {
+    window.XW.build({ cols: [12, 34, 22, 18, 16, 12, 16, 16, 18], rows: rows, freeze: 3 }).then(function (blob) {
       window.XW.save(blob, "أصناف-" + wh.short + "-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل شيت الأصناف", "ok");
     }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
