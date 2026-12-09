@@ -559,10 +559,9 @@
   V.settings = function (r) {
     if (!A.can("settings")) return { html: A.shell("غير متاح", "", denied("الإعدادات للمالك بس")) };
     var tab = r.tab || "users";
-    var html = '<div class="page-head"><div class="ttl"><h1>الإعدادات</h1><p>المستخدمين والصلاحيات والفروع والعرض والطباعة</p></div></div>';
+    var html = '<div class="page-head"><div class="ttl"><h1>الإعدادات</h1><p>المستخدمين والصلاحيات والعرض والطباعة</p></div></div>';
     html += '<div class="seg" style="margin-bottom:16px">' +
       '<a href="#/settings/users" data-nav class="' + (tab === "users" ? "active" : "") + '">المستخدمون</a>' +
-      '<a href="#/settings/branches" data-nav class="' + (tab === "branches" ? "active" : "") + '">الفروع</a>' +
       '<a href="#/settings/display" data-nav class="' + (tab === "display" ? "active" : "") + '">العرض والطباعة</a>' +
       '<a href="#/settings/backup" data-nav class="' + (tab === "backup" ? "active" : "") + '">نسخة احتياطية</a>' +
       '<a href="#/parties" data-nav>الموردون والعملاء</a>' +
@@ -575,7 +574,6 @@
       "</div></div></div>";
 
     if (tab === "users") html += usersView();
-    if (tab === "branches") html += branchesView();
     if (tab === "display") html += displayView();
     if (tab === "backup") html += backupView();
 
@@ -589,8 +587,26 @@
     ["accounting", "الحسابات", "wallet"],
     ["settings", "الإعدادات", "settings"]
   ];
-  var ROLES = [["owner", "مالك"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["production", "إنتاج"], ["branch", "فرع"]];
+  var ROLES = [["owner", "مالك"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["production", "إنتاج"]];
 
+  function secTags(u) {
+    if (u.role === "owner") return '<span class="tag">كل الأقسام · يعدل</span>';
+    var out = [];
+    A.SECTIONS.forEach(function (s) {
+      var lv = A.secLevel(u, s[0]);
+      if (lv === "none") return;
+      out.push('<span class="tag">' + s[1] + (lv === "edit" ? " · يعدل" : " · يشوف") + "</span>");
+    });
+    return out.join("") || '<span class="tag">بدون أقسام</span>';
+  }
+  function whTags(u) {
+    if (u.role === "owner") return '<span class="tag">كل المخازن · يعدل</span>';
+    var vw = (u.viewWhs || []).map(function (id) { return A.whById(id); }).filter(Boolean);
+    var ew = (u.editWhs || []).map(function (id) { return A.whById(id); }).filter(Boolean);
+    function names(list) { return list.map(function (w) { return esc(w.name); }).join(" · "); }
+    return '<span class="tag">يشوف: ' + (vw.length ? names(vw) : "مفيش") + "</span>" +
+      '<span class="tag">يعدل: ' + (ew.length ? names(ew) : "مفيش") + "</span>";
+  }
   function usersView() {
     var html = '<div class="tabs-row"><h2>المستخدمون والصلاحيات</h2><span class="chip line num">' + S.db.users.length + '</span><span class="spacer"></span>' +
       '<button class="btn" data-act="wh-add">' + icon("plus") + "إضافة مخزن</button>" +
@@ -599,10 +615,8 @@
       return '<div class="row"><span class="avatar brand">' + esc(u.name.trim().charAt(0)) + "</span>" +
         '<div class="grow"><div class="title">' + esc(u.name) + ' <span class="chip line num">' + esc(u.username) + "</span></div>" +
         '<div class="sub">' + A.roleLabel(u) + "</div>" +
-        '<div class="sub" style="margin-top:5px;gap:5px">' + (u.perms || []).map(function (p) {
-          var m = PERMS.filter(function (x) { return x[0] === p; })[0];
-          return '<span class="tag">' + (m ? m[1] : p) + "</span>";
-        }).join("") + "</div></div>" +
+        '<div class="sub" style="margin-top:5px;gap:5px">' + secTags(u) + "</div>" +
+        '<div class="sub" style="margin-top:4px;gap:5px">' + whTags(u) + "</div></div>" +
         '<div class="end" style="display:flex;gap:6px;align-items:center">' +
         '<button class="btn sm" data-act="user-edit" data-id="' + u.id + '">' + icon("edit") + "تعديل</button>" +
         (u.role === "owner" ? "" : '<button class="btn sm danger" data-act="user-del" data-id="' + u.id + '">' + icon("trash") + "</button>") +
@@ -617,7 +631,7 @@
           '<button class="btn sm danger" data-act="wh-del" data-id="' + w.id + '">' + icon("trash") + "</button></div></div>";
       }).join("") + "</div></div>";
     html += '<div class="notice grey" style="margin-top:14px">' + icon("shield") +
-      "<div>أنت كمالك بتحدد مين يشوف إيه: كل مستخدم بياخد أقسام ومخازن محددة. أمين المخزن بيشوف مخزنه بس، والمحاسب بيشوف الحسابات من غير تعديل، والفرع بيدخل على المبيعات.</div></div>";
+      "<div>أنت كمالك بتحدد مين يشوف إيه: كل مستخدم بياخد أقسام ومخازن محددة. أمين المخزن بيشوف مخزنه بس، والمحاسب بيشوف الحسابات من غير تعديل.</div></div>";
     return html;
   }
 
@@ -631,23 +645,26 @@
       }).join("") + "</select></div></div>" +
       '<div class="row-2" style="margin-top:12px"><div class="field"><label>اسم المستخدم</label><input class="input num" name="username" value="' + esc(u.username) + '" required></div>' +
       '<div class="field"><label>كلمة المرور</label><input class="input num" name="password" value="' + esc(u.password) + '" required></div></div>' +
-      '<div class="section-title" style="margin:16px 0 8px"><h2>الأقسام المسموحة</h2></div>' +
-      '<div class="perm-grid">' + PERMS.map(function (p) {
-        var on = (u.perms || []).indexOf(p[0]) > -1;
-        return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="perm" value="' + p[0] + '"' + (on ? " checked" : "") + ">" + p[1] + "</label>";
+      '<div class="section-title" style="margin:16px 0 8px"><h2>المخازن اللي يشوفها</h2></div>' +
+      '<div class="perm-grid">' + S.db.warehouses.map(function (w) {
+        var on = (u.viewWhs || []).indexOf(w.id) > -1;
+        return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="viewwh" value="' + w.id + '"' + (on ? " checked" : "") + ">" + esc(w.name) + "</label>";
       }).join("") + "</div>" +
-      '<div class="section-title" style="margin:16px 0 8px"><h2>المخازن المسموح له بالتعديل فيها</h2></div>' +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>المخازن اللي يعدل فيها</h2></div>' +
       '<div class="perm-grid">' + S.db.warehouses.map(function (w) {
         var on = (u.editWhs || []).indexOf(w.id) > -1;
         return '<label class="check' + (on ? " on" : "") + '"><input type="checkbox" name="editwh" value="' + w.id + '"' + (on ? " checked" : "") + ">" + esc(w.name) + "</label>";
       }).join("") + "</div>" +
+      '<div class="section-title" style="margin:16px 0 8px"><h2>الأقسام: يشوف ولا يعدل</h2></div>' +
+      '<div class="perm-sec">' + A.SECTIONS.map(function (s) {
+        var lv = A.secLevel(u, s[0]);
+        function op(v, l) { return '<option value="' + v + '"' + (lv === v ? " selected" : "") + ">" + l + "</option>"; }
+        return '<div class="perm-line"><span>' + s[1] + "</span>" +
+          '<select class="select sm" name="sec_' + s[0] + '">' + op("none", "مفيش") + op("view", "يشوف بس") + op("edit", "يعدل") + "</select></div>";
+      }).join("") + "</div>" +
       '<div class="section-title" style="margin:16px 0 8px"><h2>المخزن الأساسي (اللي بيفتح أول حاجة)</h2></div>' +
       '<select class="select" name="homeWh"><option value="">بدون مخزن (مشاهدة فقط)</option>' + S.db.warehouses.map(function (w) {
         return '<option value="' + w.id + '"' + (u.homeWh === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>";
-      }).join("") + "</select>" +
-      '<div class="section-title" style="margin:16px 0 8px"><h2>الفرع (لدخول الفروع)</h2></div>' +
-      '<select class="select" name="branch"><option value="">بدون فرع</option>' + S.db.branches.map(function (b) {
-        return '<option value="' + b.id + '"' + (u.branch === b.id ? " selected" : "") + ">" + esc(b.name) + " · " + esc(b.code) + "</option>";
       }).join("") + "</select>" +
       "</form>";
     A.openModal({
@@ -669,11 +686,26 @@
     var f = document.getElementById("user-form");
     var perms = [].slice.call(f.querySelectorAll('input[name="perm"]:checked')).map(function (c) { return c.value; });
     var homeWh = f.homeWh ? (f.homeWh.value || null) : null;
+    var viewWhs = [].slice.call(f.querySelectorAll('input[name="viewwh"]:checked')).map(function (c) { return c.value; });
     var editWhs = [].slice.call(f.querySelectorAll('input[name="editwh"]:checked')).map(function (c) { return c.value; });
-    if (f.role.value === "owner") editWhs = S.db.warehouses.map(function (w) { return w.id; });
+    editWhs.forEach(function (id) { if (viewWhs.indexOf(id) < 0) viewWhs.push(id); });
+    var sections = {};
+    A.SECTIONS.forEach(function (s) {
+      var sel = f.querySelector('select[name="sec_' + s[0] + '"]');
+      var v = sel ? sel.value : "none";
+      if (v === "view" || v === "edit") sections[s[0]] = v;
+    });
+    var secPerms = A.SECTIONS.filter(function (s) { return sections[s[0]]; }).map(function (s) { return s[0]; });
+    if (f.role.value === "owner") {
+      editWhs = S.db.warehouses.map(function (w) { return w.id; });
+      viewWhs = editWhs.slice();
+      sections = {}; A.SECTIONS.forEach(function (s) { sections[s[0]] = "edit"; });
+      secPerms = A.SECTIONS.map(function (s) { return s[0]; });
+    }
     var data = {
       name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
-      role: f.role.value, perms: perms, homeWh: homeWh, editWhs: editWhs, whs: homeWh ? [homeWh] : [], branch: f.branch.value || null
+      role: f.role.value, perms: secPerms, sections: sections, viewWhs: viewWhs, homeWh: homeWh,
+      editWhs: editWhs, whs: homeWh ? [homeWh] : [], branch: null
     };
     if (!data.name || !data.username || !data.password) { A.toast("كمّل البيانات", "err"); return; }
     if (S.db.users.some(function (u) { return u.username.toLowerCase() === data.username.toLowerCase() && u.id !== id; })) {
@@ -704,19 +736,6 @@
     });
   };
 
-  function branchesView() {
-    var html = '<div class="tabs-row"><h2>الفروع</h2><span class="chip line num">' + S.db.branches.length + '</span><span class="spacer"></span>' +
-      '<button class="btn primary" data-act="branch-add">' + icon("plus") + "فرع جديد</button></div>";
-    html += '<div class="card"><div class="rows">' + S.db.branches.map(function (b) {
-      var users = S.db.users.filter(function (u) { return u.branch === b.id; });
-      return '<div class="row"><span class="row-ico">' + icon("building") + "</span>" +
-        '<div class="grow"><div class="title">' + esc(b.name) + '</div><div class="sub">كود الفرع <span class="num">' + esc(b.code) + "</span> · " + users.length + " حساب دخول</div></div>" +
-        '<span class="chip ' + (users.length ? "green" : "line") + '">' + (users.length ? "شغال" : "بدون حساب") + "</span></div>";
-    }).join("") + "</div></div>";
-    html += '<div class="notice grey" style="margin-top:14px">' + icon("info") +
-      "<div>دخول الفرع بيتعمل من «المستخدمون»: حساب بدور «فرع» ومربوط بالفرع هنا، وبيشوف المبيعات بس.</div></div>";
-    return html;
-  }
   /* ---- add warehouse ---- */
   var WH_COLORS = ["#2A5CD6", "#6B5ACD", "#128C9B", "#12885B", "#CF6239", "#D6444B", "#1E45A3", "#0F766E"];
   function whModal(ew) {
@@ -800,24 +819,6 @@
     A.closeModal();
     A.toast("اتضاف " + name, "ok");
     A.go("#/wh/" + id + "?tab=items");
-  };
-
-  ACT["branch-add"] = function () {
-    A.openModal({
-      title: "فرع جديد",
-      body: '<form id="branch-form"><div class="field"><label>اسم الفرع</label><input class="input" name="name" required autofocus></div>' +
-        '<div class="field" style="margin-top:12px"><label>كود الفرع</label><input class="input num" name="code" placeholder="RH-04"></div></form>',
-      footer: '<button class="btn primary" data-act="branch-save">حفظ</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
-    });
-  };
-  ACT["branch-save"] = function () {
-    var f = document.getElementById("branch-form");
-    if (!f.name.value.trim()) { A.toast("اكتب اسم الفرع", "err"); return; }
-    S.db.branches.push({ id: "b" + (Date.now() % 100000), name: f.name.value.trim(), code: f.code.value.trim() || "BR-" + (S.db.branches.length + 1) });
-    A.save();
-    A.closeModal();
-    A.toast("تم إضافة الفرع", "ok");
-    A.render();
   };
 
   /* display + print settings */
@@ -1056,6 +1057,44 @@
     };
   };
   ACT["do-print"] = function () { window.print(); };
+
+  /* ---------------- وارد الإنتاج ---------------- */
+  ACT["prod-in"] = function () {
+    var items = S.db.items.filter(function (i) { return i.wh !== "wprod" && i.kind !== "raw"; });
+    var seen = {}, opts = "";
+    items.forEach(function (i) {
+      if (seen[i.code]) return; seen[i.code] = 1;
+      opts += '<option value="' + esc(i.code) + '">' + esc(i.name) + " · " + esc(i.code) + "</option>";
+    });
+    A.openModal({
+      title: "وارد من التصنيع",
+      body: '<form id="prodin-form"><div class="field"><label>الصنف</label><select class="select" name="code">' + opts + "</select></div>" +
+        '<div class="field" style="margin-top:12px"><label>الكمية بالقطعة</label><input class="input num" name="qty" type="number" min="1" placeholder="0"></div></form>',
+      footer: '<button class="btn primary" data-act="prod-in-save">حفظ</button><button class="btn ghost" data-act="modal-close">إلغاء</button>'
+    });
+  };
+  ACT["prod-in-save"] = function () {
+    var f = document.getElementById("prodin-form");
+    var code = f.code.value, qty = parseInt(f.qty.value, 10);
+    if (!qty || qty < 1) { A.toast("اكتب كمية صحيحة", "err"); return; }
+    var src = S.db.items.filter(function (i) { return i.code === code && i.wh !== "wprod"; })[0];
+    if (!src) { A.toast("الصنف مش موجود", "err"); return; }
+    var target = S.db.items.filter(function (i) { return i.code === code && i.wh === "wprod"; })[0];
+    if (!target) {
+      target = JSON.parse(JSON.stringify(src));
+      target.id = "itP" + String(Date.now()).slice(-6);
+      target.wh = "wprod";
+      S.db.items.push(target);
+    }
+    var no = 0;
+    S.db.docs.forEach(function (d) { if (d.type === "adjust") no = Math.max(no, d.no || 0); });
+    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: A.todayISO(), note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1 }] });
+    A.invalidate();
+    A.save();
+    A.closeModal();
+    A.toast("اتسجل الوارد", "ok");
+    A.go("#/wh/wprod?tab=items");
+  };
 
   /* ---------------- تحويلات الإنتاج ---------------- */
   var tDraft = null;

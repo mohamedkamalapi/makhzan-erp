@@ -105,7 +105,7 @@
             '<button class="btn primary block" style="margin-top:16px;height:44px" type="submit">دخول</button>' +
           "</form>" +
         "</div>" +
-        '<div class="login-foot">دخول المالك أو حساب المخزن أو الفرع<br><span class="num">owner · 1234</span>' +
+        '<div class="login-foot">دخول المالك أو حساب المخزن أو الإنتاج<br><span class="num">owner · 1234</span>' +
           '<br><button class="btn ghost sm" style="margin-top:10px" data-act="toggle-lang">' + (A.lang() === "en" ? "العربية" : "English") + "</button></div>" +
       "</div></div>"
     };
@@ -136,8 +136,7 @@
     var u = S.user;
     var whs = A.visibleWarehouses();
     var inScope = function (d) { return whs.some(function (w) { return w.id === d.wh; }); };
-    var all = whs.length ? S.db.items.filter(function (i) { return whs.some(function (w) { return w.id === i.wh; }); })
-      : (u.role === "branch" ? [] : S.db.items);
+    var all = whs.length ? S.db.items.filter(function (i) { return whs.some(function (w) { return w.id === i.wh; }); }) : S.db.items;
     var totalPieces = all.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
     var low = all.filter(function (i) { return (i.min || 0) > 0 && A.availByCode(i.code || i.barcode || i.name) < i.min; });
     var nearExp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
@@ -151,11 +150,11 @@
     var dateLine = A.fmtDate(A.todayISO()) + " · " + ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][d.getDay()];
 
     var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : (u.role === "accountant" ? "حسابات" : u.name);
-    var html = '<div class="page-head"><div class="ttl"><h1>أهلاً ' + esc(hiName) + "</h1>" +
+    var html = '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
       "<p>" + dateLine + "</p></div>" +
       '<div style="display:flex;gap:8px">' +
-        (A.can("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
-        (A.can("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
+        (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
+        (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
         (u.role === "production" ? '<a class="btn primary" href="#/transfer-new">' + icon("out") + "تحويل لمخزن</a>" : "") +
       "</div></div>";
 
@@ -261,9 +260,11 @@
         (pendT ? ' <span class="badge num">' + fmt(pendT) + "</span>" : "") + "</a></div>";
     }
 
-    var tabs = isProdWh
-      ? [["items", "الأصناف", "layers"], ["in", "وارد", "in"], ["out", "صادر", "out"], ["moves", "سجل الحركات", "list"], ["count", "الجرد", "check"]]
-      : [["items", "الأصناف", "layers"], ["in", "مشتريات", "in"], ["out", "مبيعات", "out"], ["ret", "مرتجعات", "ret"], ["moves", "سجل الحركات", "list"], ["damages", "هوالك", "damage"], ["count", "الجرد", "check"]];
+    var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
+    var allTabs = isProdWh
+      ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock]]
+      : [["items", "الأصناف", "layers", canStock], ["in", "مشتريات", "in", canBuy], ["out", "مبيعات", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
+    var tabs = allTabs.filter(function (t) { return t[3]; });
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><nav class="wh-rail">' + tabs.map(function (t) {
       return '<a href="' + tabHref(t) + '" data-nav class="' + (tab === t[0] ? "active" : "") + '">' + icon(t[2]) + "<span>" + t[1] + "</span></a>";
@@ -297,7 +298,7 @@
         '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
         "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
         '<span class="chip line num">' + shown.length + " صنف</span><span class=\"spacer\"></span>" +
-        (canEdit ? '<a class="btn sm primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
+        (canEdit && A.canEdit("stock") ? '<a class="btn sm primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
         "</div>" +
         itemsTable(shown) + "</div>";
     }
@@ -320,7 +321,7 @@
         (canEdit ? '<label class="btn primary xl-wide" style="position:relative;overflow:hidden">' + icon("upload") + "استيراد إكسيل" +
           '<input type="file" accept=".xlsx,.xls,.csv" data-chg="xl-import" data-wh="' + w.id + '" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>' : "") + "</div>";
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>جردات المخزن</h2><span class="spacer"></span>' +
-        (canEdit ? '<button class="btn sm primary" data-act="count-new" data-wh="' + w.id + '">' + icon("plus") + "جرد جديد</button>" : "") +
+        (canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="count-new" data-wh="' + w.id + '">' + icon("plus") + "جرد جديد</button>" : "") +
         "</div>" + (counts.length ? '<div class="rows">' + counts.map(function (c) {
           var st = A.countStats(c);
           return '<a class="row" href="#/count/' + c.id + '" data-nav>' +
@@ -354,6 +355,7 @@
       var adds = isProdWh
         ? { out: ["#/transfer-new", "out", "تحويل لمخزن"] }
         : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
+      var addOk = { in: A.canEdit("purchases"), out: A.canEdit("sales"), ret: A.canEdit("sales") || A.canEdit("purchases"), damages: A.canEdit("stock") };
 
       if (tab === "moves") {
         html += '<div class="tabs-row"><div class="seg">' +
@@ -371,7 +373,8 @@
         "</div>";
 
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2><span class="spacer"></span>' +
-        (canEdit && adds[tab] ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
+        (isProdWh && tab === "in" && canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="prod-in">' + icon("in") + "إضافة وارد</button>" : "") +
+        (canEdit && adds[tab] && (isProdWh || addOk[tab]) ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
         "</div>" + whDocs(docs, "مفيش حركات في المخزن ده") + "</div>";
     }
 

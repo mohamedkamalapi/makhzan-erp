@@ -104,12 +104,6 @@
       { id: "c4", name: "كافيه المعادي", phone: "0109 663 8877" }
     ];
 
-    var branches = [
-      { id: "b1", name: "فرع الرحاب", code: "RH-01" },
-      { id: "b2", name: "فرع الزهور", code: "ZH-02" },
-      { id: "b3", name: "فرع المعادي", code: "MA-03" }
-    ];
-
     /* doc lines: [itemIndex(1-based), cartons, boxes, pieces] */
     var spec = [
       /* purchases */
@@ -208,10 +202,6 @@
       {
         id: "u4", name: "المحاسب", username: "acc", password: "1234", role: "accountant", homeWh: null, editWhs: [],
         perms: ["accounting", "stock"], whs: ["w5000", "wglass", "wplastic"], branch: null
-      },
-      {
-        id: "u5", name: "فرع الرحاب", username: "branch", password: "1234", role: "branch", homeWh: null, editWhs: [],
-        perms: ["sales"], whs: ["w5000", "wglass", "wplastic"], branch: "b1"
       }
     ];
 
@@ -242,7 +232,6 @@
       items: items,
       suppliers: suppliers,
       customers: customers,
-      branches: branches,
       docs: docs,
       counts: [],
       users: users,

@@ -26,6 +26,10 @@
     }
     if (S.db && S.db.org && /صناع السعادة/.test(S.db.org.name || "")) { S.db.org.name = "جلاسبي فارما"; }
     if (S.db) fixNames(S.db);
+    if (S.db) {
+      if (S.db.users) S.db.users = S.db.users.filter(function (u) { return u.role !== "branch"; });
+      if (S.db.branches) delete S.db.branches;
+    }
     if (S.db && S.db.warehouses && !S.db.warehouses.some(function (w) { return w.id === "wprod"; })) {
       S.db.warehouses.push({ id: "wprod", name: "الإنتاج", short: "الإنتاج", color: "#C2410C", code: "WH-PR", prod: true });
       save();
@@ -39,6 +43,17 @@
     if (S.db && S.db.users) {
       S.db.users.forEach(function (u) {
         if (u.username === "prod" && u.name === "مسؤول الإنتاج") { u.name = "إدارة الإنتاج"; save(); }
+      });
+      S.db.users.forEach(function (u) {
+        if (!u.viewWhs) { u.viewWhs = defaultViewWhs(u); save(); }
+        if (!u.sections) {
+          var sm = {};
+          (u.perms || []).forEach(function (k) { sm[k] = "edit"; });
+          if (u.role === "accountant") { sm = { stock: "view", accounting: "view" }; }
+          if (can("stock") && u.role === "production") { sm = { stock: "edit" }; }
+          u.sections = sm;
+          save();
+        }
       });
       S.db.users.forEach(function (u) {
         if (!u.editWhs) {
@@ -57,6 +72,13 @@
       var fixed = 0;
       S.db.items.forEach(function (i) { if (!i.kind) { i.kind = kmap[i.cat] || "final"; fixed++; } });
       if (fixed) save();
+    }
+    if (S.db && S.db.dataReset !== "v50") {
+      S.db.docs = [];
+      S.db.counts = [];
+      S.db.transfers = [];
+      S.db.dataReset = "v50";
+      save();
     }
     if (S.db && !S.db.counts) { S.db.counts = []; }
     if (S.db && !S.db.transfers) { S.db.transfers = []; }
@@ -302,26 +324,41 @@
   function catName(c) { return typeof c === "string" ? c : c.name; }
 
   /* permissions */
-  function can(perm) {
-    if (!S.user) return false;
-    if (S.user.role === "owner") return true;
-    return (S.user.perms || []).indexOf(perm) > -1;
+  var SECTIONS = [["stock", "المخزون"], ["purchases", "المشتريات"], ["sales", "المبيعات"], ["accounting", "الحسابات"], ["settings", "الإعدادات"]];
+  function secLevel(u, key) {
+    if (!u) return "none";
+    if (u.role === "owner") return "edit";
+    if (u.sections) {
+      var v = u.sections[key];
+      if (v === "edit") return "edit";
+      if (v === "view") return "view";
+      return "none";
+    }
+    return (u.perms || []).indexOf(key) > -1 ? "edit" : "none";
   }
+  function can(perm) { return secLevel(S.user, perm) !== "none"; }
+  function canEdit(perm) { return secLevel(S.user, perm) === "edit"; }
   function canWh(whId) {
     return !!S.user;
+  }
+  function defaultViewWhs(u) {
+    var all = S.db.warehouses.map(function (w) { return w.id; });
+    if (!u) return all;
+    if (u.role === "keeper") return u.homeWh ? [u.homeWh] : [];
+    return all;
   }
   function visibleWarehouses() {
     var all = S.db.warehouses;
     if (!S.user) return all;
-    if (S.user.role === "keeper") return all.filter(function (w) { return w.id === S.user.homeWh; });
-    if (S.user.role === "branch") return [];
-    return all;
+    if (S.user.role === "owner") return all;
+    var ids = S.user.viewWhs || defaultViewWhs(S.user);
+    return all.filter(function (w) { return ids.indexOf(w.id) > -1; });
   }
   /* writing is limited to the user's own warehouse */
   function canEditWh(whId) {
     if (!S.user || !whId) return false;
     if (S.user.role === "owner") return true;
-    if (S.user.role === "accountant" || S.user.role === "branch") return false;
+    if (S.user.role === "accountant") return false;
     var list = S.user.editWhs || (S.user.homeWh ? [S.user.homeWh] : []);
     return list.indexOf(whId) > -1;
   }
@@ -353,12 +390,12 @@
     "قرب النفاد": "Low stock", "نفد": "Out of stock", "منتهي": "Expired", "مرتجع موردين": "Supplier return",
     "مرتجع عملاء": "Customer return", "تسجيل هوالك": "Record damage", "عدد الحركات": "Movements",
     "آخر حركة": "Last movement", "الأرصدة": "Balances", "سجل المرتجعات": "Returns log", "سجل الهوالك": "Damages log",
-    "المستخدمون": "Users", "الفروع": "Branches", "العرض والطباعة": "Display & printing", "نسخ احتياطي": "Backup",
+    "المستخدمون": "Users", "العرض والطباعة": "Display & printing", "نسخ احتياطي": "Backup",
     "اسم المستخدم": "Username", "كلمة المرور": "Password", "الدور": "Role", "حفظ": "Save", "إلغاء": "Cancel",
     "بحث": "Search", "مشتريات المخزن": "Warehouse purchases", "مبيعات المخزن": "Warehouse sales",
     "مرتجعات المخزن": "Warehouse returns", "سجل حركات المخزن": "Warehouse movement log", "هوالك المخزن": "Warehouse damages",
     "توريد جديد": "New supply", "صادر جديد": "New issue", "مرتجع جديد": "New return", "لوحة": "Board",
-    "دخول": "Sign in", "الكمية": "Qty", "المخزون": "Stock", "الفرع": "Branch", "العميل": "Customer",
+    "دخول": "Sign in", "الكمية": "Qty", "المخزون": "Stock", "العميل": "Customer",
     "المورد": "Supplier", "التاريخ": "Date", "الأصناف": "Items", "الإجمالي": "Total", "النوع": "Type",
     "التصنيف": "Category", "الوحدات والتحويل": "Units & conversion", "بيانات الصنف": "Item details",
     "حركة الصنف": "Item movements", "حد الطلب": "Reorder point", "العلبة": "Box", "الكرتونة": "Carton",
@@ -368,7 +405,7 @@
     "مفيش حركات": "No movements", "قطعة دخلت": "pieces in", "قطعة خرجت": "pieces out", "الصافي": "Net",
     "مرتجع من عملاء": "From customers", "مرتجع لموردين": "To suppliers", "عدد المرتجعات": "Returns",
     "عدد العمليات": "Operations", "آخر 30 يوم": "Last 30 days", "متوسط العملية": "Average", "أكثر مخزن": "Top warehouse",
-    "نظرة سريعة على المخازن": "A quick look at the warehouses", "دخول المالك أو حساب المخزن أو الفرع": "Owner, warehouse or branch login",
+    "نظرة سريعة على المخازن": "A quick look at the warehouses", "دخول المالك أو حساب المخزن أو الإنتاج": "Owner, warehouse or production login",
     "اسم المستخدم أو كلمة المرور غلط": "Wrong username or password", "أهلاً أستاذ محمد": "Welcome, Mohamed",
     "وارد جديد": "New supply", "صادر جديد": "New issue", "كل الأرقام بالقطعة": "All numbers in pieces", "مخازن": "warehouses",
     "الصفحة مش متاحة لحسابك": "Not available for your account", "رجوع للوحة التحكم": "Back to dashboard"
@@ -632,11 +669,11 @@
 
     html += navItem("#/", "home", "لوحة التحكم", r.name === "home");
 
-    if (u.role === "production") {
+    if (can("stock") && u.role === "production") {
       var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];
       if (pw) html += '<div class="nav-group"><a class="nav-item' + (r.name === "wh" && r.id === pw.id ? " active" : "") + '" href="#/wh/' + pw.id + '" data-nav>' +
         '<span class="dot" style="background:' + pw.color + '"></span><span>' + esc(pw.name) + "</span></a></div>";
-    } else if (u.role !== "accountant" && whs.length) {
+    } else if (can("stock") && u.role !== "accountant" && whs.length) {
       var kids = "";
       whs.forEach(function (w) {
         kids += '<a class="nav-item' + (r.name === "wh" && r.id === w.id ? " active" : "") + '" href="#/wh/' + w.id + '" data-nav>' +
@@ -646,7 +683,7 @@
       html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
     }
 
-    html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
+    if (can("stock") || can("accounting") || can("purchases") || can("sales")) html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
 
     if (can("purchases") || can("sales")) {
@@ -683,10 +720,6 @@
     if (u.role === "keeper") return "أمين مخزن";
     if (u.role === "accountant") return "محاسب";
     if (u.role === "production") return "إنتاج";
-    if (u.role === "branch") {
-      var b = S.db.branches.filter(function (x) { return x.id === u.branch; })[0];
-      return "دخول فرع · " + (b ? b.name : "");
-    }
     return "مستخدم";
   }
 
@@ -702,7 +735,7 @@
     ].filter(function (i) {
       if (i.href.indexOf("#/accounting") === 0) return false;
       if (i.href.indexOf("#/settings") === 0) return S.user && can("settings");
-      if (i.href.indexOf("#/wh/") === 0) return !(S.user && (S.user.role === "accountant" || S.user.role === "branch")) && visibleWarehouses().length > 0;
+      if (i.href.indexOf("#/wh/") === 0) return !(S.user && S.user.role === "accountant") && visibleWarehouses().length > 0;
       return true;
     });
     return '<nav class="mobile-nav">' + items.map(function (i) {
@@ -847,7 +880,7 @@
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
-    roleLabel: roleLabel, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
+    roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
   /* ---------- boot ---------- */

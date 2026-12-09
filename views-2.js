@@ -21,7 +21,7 @@
 
   /* ---------------- item form ---------------- */
   V["item-new"] = function (r) {
-    if (!A.can("stock")) return { html: A.shell("غير متاح", "", denied("تعديل المخزون مش ضمن صلاحياتك")) };
+    if (!A.canEdit("stock")) return { html: A.shell("غير متاح", "", denied("تعديل المخزون مش ضمن صلاحياتك")) };
     var wh = A.whById(r.id) || A.editableWarehouses()[0];
     if (!wh || !A.canEditWh(wh.id)) return { html: A.shell("غير متاح", "", denied("الإضافة في المخزن ده مش من صلاحياتك")) };
     var kind = r.q.kind === "raw" ? "raw" : "final";
@@ -323,7 +323,7 @@
     if (!A.can("purchases")) return { html: A.shell("غير متاح", "", denied("المشتريات مش ضمن صلاحياتك")) };
     var tab = r.tab || "suppliers";
     var html = '<div class="page-head"><div class="ttl"><h1>إدارة المشتريات</h1><p>الموردين والوارد والمرتجعات</p></div>' +
-      '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "فاتورة توريد</a></div></div>";
+      (A.canEdit("purchases") ? '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "فاتورة توريد</a></div>" : "") + "</div>";
     html += '<div class="seg" style="margin-bottom:16px">' +
       segLink("#/purchases/suppliers", "الموردين", tab === "suppliers") +
       segLink("#/purchases/in", "الوارد", tab === "in") +
@@ -339,7 +339,7 @@
     if (!A.can("sales")) return { html: A.shell("غير متاح", "", denied("المبيعات مش ضمن صلاحياتك")) };
     var tab = r.tab || "customers";
     var html = '<div class="page-head"><div class="ttl"><h1>إدارة المبيعات</h1><p>العملاء والصادر ومرتجعات العملاء</p></div>' +
-      '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "أمر صرف</a></div></div>";
+      (A.canEdit("sales") ? '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "أمر صرف</a></div>" : "") + "</div>";
     html += '<div class="seg" style="margin-bottom:16px">' +
       segLink("#/sales/customers", "العملاء", tab === "customers") +
       segLink("#/sales/out", "الصادر", tab === "out") +
@@ -364,7 +364,7 @@
     var total = docs.reduce(function (s, d) { return s + qtyOf(d); }, 0);
 
     var html = '<div class="page-head"><div class="ttl"><h1>الهوالك</h1></div>' +
-      '<div><a class="btn danger" href="#/new-doc/damage">' + icon("damage") + "تسجيل هوالك</a></div></div>";
+      (A.canEdit("stock") ? '<div><a class="btn danger" href="#/new-doc/damage">' + icon("damage") + "تسجيل هوالك</a></div>" : "") + "</div>";
 
     html += '<div class="tabs-row"><div class="seg">' +
       '<a href="#/damages" data-nav class="' + (!whFilter ? "active" : "") + '">كل المخازن <span class="num">' + all.length + "</span></a>" +
@@ -420,7 +420,7 @@
   V["new-doc"] = function (r) {
     var type = ["purchase", "sale", "ret_supplier", "ret_customer", "damage"].indexOf(r.parts[1]) > -1 ? r.parts[1] : "purchase";
     var needPerm = (type === "purchase" || type === "ret_supplier") ? "purchases" : type === "damage" ? "stock" : "sales";
-    if (!A.can(needPerm)) return { html: A.shell("غير متاح", "", denied("العملية دي مش ضمن صلاحياتك")) };
+    if (!A.canEdit(needPerm)) return { html: A.shell("غير متاح", "", denied("العملية دي مش ضمن صلاحياتك")) };
 
     var preItem = r.q.item ? A.itemById(r.q.item) : null;
     var whs = A.editableWarehouses();

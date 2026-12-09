@@ -1197,3 +1197,9 @@ a.row{text-decoration:none;color:inherit}
 /* جرس التحويلات */
 .bell-btn{position:relative}
 .bell-dot{position:absolute;top:-3px;inset-inline-end:-3px;background:#D14343;color:#fff;border-radius:999px;min-width:16px;height:16px;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;line-height:1}
+
+.hi-name{color:var(--brand)}
+.perm-sec{display:flex;flex-direction:column;gap:8px}
+.perm-line{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px}
+.perm-line>span{font-weight:700;font-size:13px;color:var(--ink)}
+.perm-line .select{max-width:150px}
