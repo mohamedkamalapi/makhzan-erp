@@ -1103,11 +1103,13 @@
         if (!ok) return;
         setSession(null);
         S.user = null;
-        /* cloud is the only source on load: drop the local copy and the queue, then boot fresh */
+        /* cloud is the only source on load: drop the local copy, the queue and the server session, then boot fresh */
         try {
           localStorage.removeItem(DB_KEY);
           localStorage.removeItem("makhzan_outbox_v2");
+          localStorage.removeItem("makhzan_auth");
         } catch (e3) {}
+        if (window.CloudSync && window.CloudSync.signOut) window.CloudSync.signOut();
         location.replace("#/login");
         location.reload();
         return;
@@ -1165,6 +1167,7 @@
 
   /* ---------- expose ---------- */
   window.App = {
+    startSync: function () { if (window.CloudSync && window.CloudSync.start) window.CloudSync.start(S, render); },
     S: S, load: load, save: save, setSession: setSession, invalidate: invalidate,
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
@@ -1185,7 +1188,10 @@
     load();
     if (!location.hash) location.hash = S.user ? "#/" : "#/login";
     render();
-    if (window.CloudSync) window.CloudSync.start(S, render);
+    /* nothing is pulled from the server before sign-in: the data is per user now */
+    var _hasAuth = false;
+    try { _hasAuth = !!localStorage.getItem("makhzan_auth"); } catch (e) {}
+    if (window.CloudSync && _hasAuth) window.CloudSync.start(S, render);
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
         reg.update().catch(function () {});
