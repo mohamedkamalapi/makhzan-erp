@@ -619,6 +619,40 @@
       });
   }
 
+  /* ---------- server login (Supabase Auth) ---------- */
+  var authTok = null, authUid = null;
+  function authBase() { var c = cfg(); return c ? String(c.url).replace(/\/+$/, "") : ""; }
+  function authHeader() { return authTok ? { Authorization: "Bearer " + authTok } : {}; }
+  function signOut() { authTok = null; authUid = null; }
+  function profile() {
+    if (!authTok || !authUid) return Promise.resolve(null);
+    return fetch(base() + "profiles?select=username,name,role,home_wh,edit_whs,view_whs&id=eq." + authUid, { headers: hdr(authHeader()) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) { return rows && rows[0] ? rows[0] : null; })
+      .catch(function () { return null; });
+  }
+  function login(email, password) {
+    var c = cfg();
+    if (!c) return Promise.resolve(null);
+    return fetch(authBase() + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { apikey: c.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password })
+    }).then(function (r) {
+      return r.json().then(function (j) {
+        if (r.ok && j && j.access_token) {
+          authTok = j.access_token;
+          authUid = (j.user && j.user.id) || null;
+          return profile().then(function (pr) { return { ok: true, profile: pr }; });
+        }
+        var code = (j && (j.error_code || j.error)) || "";
+        var desc = (j && (j.error_description || j.msg)) || "";
+        var bad = code === "invalid_credentials" || code === "invalid_grant" || /invalid login credentials/i.test(desc);
+        return { ok: false, badCredentials: bad, code: code || null };
+      });
+    }).catch(function () { return { ok: false, offline: true }; });
+  }
+
   window.CloudSync = {
     start: start, push: push,
     enabled: function () { return !!cfg(); },
@@ -630,6 +664,7 @@
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
     docsFrom: function () { return docsFrom; },
     docsWindowDays: function () { return DOCS_DAYS; },
+    login: login, profile: profile, signOut: signOut,
     _slices: slices, _assemble: assemble
   };
 })();
