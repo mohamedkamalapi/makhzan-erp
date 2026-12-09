@@ -225,7 +225,7 @@
     items = items.concat(prodItems);
 
     users.push({
-      id: "u6", name: "مسؤول الإنتاج", username: "prod", password: "1234", role: "production",
+      id: "u6", name: "إدارة الإنتاج", username: "prod", password: "1234", role: "production",
       homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null
     });
 

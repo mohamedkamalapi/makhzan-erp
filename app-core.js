@@ -33,10 +33,13 @@
     if (S.db && S.db.users && !S.db.users.some(function (u) { return u.username === "prod"; })) {
       var pid = "u6", pk = 2;
       while (S.db.users.some(function (u) { return u.id === pid; })) { pid = "u6_" + (pk++); }
-      S.db.users.push({ id: pid, name: "مسؤول الإنتاج", username: "prod", password: "1234", role: "production", homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null });
+      S.db.users.push({ id: pid, name: "إدارة الإنتاج", username: "prod", password: "1234", role: "production", homeWh: "wprod", editWhs: ["wprod"], perms: ["stock"], whs: ["wprod"], branch: null });
       save();
     }
     if (S.db && S.db.users) {
+      S.db.users.forEach(function (u) {
+        if (u.username === "prod" && u.name === "مسؤول الإنتاج") { u.name = "إدارة الإنتاج"; save(); }
+      });
       S.db.users.forEach(function (u) {
         if (!u.editWhs) {
           if (u.role === "owner") u.editWhs = S.db.warehouses.map(function (w) { return w.id; });
@@ -625,7 +628,8 @@
 
     if (u.role === "production") {
       var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];
-      if (pw) html += '<div class="nav-group">' + navItem("#/wh/" + pw.id, "layers", pw.name, r.name === "wh" && r.id === pw.id) + "</div>";
+      if (pw) html += '<div class="nav-group"><a class="nav-item' + (r.name === "wh" && r.id === pw.id ? " active" : "") + '" href="#/wh/' + pw.id + '" data-nav>' +
+        '<span class="dot" style="background:' + pw.color + '"></span><span>' + esc(pw.name) + "</span></a></div>";
     } else if (u.role !== "accountant") {
       var kids = "";
       whs.forEach(function (w) {
