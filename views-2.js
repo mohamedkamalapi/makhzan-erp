@@ -392,7 +392,7 @@
     var code = meta.prefix + "-" + nextNo(type);
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "sale" ? "out" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
-      "<h1>" + title + "</h1><p>" + (meta.sign > 0 ? "بيزود الكمية في المخزن" : "بيخصم من كمية المخزن") + "</p></div>" +
+      "<h1>" + title + "</h1></div>" +
       '<div class="doc-code"><span>كود الفاتورة</span><b class="num">' + code + "</b></div></div>";
 
     html += '<form data-form="doc-save">';

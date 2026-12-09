@@ -64,7 +64,7 @@
   V.accounting = function (r) {
     if (!A.can("accounting")) return { html: A.shell("غير متاح", "", denied("الحسابات مش ضمن صلاحياتك")) };
     var tab = r.tab || "";
-    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1><p>مراقب · عرض فقط · كل المخازن</p></div></div>';
+    var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>';
     if (tab === "returns" || tab === "damages") {
       html += '<a class="back-link" href="#/accounting" data-nav>' + icon("arrowRight") + "الحسابات</a>";
     } else {
@@ -180,7 +180,7 @@
     ["stock", "إدارة المخزون", "box"],
     ["purchases", "المشتريات", "truck"],
     ["sales", "المبيعات", "cart"],
-    ["accounting", "الحسابات (مراقب)", "wallet"],
+    ["accounting", "الحسابات", "wallet"],
     ["settings", "الإعدادات", "settings"]
   ];
   var ROLES = [["owner", "مالك"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["branch", "فرع"]];
