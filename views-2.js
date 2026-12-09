@@ -150,7 +150,7 @@
     };
     if (!data.name) { A.toast("اكتب اسم الصنف", "err"); return; }
     if (S.db.items.some(function (i) { return i.code === data.code && i.id !== id; })) { A.toast("كود الصنف مستخدم بالفعل", "err"); return; }
-    if (S.db.items.some(function (i) { return i.barcode === data.barcode && i.id !== id; })) { A.toast("الباركود مستخدم بالفعل", "err"); return; }
+    if (data.barcode && S.db.items.some(function (i) { return i.barcode === data.barcode && i.id !== id; })) { A.toast("الباركود مستخدم بالفعل", "err"); return; }
 
     if (isNew) {
       data.id = "it" + (Date.now() % 1000000);
