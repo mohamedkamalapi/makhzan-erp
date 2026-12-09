@@ -166,6 +166,12 @@
   }
 
   function mergeObj(baseObj, localObj, remoteObj) {
+    /* lists (transfers, counts) must stay lists: merging them key by key turns an array into an object */
+    if (Array.isArray(localObj) || Array.isArray(remoteObj) || Array.isArray(baseObj)) {
+      var lc = JSON.stringify(localObj) !== JSON.stringify(baseObj);
+      if (lc) return localObj;
+      return remoteObj === undefined ? localObj : remoteObj;
+    }
     var out = {}, keys = {};
     [baseObj, localObj, remoteObj].forEach(function (o) { for (var k in (o || {})) keys[k] = 1; });
     Object.keys(keys).forEach(function (k) {
