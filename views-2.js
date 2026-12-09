@@ -587,7 +587,7 @@
           '<div class="pick-list" data-role="list" data-i="' + i + '"></div></div>' +
         '<div class="field qty-in"><label>الكمية بالقطع</label>' +
           '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (qty || "") + '" placeholder="0"></div>' +
-        '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.qtyEqBig(it, qty) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
+        '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.lineMeta({ it: it, qty: qty }) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
         '<div class="avail" data-role="avail" data-i="' + i + '">' + availHTML(i) + "</div>" +
         '<button type="button" class="add-mini" data-act="item-quick" data-i="' + i + '">+ \u0635\u0646\u0641 \u062c\u062f\u064a\u062f</button>' +
         '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="\u062d\u0630\u0641">' + icon("trash") + "</button>" +
@@ -767,7 +767,7 @@
     var l = draft.lines[i];
     var it = l.item ? A.itemById(l.item) : null;
     var conv = document.querySelector('[data-role="conv"][data-i="' + i + '"]');
-    if (conv) conv.innerHTML = it ? A.qtyEqBig(it, l.qty || 0) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>';
+    if (conv) conv.innerHTML = it ? A.lineMeta({ it: it, qty: l.qty || 0 }) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>';
     refreshAvail();
     var sum = document.getElementById("doc-summary");
     if (sum) sum.innerHTML = summaryHTML();
