@@ -659,7 +659,7 @@
         return '<option value="' + r[0] + '"' + (u.role === r[0] ? " selected" : "") + ">" + r[1] + "</option>";
       }).join("") + "</select></div></div>" +
       '<div class="row-2" style="margin-top:12px"><div class="field"><label>اسم المستخدم</label><input class="input num" name="username" value="' + esc(u.username) + '" required></div>' +
-      '<div class="field"><label>كلمة المرور</label><input class="input num" name="password" value="' + esc(u.password) + '" required></div></div>' +
+      '<div class="field"><label>' + (u.id ? "كلمة مرور جديدة (اختياري)" : "كلمة المرور") + '</label><input class="input num" name="password" type="text" autocomplete="new-password" value="" placeholder="' + (u.id ? "سيبها فاضية لو مش هتتغير" : "") + '"' + (u.id ? "" : " required") + "></div></div>" +
       '<div class="section-title" style="margin:16px 0 8px"><h2>المخازن اللي يشوفها</h2></div>' +
       '<div class="perm-grid">' + S.db.warehouses.map(function (w) {
         var on = (u.viewWhs || []).indexOf(w.id) > -1;
@@ -728,28 +728,37 @@
       sections = {}; A.SECTIONS.forEach(function (s) { sections[s[0]] = "edit"; });
       secPerms = A.SECTIONS.map(function (s) { return s[0]; });
     }
+    var newPw = f.password.value;
     var data = {
-      name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
+      name: f.name.value.trim(), username: f.username.value.trim(),
       role: f.role.value, perms: secPerms, sections: sections, viewWhs: viewWhs, homeWh: homeWh,
       editWhs: editWhs, whs: homeWh ? [homeWh] : [], branch: null,
       color: (function () { var c = f.querySelector('input[name="ucolor"]:checked'); return c ? c.value : ""; })()
     };
-    if (!data.name || !data.username || !data.password) { A.toast("كمّل البيانات", "err"); return; }
+    if (!data.name || !data.username) { A.toast("كمّل البيانات", "err"); return; }
+    if (!id && !newPw) { A.toast("كمّل البيانات", "err"); return; }
     if (S.db.users.some(function (u) { return u.username.toLowerCase() === data.username.toLowerCase() && u.id !== id; })) {
       A.toast("اسم المستخدم مستخدم بالفعل", "err"); return;
     }
     if (data.role === "owner") data.perms = PERMS.map(function (p) { return p[0]; });
+    var target;
     if (id) {
-      var u = A.userById(id);
-      Object.keys(data).forEach(function (k) { u[k] = data[k]; });
+      target = A.userById(id);
+      Object.keys(data).forEach(function (k) { target[k] = data[k]; });
+      delete target.password;
     } else {
       data.id = A.uid("u");
-      S.db.users.push(data);
+      target = data;
+      S.db.users.push(target);
     }
-    A.save();
-    A.closeModal();
-    A.toast("تم الحفظ", "ok");
-    A.render();
+    var finish = function () {
+      A.save();
+      A.closeModal();
+      A.toast("تم الحفظ", "ok");
+      A.render();
+    };
+    /* a new password is stored as salt + hash, never as text */
+    if (newPw) A.setPassword(target, newPw).then(finish); else finish();
   };
   ACT["user-del"] = function (el) {
     var id = el.getAttribute("data-id");
