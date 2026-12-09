@@ -201,22 +201,68 @@
     return names.slice(0, 2).join(" · ") + (names.length > 2 ? " +" + (names.length - 2) : "");
   }
 
-  /* stock */
+  /* stock: a stored balance per item + warehouse + batch (state/bal in the cloud).
+     Each movement updates it inside the same database transaction, so two movements at the same
+     moment can never lose or double a quantity. If the balance is ever missing, we fall back to
+     counting the movements, and the periodic check repairs the stored one. */
   var _stockCache = null;
   function invalidate() { _stockCache = null; }
+  function balKey(item, wh, batch) { return item + "|" + wh + "|" + (batch || ""); }
+  function docInc(doc) {
+    var m = {};
+    if (!doc || !doc.lines) return m;
+    var sign = docMeta(doc.type).sign;
+    doc.lines.forEach(function (l) {
+      var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
+      var k = balKey(l.item, doc.wh, l.batch);
+      m[k] = (m[k] || 0) + sg * l.qty;
+    });
+    return m;
+  }
+  function balDelta(oldDoc, newDoc) {
+    var a = docInc(oldDoc), b = docInc(newDoc), out = {};
+    Object.keys(a).forEach(function (k) { var d = (b[k] || 0) - a[k]; if (d) out[k] = d; });
+    Object.keys(b).forEach(function (k) { if (a[k] === undefined && b[k]) out[k] = b[k]; });
+    return out;
+  }
+  function balFromDocs() {
+    var m = {};
+    (S.db.docs || []).forEach(function (doc) {
+      var inc = docInc(doc);
+      Object.keys(inc).forEach(function (k) { m[k] = (m[k] || 0) + inc[k]; });
+    });
+    Object.keys(m).forEach(function (k) { if (!m[k]) delete m[k]; });
+    return m;
+  }
+  function balNormalize(b) {
+    var m = {}, src = b || {};
+    Object.keys(src).forEach(function (k) { var q = Number(src[k] || 0); if (q) m[k] = q; });
+    return m;
+  }
   function stockMap() {
     if (_stockCache) return _stockCache;
-    var m = {};
-    S.db.docs.forEach(function (doc) {
-      var sign = docMeta(doc.type).sign;
-      doc.lines.forEach(function (l) {
-        var k = l.item + "|" + doc.wh;
-        var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
-        m[k] = (m[k] || 0) + sg * l.qty;
-      });
+    var m = {}, src = S.db.bal;
+    var useStored = !!(src && Object.keys(src).length);
+    var base = useStored ? src : balFromDocs();
+    Object.keys(base).forEach(function (k) {
+      var p = k.split("|");
+      var ik = p[0] + "|" + p[1];
+      var q = Number(base[k] || 0);
+      if (q) m[ik] = (m[ik] || 0) + q;
     });
     _stockCache = m;
     return m;
+  }
+  /* batches of one item inside one warehouse, largest first: [{batch, qty}] */
+  function balBatches(itemId, whId) {
+    var src = balNormalize(S.db.bal), out = [];
+    Object.keys(src).forEach(function (k) {
+      var p = k.split("|");
+      if (p[0] !== itemId || p[1] !== whId) return;
+      out.push({ batch: p.slice(2).join("|"), qty: src[k] });
+    });
+    out.sort(function (a, b) { return b.qty - a.qty; });
+    return out;
   }
   function docNet(doc) {
     var sg = docMeta(doc.type).sign;
@@ -1017,7 +1063,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
