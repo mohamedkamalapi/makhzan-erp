@@ -6,6 +6,7 @@
   var last = {};        // sliceKey -> JSON string already written
   var pending = null;   // debounce timer
   var ready = false;
+  function appKey() { return window.APP_KEY || ""; }
 
   function cfg() { return window.FIREBASE_CONFIG || null; }
 
@@ -91,8 +92,8 @@
       getDoc(doc(db, "state", "meta")),
       getDoc(doc(db, "state", "counts")),
       getDoc(doc(db, "state", "transfers")),
-      getDocs(coll(db, "items")),
-      getDocs(coll(db, "months"))
+      appKey() ? getDocs(fs.query(coll(db, "items"), fs.where("k", "==", appKey()))) : getDocs(coll(db, "items")),
+      appKey() ? getDocs(fs.query(coll(db, "months"), fs.where("k", "==", appKey()))) : getDocs(coll(db, "months"))
     ]).then(function (res) {
       var parts = {};
       res.slice(0, 3).forEach(function (snap, ix) {
@@ -115,7 +116,7 @@
       if (last[k] === json) return;
       last[k] = json;
       var pk = parseKey(k);
-      jobs.push(setDoc(doc(db, pk.coll, pk.id), { v: now[k], at: Date.now() }));
+      jobs.push(setDoc(doc(db, pk.coll, pk.id), { v: now[k], at: Date.now(), k: appKey() }));
     });
     Object.keys(last).forEach(function (k) {
       if (now[k] !== undefined) return;
