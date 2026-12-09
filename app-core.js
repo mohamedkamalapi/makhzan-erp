@@ -728,7 +728,7 @@
     if (!t) return;
     var act = t.getAttribute("data-act");
     if (act === "modal-overlay") {
-      if (e.target === t) closeModal();
+      /* الضغط بره الفورم مبيقفلوش: الإغلاق بـ X أو إلغاء بس */
       return;
     }
     if (act === "modal-close") { closeModal(); return; }
