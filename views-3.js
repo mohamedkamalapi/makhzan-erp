@@ -588,6 +588,127 @@
   }
 
   /* ---------------- settings ---------------- */
+  /* ---------------- change log (owner only) ---------------- */
+  var AR_M = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  var AUDIT_PER = 20;
+  var auditState = { from: "", to: "", uid: "", op: "", page: 0, rows: [], total: 0, loaded: false, loading: false, users: null, err: "" };
+
+  function auditWhen(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return "—";
+    var h = d.getHours(), ap = h < 12 ? "ص" : "م", hh = h % 12;
+    if (!hh) hh = 12;
+    return d.getDate() + " " + AR_M[d.getMonth()] + " " + d.getFullYear() + " · " + hh + ":" +
+      String(d.getMinutes()).padStart(2, "0") + " " + ap;
+  }
+  function auditOp(op) {
+    if (op === "insert") return "إضافة";
+    if (op === "delete") return "حذف";
+    if (op === "update") return "تعديل";
+    return op || "—";
+  }
+  function auditKind(k) {
+    k = String(k || "");
+    if (k.indexOf("doc/") === 0) return "مستند";
+    if (k.indexOf("it/") === 0) return "صنف";
+    if (k.indexOf("state/") === 0) return "بيانات";
+    return "أخرى";
+  }
+  function auditKey(k) { return String(k || "").replace(/^(doc|it|state)\//, ""); }
+
+  function loadAudit() {
+    if (!window.CloudSync || !window.CloudSync.auditFeed) return;
+    auditState.loading = true;
+    window.CloudSync.auditFeed({
+      from: auditState.from ? auditState.from + "T00:00:00" : null,
+      to: auditState.to ? auditState.to + "T23:59:59" : null,
+      uid: auditState.uid || null,
+      op: auditState.op || null,
+      limit: AUDIT_PER,
+      offset: auditState.page * AUDIT_PER
+    }).then(function (rows) {
+      auditState.rows = rows || [];
+      auditState.total = auditState.rows.length ? Number(auditState.rows[0].total || auditState.rows.length) : 0;
+      auditState.loaded = true; auditState.loading = false; auditState.err = "";
+      A.render();
+    }).catch(function (err) {
+      auditState.rows = []; auditState.loaded = true; auditState.loading = false;
+      auditState.err = (err && err.message) || "مش قادر أجيب السجل";
+      A.render();
+    });
+  }
+  function loadAuditUsers() {
+    if (!window.CloudSync || !window.CloudSync.auditUsers) { auditState.users = []; return; }
+    window.CloudSync.auditUsers().then(function (u) { auditState.users = u || []; A.render(); })
+      .catch(function () { auditState.users = []; });
+  }
+
+  function auditView() {
+    if (auditState.users === null) loadAuditUsers();
+    if (!auditState.loaded && !auditState.loading) loadAudit();
+
+    var pages = Math.max(1, Math.ceil(auditState.total / AUDIT_PER));
+    var html = '<div class="tabs-row"><h2>سجل التغييرات</h2><span class="chip line num">' + fmt(auditState.total) + "</span></div>";
+    html += '<div class="card pad">' +
+      '<div class="field"><label>من تاريخ</label><input class="input num" type="date" id="af-from" value="' + esc(auditState.from) + '"></div>' +
+      '<div class="field" style="margin-top:12px"><label>إلى تاريخ</label><input class="input num" type="date" id="af-to" value="' + esc(auditState.to) + '"></div>' +
+      '<div class="field" style="margin-top:12px"><label>المستخدم</label><select class="select" id="af-uid"><option value="">الكل</option>' +
+        (auditState.users || []).map(function (u) {
+          return '<option value="' + esc(u.uid) + '"' + (auditState.uid === u.uid ? " selected" : "") + ">" +
+            esc(u.uname) + " (" + fmt(u.n) + ")</option>";
+        }).join("") + "</select></div>" +
+      '<div class="field" style="margin-top:12px"><label>نوع العملية</label><select class="select" id="af-op">' +
+        ["", "insert", "update", "delete"].map(function (o) {
+          return '<option value="' + o + '"' + (auditState.op === o ? " selected" : "") + ">" +
+            (o ? auditOp(o) : "الكل") + "</option>";
+        }).join("") + "</select></div>" +
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
+        '<button class="btn primary" data-act="audit-apply">عرض</button>' +
+        '<button class="btn ghost" data-act="audit-clear">مسح الفلاتر</button>' +
+      "</div></div>";
+
+    if (auditState.err) {
+      html += '<div class="notice grey" style="margin-top:14px">' + icon("alert") + "<div>" + esc(auditState.err) + "</div></div>";
+    } else if (!auditState.rows.length) {
+      html += '<div class="card" style="margin-top:14px"><div class="empty"><div class="ico">' + icon("list") +
+        "</div>مفيش حركات في الفترة دي</div></div>";
+    } else {
+      html += '<div class="card" style="margin-top:14px"><div class="rows">' + auditState.rows.map(function (r) {
+        var ico = r.op === "delete" ? "trash" : (r.op === "insert" ? "plus" : "edit");
+        return '<div class="row"><span class="row-ico">' + icon(ico) + "</span>" +
+          '<div class="grow"><div class="title">' + esc(r.uname || "—") + " · " + auditOp(r.op) + "</div>" +
+            '<div class="sub num">' + auditWhen(r.at) + " · " + auditKind(r.k) +
+            (r.wh ? " · " + esc(r.wh) : "") + "</div></div>" +
+          '<div class="end"><b class="num" style="font-size:11px">' + esc(auditKey(r.k)) + "</b></div></div>";
+      }).join("") + "</div></div>";
+      html += '<div class="tabs-row" style="margin-top:12px"><span class="small">صفحة ' + (auditState.page + 1) + " من " + pages + '</span><span class="spacer"></span>' +
+        '<button class="btn ghost" data-act="audit-page" data-page="-1"' + (auditState.page <= 0 ? " disabled" : "") + ">السابق</button>" +
+        '<button class="btn ghost" data-act="audit-page" data-page="1"' + (auditState.page + 1 >= pages ? " disabled" : "") + ">التالي</button></div>";
+    }
+    return html;
+  }
+
+  ACT["audit-apply"] = function () {
+    function g(id) { var e = document.getElementById(id); return e ? e.value : ""; }
+    auditState.from = g("af-from");
+    auditState.to = g("af-to");
+    auditState.uid = g("af-uid");
+    auditState.op = g("af-op");
+    auditState.page = 0; auditState.loaded = false;
+    loadAudit();
+  };
+  ACT["audit-clear"] = function () {
+    auditState.from = ""; auditState.to = ""; auditState.uid = ""; auditState.op = "";
+    auditState.page = 0; auditState.loaded = false;
+    loadAudit();
+  };
+  ACT["audit-page"] = function (el) {
+    var p = parseInt(el.getAttribute("data-page"), 10) || 0;
+    auditState.page = Math.max(0, auditState.page + p);
+    auditState.loaded = false;
+    loadAudit();
+  };
+
   V.settings = function (r) {
     if (!A.can("settings")) return { html: A.shell("غير متاح", "", denied("الإعدادات للمالك بس")) };
     var tab = r.tab || "users";
@@ -596,6 +717,7 @@
       '<a href="#/settings/users" data-nav class="' + (tab === "users" ? "active" : "") + '">المستخدمون</a>' +
       '<a href="#/settings/display" data-nav class="' + (tab === "display" ? "active" : "") + '">العرض والطباعة</a>' +
       '<a href="#/settings/backup" data-nav class="' + (tab === "backup" ? "active" : "") + '">نسخة احتياطية</a>' +
+      '<a href="#/settings/audit" data-nav class="' + (tab === "audit" ? "active" : "") + '">سجل التغييرات</a>' +
       '<a href="#/parties" data-nav>الموردون والعملاء</a>' +
       "</div>";
 
@@ -608,6 +730,7 @@
     if (tab === "users") html += usersView();
     if (tab === "display") html += displayView();
     if (tab === "backup") html += backupView();
+    if (tab === "audit") html += auditView();
 
     return { html: A.shell("الإعدادات", "", html) };
   };
