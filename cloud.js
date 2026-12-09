@@ -185,10 +185,23 @@
       .then(function (rows) {
         var row = (rows || [])[0];
         if (!row) {
+          if (job.del) { delete outbox[k]; saveOB(); next(); return; }
           revs[k] = 0;
-          return putRow(k, job.v, 0).then(function (nv) {
-            if (nv) { revs[k] = nv; snap[k] = JSON.stringify(job.v); }
-            delete outbox[k]; saveOB(); next();
+          /* the row is gone: write it again through the same call, so its effect on the balance is applied too */
+          var again = (job.inc !== undefined) ? applyDoc(k, job) : putRow(k, job.v, 0);
+          return again.then(function (res) {
+            var nv2 = (res && typeof res === "object" && res.bal !== undefined) ? res.rev : res;
+            if (res && typeof res === "object" && res.bal) {
+              S.db.bal = res.bal; snap["state/bal"] = JSON.stringify(res.bal);
+              if (res.brev) revs["state/bal"] = res.brev;
+              if (window.App && App.invalidate) App.invalidate();
+            }
+            if (nv2 === null || nv2 === undefined) { next(); return; }
+            revs[k] = nv2;
+            snap[k] = JSON.stringify(job.v);
+            delete outbox[k]; saveOB();
+            persistDb(); safeRender();
+            next();
           });
         }
         var merged = mergeObj(job.base, job.v, row.v);
@@ -230,45 +243,31 @@
     });
   }
 
-  function setBal(map, cb) {
-    var rev = revs["state/bal"] === undefined ? 0 : revs["state/bal"];
-    putRow("state/bal", map, rev).then(function (nv) {
-      if (nv === null || nv === undefined) { if (cb) cb(false); return; }
-      revs["state/bal"] = nv;
-      snap["state/bal"] = JSON.stringify(map);
-      if (S && S.db) { S.db.bal = map; if (window.App && App.invalidate) App.invalidate(); }
-      persistDb(); safeRender();
-      if (cb) cb(true);
-    }).catch(function () { if (cb) cb(false); });
-  }
-
-  /* periodic audit: count the movements again and compare with the stored balance.
-     Any difference is repaired here and reported, never left for someone to notice later. */
+  /* periodic audit: the server recounts the movements and compares them with the stored balance,
+     inside one transaction, and repairs any difference there. A device never writes the balance
+     itself, so a device that is behind can never overwrite a correct number with an old one. */
   function verifyBal(cb) {
-    if (!S || !S.db || !window.App || !App.balFromDocs) { if (cb) cb(null); return; }
-    if (!(S.db.docs || []).length) { if (cb) cb(null); return; }
-    var computed = App.balNormalize(App.balFromDocs());
-    var stored = App.balNormalize(S.db.bal);
-    var keys = {}, diffs = [];
-    Object.keys(computed).forEach(function (k) { keys[k] = 1; });
-    Object.keys(stored).forEach(function (k) { keys[k] = 1; });
-    Object.keys(keys).forEach(function (k) {
-      var a = stored[k] || 0, b = computed[k] || 0;
-      if (a !== b) diffs.push({ k: k, stored: a, computed: b });
-    });
-    if (!diffs.length) { if (cb) cb({ ok: true, checked: Object.keys(keys).length }); return; }
-    setBal(computed, function (ok) {
-      if (ok) toast("اتصلح فرق في الأرصدة");
-      if (ok) {
-        try {
-          fetch(base() + "rpc/kv_put", {
-            method: "POST", headers: hdr(),
-            body: JSON.stringify({ p_k: "state/balcheck", p_v: { at: Date.now(), fixed: diffs.length, sample: diffs.slice(0, 5) }, p_rev: revs["state/balcheck"] || 0 })
-          }).then(function (r) { return r.json(); }).then(function (nv) { if (nv) revs["state/balcheck"] = nv; }).catch(function () {});
-        } catch (e) {}
-      }
-      if (cb) cb({ ok: false, fixed: ok, diffs: diffs });
-    });
+    if (!cfg() || !ready) { if (cb) cb(null); return; }
+    if (Object.keys(outbox).length) { if (cb) cb(null); return; }
+    if (navigator.onLine === false) { if (cb) cb(null); return; }
+    fetch(base() + "rpc/kv_audit_bal", { method: "POST", headers: hdr(), body: "{}" })
+      .then(function (r) { if (!r.ok) throw new Error("audit " + r.status); return r.json(); })
+      .then(function (j) {
+        if (!j) { if (cb) cb(null); return; }
+        if (j.bal && S && S.db) {
+          var nj = JSON.stringify(j.bal), was = JSON.stringify(S.db.bal || {});
+          snap["state/bal"] = nj;
+          if (j.brev) revs["state/bal"] = j.brev;
+          if (nj !== was) {
+            S.db.bal = j.bal;
+            if (window.App && App.invalidate) App.invalidate();
+            persistDb(); safeRender();
+          }
+        }
+        if (j.fixed) toast("اتصلح فرق في الأرصدة");
+        if (cb) cb({ ok: !j.fixed, fixed: !!j.fixed, checked: j.keys, diffs: j.diffs });
+      })
+      .catch(function () { if (cb) cb(null); });
   }
 
   function flush() {
@@ -331,7 +330,7 @@
       outbox[k] = job;
     });
     Object.keys(snap).forEach(function (k) {
-      if (k === VER_KEY || k === "state/bal") return;
+      if (k === VER_KEY || k === "state/bal" || k === "state/balcheck") return;
       if (now[k] !== undefined || outbox[k]) return;
       var djob = { v: null, del: true, base: snap[k] ? JSON.parse(snap[k]) : null };
       if (k.indexOf("doc/") === 0 && window.App && App.balDelta) { djob.inc = App.balDelta(djob.base, null); applyBalInc(djob.inc); }
@@ -577,7 +576,7 @@
     ready: function () { return ready; },
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
-    flush: flush, poll: poll, setBal: setBal, verifyBal: verifyBal,
+    flush: flush, poll: poll, verifyBal: verifyBal,
     ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
     docsFrom: function () { return docsFrom; },
