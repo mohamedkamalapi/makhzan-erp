@@ -119,7 +119,7 @@
       "</div>";
 
     if (A.can("accounting") && window.__whCards) {
-      html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2><span class="small muted">دوس على المخزن تشوف تفاصيله</span></div>' + window.__whCards();
+      html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>' + window.__whCards();
     }
 
     /* quick reports */

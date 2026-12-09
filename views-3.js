@@ -56,7 +56,7 @@
       kpi("نواقص", fmt(low.length) + " صنف", "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "") +
       kpi("قرب الانتهاء", fmt(exp.length) + " صنف", "محتاجة متابعة", exp.length ? "var(--red)" : "") +
       "</div>";
-    html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2><span class="small muted">دوس على المخزن تشوف تفاصيله</span></div>';
+    html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>';
     html += window.__whCards();
     return html;
   };
