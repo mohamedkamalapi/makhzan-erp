@@ -247,7 +247,7 @@
     var no = 0;
     S.db.counts.forEach(function (x) { if (x.wh === wh && x.no > no) no = x.no; });
     var c = {
-      id: "c" + Date.now(), no: no + 1, wh: wh, date: A.todayISO(), by: S.user.name, status: "draft",
+      id: A.uid("c"), no: no + 1, wh: wh, date: A.todayISO(), by: S.user.name, status: "draft",
       lines: items.map(function (i) { return { item: i.id, sys: A.itemStock(i), act: null }; })
     };
     S.db.counts.push(c);
@@ -273,7 +273,7 @@
     });
     if (!lines.length) { A.toast("مفيش فروق عشان تتسجل", "err"); return; }
     var doc = {
-      id: "d" + Date.now(), no: nextDocNo("adjust"), type: "adjust", wh: c.wh, party: null,
+      id: A.uid("d"), no: nextDocNo("adjust"), type: "adjust", wh: c.wh, party: null,
       date: c.date, note: "تسوية جرد رقم " + c.no, by: S.user.name, lines: lines
     };
     S.db.docs.push(doc);
@@ -743,7 +743,7 @@
       var u = A.userById(id);
       Object.keys(data).forEach(function (k) { u[k] = data[k]; });
     } else {
-      data.id = "u" + (Date.now() % 100000);
+      data.id = A.uid("u");
       S.db.users.push(data);
     }
     A.save();
@@ -834,7 +834,7 @@
     var code = (f.code.value || "").trim() || ("WH-" + (S.db.warehouses.length + 1));
     var cEl = f.querySelector('input[name="whcolor"]:checked');
     var color = cEl ? cEl.value : WH_COLORS[0];
-    var id = "w" + Date.now();
+    var id = A.uid("w");
     S.db.warehouses.push({ id: id, name: name, short: name.replace(/^مخزن\s*/, ""), color: color, code: code });
     S.db.users.forEach(function (u) {
       if (u.role === "owner") {
@@ -1161,7 +1161,7 @@
     var target = S.db.items.filter(function (i) { return i.code === code && i.wh === "wprod"; })[0];
     if (!target) {
       target = JSON.parse(JSON.stringify(src));
-      target.id = "itP" + String(Date.now()).slice(-6);
+      target.id = A.uid("itP");
       target.wh = "wprod";
       S.db.items.push(target);
     }
@@ -1170,7 +1170,7 @@
     if (pexp) target.exp = pexp;
     var no = 0;
     S.db.docs.forEach(function (d) { if (d.type === "adjust") no = Math.max(no, d.no || 0); });
-    S.db.docs.push({ id: "dP" + Date.now(), type: "adjust", no: no + 1, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
+    S.db.docs.push({ id: A.uid("dP"), type: "adjust", no: no + 1, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
     A.invalidate();
     A.save();
     A.closeModal();
@@ -1282,7 +1282,7 @@
     var no = 0;
     list.forEach(function (t) { if ((t.no || 0) > no) no = t.no; });
     list.push({
-      id: "t" + Date.now(), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
+      id: A.uid("t"), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
       by: S.user.name, status: "pending",
       lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; })
     });
@@ -1364,7 +1364,7 @@
       var twin = S.db.items.filter(function (x) { return x.wh === t.to && (x.code || x.barcode || x.name) === key; })[0];
       if (!twin) {
         twin = JSON.parse(JSON.stringify(src));
-        twin.id = "itT" + String(Date.now()).slice(-6) + k;
+        twin.id = A.uid("itT" + k);
         twin.wh = t.to;
         S.db.items.push(twin);
       }
@@ -1374,8 +1374,8 @@
       if (bi.pexp) row.pexp = bi.pexp;
       return row;
     });
-    S.db.docs.push({ id: "dT" + Date.now() + "b", type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
-    S.db.docs.push({ id: "dTo" + Date.now() + "c", type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) {
+    S.db.docs.push({ id: A.uid("dT"), type: "transfer_in", no: nextDocNo("transfer_in"), wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
+    S.db.docs.push({ id: A.uid("dTc"), type: "transfer_out", no: nextDocNo("transfer_out"), wh: "wprod", party: t.to, date: A.todayISO(), note: "صادر للمخزن " + (w ? w.name : "") + " · ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) {
       var bi2 = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
       var r2 = { item: l.item, qty: l.qty, batch: l.batch || "" };
       if (bi2.pdate) r2.pdate = bi2.pdate;
@@ -1392,7 +1392,7 @@
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
     t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO();
-    S.db.docs.push({ id: "dTr" + Date.now(), type: "adjust", no: nextDocNo("adjust"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1 }; }) });
+    S.db.docs.push({ id: A.uid("dTr"), type: "adjust", no: nextDocNo("adjust"), wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1 }; }) });
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض الصادر ورجع للإنتاج", "ok"); A.render();
   };
 })();
