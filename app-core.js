@@ -129,6 +129,7 @@
 
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  function dayName(i) { return LANG === "en" ? DAYS_EN[i] : DAYS[i]; }
   var MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -879,7 +880,21 @@
     "منتظر": "Pending",
     "أنت كمالك بتحدد مين يشوف إيه: كل مستخدم بياخد أقسام ومخازن محددة. أمين المخزن بيشوف مخزنه بس، والباقي زي ما تحدد.": "As the owner you decide who sees what: each user gets specific sections and inventories. A storekeeper sees only his own inventory; the rest is up to you.",
     "أي صنف باقي له 30 يوم أو أقل يظهر تاريخه باللون اللي تختاره.": "Any item with 30 days or less left shows its date in the colour you pick.",
-    "دي إعدادات للعرض والطباعة بس، مش بتأثر على البيانات. أي حقل تشيله بيختفي من الشاشة أو من الورق.": "These settings affect display and printing only, not the data. Any field you remove disappears from the screen or the paper."
+    "دي إعدادات للعرض والطباعة بس، مش بتأثر على البيانات. أي حقل تشيله بيختفي من الشاشة أو من الورق.": "These settings affect display and printing only, not the data. Any field you remove disappears from the screen or the paper.",
+    "+ صنف جديد": "+ New item",
+    "+ عميل جديد": "+ New customer",
+    "+ مورد جديد": "+ New supplier",
+    "التالي": "Next",
+    "السابق": "Previous",
+    "بيانات": "Data",
+    "أنت كمالك بتحدد مين يشوف إيه: كل مستخدم بياخد أقسام ومخازن محددة. أمين المخزن بيشوف مخزنه بس، والباقي زي ما تحدد": "As the owner you decide who sees what: each user gets specific sections and inventories. A storekeeper sees only his own inventory; the rest is up to you",
+    "الخميس": "Thursday",
+    "الأحد": "Sunday",
+    "الاثنين": "Monday",
+    "الثلاثاء": "Tuesday",
+    "الأربعاء": "Wednesday",
+    "الجمعة": "Friday",
+    "السبت": "Saturday"
   };
   var EN_PATTERNS = [
     [/^([\d,]+) تنبيه$/, "$1 alerts"],
