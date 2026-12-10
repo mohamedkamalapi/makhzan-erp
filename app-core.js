@@ -118,11 +118,10 @@
           if (real.length) S.db.users = real;
         }
       } catch (e9) {}
-      /* a signed-in device that lost its local copy must not push the seed over the server data,
-         and must not drop the session: the server copy arrives with the first sync */
-      var hadSession = false;
-      try { hadSession = !!localStorage.getItem(SESSION_KEY); } catch (e0) {}
-      save({ localOnly: hadSession });
+      /* the demo seed never goes to the server, whether or not someone is signed in: a device that
+         rebuilt it (logged-out browser, lost local copy) would otherwise push demo items into the real
+         data. The server copy arrives with the first sync and replaces this one. */
+      save({ localOnly: true });
     }
     upgradePasswords();
     var uid = null, uname = null;
