@@ -1,6 +1,9 @@
 /* ================= store + helpers + shell ================= */
 (function () {
   var DB_KEY = "makhzan_erp_v1";
+  /* the account list is kept on the device even after logout: it is the only place the login
+     screen can read usernames and password hashes from (the server copy needs a session) */
+  var USERS_KEY = "makhzan_erp_users_v1";
   var SESSION_KEY = "makhzan_erp_session";
   var SESSION_NAME_KEY = "makhzan_erp_session_name";
 
@@ -99,6 +102,20 @@
     if (S.db) { if (!S.db.settings) S.db.settings = {}; if (!S.db.settings.expiry) S.db.settings.expiry = [120, 90, 60, 30]; }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
+      /* the rebuilt seed carries the factory account list: put back the real one kept on this
+         device, otherwise every account made on the server (and its password) disappears here */
+      try {
+        var cu = JSON.parse(localStorage.getItem(USERS_KEY) || "null");
+        if (cu && cu.length) {
+          var byName = {};
+          (S.db.users || []).forEach(function (u) { byName[String(u.username || "").toLowerCase()] = u; });
+          cu.forEach(function (u) {
+            if (!u || !u.username) return;
+            byName[String(u.username).toLowerCase()] = u;
+          });
+          S.db.users = Object.keys(byName).map(function (k) { return byName[k]; });
+        }
+      } catch (e9) {}
       /* a signed-in device that lost its local copy must not push the seed over the server data,
          and must not drop the session: the server copy arrives with the first sync */
       var hadSession = false;
@@ -118,6 +135,7 @@
   }
   function save(opts) {
     try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
+    try { if (S.db && S.db.users && S.db.users.length) localStorage.setItem(USERS_KEY, JSON.stringify(S.db.users)); } catch (e8) {}
     if (opts && opts.localOnly) return;   /* never push a rebuilt local copy over the server */
     if (window.CloudSync) window.CloudSync.push(S.db);
     /* any document saved without a number takes one from the server now */
