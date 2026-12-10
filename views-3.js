@@ -1569,14 +1569,15 @@
           return '<div class="row"><span class="doc-ico green">' + icon("in") + '</span><div class="grow"><div class="title">تحويل وارد ت-' + t.no + ' · ' + esc(iw ? iw.name : "") + '</div><div class="sub"><span>' + esc(t.by || "") + '</span><span>·</span><span>' + fmt(iq) + ' قطعة</span></div></div><a class="btn primary" href="#/transfer/' + t.id + '" data-nav>استلام</a></div>';
         }).join("") + '</div></div>';
     }
-    html += '<div class="card"><div class="rows doc-grid">' + (mine.length ? mine.map(function (t) {
+    html += '<div class="card"><div class="tr-list">' + (mine.length ? mine.map(function (t) {
       var w = A.whById(t.to);
       var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
-      return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("in") + "</span>" +
-        '<div class="grow"><div class="title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
-        '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.docWhen(t) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
-        '<div class="end">' + tStatusChip(trStatusOf(t)) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span>' +
-        "</div></div>";
+      return '<div class="tr-row" data-act="doc-open-t" data-id="' + t.id + '">' +
+        '<div class="tr-top"><span class="doc-ico green">' + icon("in") + '</span><div class="tr-title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
+        '<div class="tr-chip">' + tStatusChip(trStatusOf(t)) + "</div></div>" +
+        '<div class="tr-meta">' + esc(t.by || "") + " · " + A.docWhen(t) + " · " + t.lines.length + " صنف</div>" +
+        '<div class="tr-qty"><b class="num">' + fmt(q) + '</b> قطعة</div>' +
+        "</div>";
     }).join("") : '<div class="empty"><div class="ico">' + icon("in") + "</div>مفيش تحويلات لسه</div>") + "</div></div>";
     return { html: A.shell("تحويلات الإنتاج", "", html) };
   };
