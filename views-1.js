@@ -414,7 +414,13 @@
 
     var prodQty = A.whStock("wprod");
     var whQty = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; }).reduce(function (t2, x) { return t2 + A.whStock(x.id); }, 0);
-    var html = '<div class="wh-banner compact">' +
+    var segHtml = (tab === "items")
+      ? '<div class="wh-seg-row"><div class="seg">' +
+          '<a href="#/wh/' + w.id + '?tab=items&kind=final" data-nav class="' + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + fin.length + "</span></a>" +
+          '<a href="#/wh/' + w.id + '?tab=items&kind=raw" data-nav class="' + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + raw.length + "</span></a>" +
+        "</div></div>"
+      : "";
+    var html = '<div class="wh-sticky"><div class="wh-banner compact">' +
       '<div class="wh-banner-row">' + whMark(w, 34) +
         '<div class="wh-banner-txt"><h1>' + esc(w.name) + '</h1>' +
         '<p class="num">' + esc(w.code) + " · " + fmt(items.length) + " صنف</p></div>" +
@@ -429,6 +435,7 @@
           '<span class="wh-dot" style="background:' + esc(x.color || "#0A6BFF") + '"></span>' + esc(x.short || x.name) + "</a>";
       }).join("") + "</div>";
     }
+    html += segHtml + "</div>";
 
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh
@@ -446,11 +453,7 @@
         kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة", "blue") +
         kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "orange" : "") +
         "</div>";
-      html += '<div class="tabs-row" style="margin-top:18px">' +
-        '<div class="seg">' +
-          '<a href="#/wh/' + w.id + "?tab=items&kind=final\" data-nav class=\"" + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + fin.length + "</span></a>" +
-          '<a href="#/wh/' + w.id + "?tab=items&kind=raw\" data-nav class=\"" + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + raw.length + "</span></a>" +
-        "</div>" +
+      html += '<div class="tabs-row" style="margin-top:10px">' +
         '<div class="spacer"></div>' +
         '<form class="search" data-form="wh-search" data-wh="' + w.id + '" data-kind="' + kind + '">' + icon("search") +
           '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
