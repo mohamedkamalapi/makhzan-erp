@@ -1128,6 +1128,7 @@
             '<div class="spacer"></div>' +
             '<div class="topbar-actions">' +
               '<span class="sync-chip ok" id="sync-chip">متزامن</span>' +
+              (appVersion() ? '<span class="ver-chip num" id="ver-chip" title="إصدار النظام">' + esc(appVersion()) + "</span>" : "") +
               (function () {
                 var n = pendingTransfers();
                 var pw = (S.user && S.user.role === "owner") ? pwreqs().length : 0;

@@ -727,12 +727,11 @@
         '<button type="button" class="' + (A.lang() === "en" ? "active" : "") + '" data-act="set-lang" data-lang="en">English</button>' +
       "</div></div></div>";
 
-    html += '<div class="card pad lang-card"><div class="lang-row"><span>الإصدار</span>' +
+    html += '<div class="card pad lang-card"><div class="lang-row"><span>تحديث النظام</span>' +
       '<div style="display:flex;align-items:center;gap:10px">' +
-        '<span class="num" style="font-weight:800">' + esc(A.appVersion() || "—") + '</span>' +
         '<button type="button" class="btn sm" data-act="app-refresh">تحديث</button>' +
       '</div></div>' +
-      '<div style="font-size:12px;color:#6b7280;margin-top:8px">لو الشاشة مش بتظهر آخر نسخة، اضغط «تحديث» عشان يمسح الكاش وينزّل النسخة الجديدة.</div></div>';
+      '<div style="font-size:12px;color:#6b7280;margin-top:8px">لو الشاشة مش بتظهر آخر نسخة، اضغط «تحديث» عشان يمسح الكاش وينزّل النسخة الجديدة. رقم الإصدار ظاهر جنب شارة «متزامن» فوق.</div></div>';
 
     if (tab === "users") html += usersView();
     if (tab === "display") html += displayView();
