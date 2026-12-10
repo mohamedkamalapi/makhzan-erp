@@ -456,8 +456,8 @@ button{font-family:inherit;font-size:inherit}
 .print-bar{display:flex;gap:8px;align-items:center;margin-bottom:16px}
 .print-sheet{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px}
 .print-head{display:flex;align-items:center;gap:11px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:18px}
-.print-logo{width:36px;height:36px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center}
-.print-logo svg{width:20px;height:20px}
+.print-logo{width:42px;height:42px;display:grid;place-items:center}
+.print-logo img,.print-logo .print-logo-img{width:42px;height:42px;object-fit:contain;display:block}
 .print-head b{display:block;font-size:15px}
 .print-head span{font-size:11px;color:var(--muted)}
 .print-meta{margin-inline-start:auto;font-size:11px;color:var(--muted)}
@@ -690,7 +690,8 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
 .inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:14px;border-bottom:2px solid #0F3168}
 .inv-top-plain{justify-content:flex-start}
 .inv-brand{display:flex;gap:10px;align-items:center}
-.inv-logo{width:44px;height:44px;border-radius:13px;background:#0F3168;color:#fff;display:grid;place-items:center}
+.inv-logo{width:42px;height:42px;display:grid;place-items:center}
+.inv-logo img,.inv-logo .inv-logo-img{width:42px;height:42px;object-fit:contain;display:block}
 .inv-brand b{display:block;font-size:15px;color:#0F3168}
 .inv-brand span{display:block;font-size:11px;color:#7D8FA8}
 .inv-title{text-align:end}
@@ -723,7 +724,7 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
   .inv-table td{border:1px solid #000}
   .inv-total{background:none;color:#000;border:1px solid #000}
   .inv-code{background:none;border:1px solid #000}
-  .inv-logo{background:none;color:#000;border:1px solid #000}
+  .inv-logo{background:none;border:0}
 }
 
 /* warehouse banner (centred, coloured) */

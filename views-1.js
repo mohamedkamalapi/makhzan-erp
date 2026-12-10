@@ -52,7 +52,7 @@
         '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "\u2212" : "") + fmt(Math.abs(net)) + '</b><span>\u0642\u0637\u0639\u0629</span></div></div>' +
       '<div class="dc-meta">' + party +
         "<span>\u0627\u0644\u0645\u062e\u0632\u0646 <b>" + esc(wLabel) + "</b></span>" +
-        "<span>\u0627\u0644\u062a\u0627\u0631\u064a\u062e <b>" + A.fmtDate(d.date) + "</b></span></div>";
+        "<span>\u0627\u0644\u062a\u0627\u0631\u064a\u062e <b>" + A.docWhen(d) + "</b></span></div>";
   }
   function upgradeDocCards(root) {
     var els = root.querySelectorAll('.doc-grid .row[data-act="doc-open"]');
@@ -98,7 +98,7 @@
       body:
         '<div class="dl" style="margin-bottom:14px"><dt>' + (multiWh ? "المخازن" : "المخزن") + "</dt><dd>" + esc(multiWh ? doc.lines.map(function (l) { return (A.whById(A.lineWh(doc, l)) || {}).name || ""; }).filter(function (x, k, a) { return a.indexOf(x) === k; }).join(" · ") : (w ? w.name : "")) + "</dd>" +
         "<dt>" + A.partyLabel(doc) + "</dt><dd>" + esc(A.partyName(doc)) + "</dd>" +
-        "<dt>التاريخ</dt><dd>" + A.fmtDate(doc.date) + "</dd>" +
+        "<dt>التاريخ</dt><dd>" + A.docWhen(doc) + "</dd>" +
         "<dt>الملاحظة</dt><dd>" + esc(doc.note || "—") + "</dd>" +
         "<dt>بواسطة</dt><dd>" + esc(doc.by || "—") + "</dd></div>" +
         '<div class="section-title" style="margin-top:4px"><h2>الأصناف</h2><span class="chip line num">' + doc.lines.length + " صنف</span></div>" + rows,
@@ -488,7 +488,7 @@
             var chip = t.status === "approved" ? '<span class="chip green">اتستلم</span>' : t.status === "rejected" ? '<span class="chip red">مرفوض</span>' : '<span class="chip orange">منتظر الموافقة</span>';
             return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("out") + "</span>" +
               '<div class="grow"><div class="title">صادر للمخزن · ' + esc(dw ? dw.name : "") + "</div>" +
-              '<div class="sub"><span class="num">ت-' + t.no + "</span><span>·</span><span>" + A.fmtDate(t.date) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
+              '<div class="sub"><span class="num">ت-' + t.no + "</span><span>·</span><span>" + A.docWhen(t) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
               '<div class="end">' + chip + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
           }).join("") + "</div>" : '<div class="empty"><div class="ico">' + icon("out") + '</div>مفيش صادر لسه</div>') + "</div>";
         html += "</div></div>";
@@ -558,7 +558,7 @@
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="grow"><div class="title">' + esc(A.docHead(d)) + "</div>" +
-        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
         '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
@@ -727,7 +727,7 @@
       var signed = meta.sign * m.qty;
       var row = '<div class="row"><span class="doc-ico ' + meta.tone + '">' + icon(meta.icon) + "</span>" +
         '<div class="grow"><div class="title">' + esc(A.docHead(m.doc)) + "</div>" +
-        '<div class="sub"><span class="num">' + A.docNo(m.doc) + "</span><span>·</span><span>" + A.fmtDate(m.doc.date) + "</span></div></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(m.doc) + "</span><span>·</span><span>" + A.docWhen(m.doc) + "</span></div></div>" +
         '<div class="end"><b class="num" style="color:' + (signed > 0 ? "var(--green)" : "var(--red)") + '">' + (signed > 0 ? "+" : "−") + fmt(m.qty) + "</b>" +
         '<span class="num">الرصيد ' + fmt(run) + "</span></div></div>";
       run -= signed;

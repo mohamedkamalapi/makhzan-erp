@@ -100,7 +100,7 @@
           var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
           return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
             '<div class="grow"><div class="title">' + esc(A.docHead(d)) + "</div>" +
-            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
             d.lines.map(itemLine).join("") + "</div>" +
             '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
         }).join("") || '<div class="empty">مفيش مرتجعات</div>') + "</div></div>";
@@ -118,7 +118,7 @@
           var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
           return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico red">' + icon("damage") + "</span>" +
             '<div class="grow"><div class="title">' + esc(d.note || "هوالك") + "</div>" +
-            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
             d.lines.map(itemLine).join("") + "</div>" +
             '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
         }).join("") || '<div class="empty">مفيش هوالك</div>') + "</div></div>";
@@ -271,7 +271,7 @@
     });
     if (!lines.length) { A.toast("مفيش فروق عشان تتسجل", "err"); return; }
     var doc = {
-      id: A.uid("d"), no: (await A.assignNo("adjust", c.wh)) || null, type: "adjust", wh: c.wh, party: null,
+      id: A.uid("d"), at: A.nowStamp(), no: (await A.assignNo("adjust", c.wh)) || null, type: "adjust", wh: c.wh, party: null,
       date: c.date, note: "تسوية جرد رقم " + c.no, by: S.user.name, lines: lines
     };
     S.db.docs.push(doc);
@@ -344,7 +344,7 @@
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
-        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
         '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
@@ -582,7 +582,7 @@
       var net = A.docNet(d);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="grow"><div class="title">' + esc(A.docHead(d)) + '</div>' +
-        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
   }
@@ -1179,7 +1179,7 @@
       if (!multiWh && show("wh")) blocks.push(["المخزن", dwh ? dwh.name : "—"]);
       if (A.docHasParty(doc) && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
     }
-    if (show("date")) blocks.push(["التاريخ", A.fmtDate(doc.date)]);
+    if (show("date")) blocks.push(["التاريخ", A.plainWhen(doc)]);
     blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
     blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
 
@@ -1215,13 +1215,13 @@
     }
 
     return {
-      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: icon("layers"),
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="logo-mark.png" alt="">',
       title: A.docLabel(doc), codeLabel: "كود " + A.docLabel(doc), code: A.docNo(doc),
       blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
       note: doc.note ? esc(doc.note) : "",
       cols: cols, rows: rows, groups: groups, total: fmt(totQty) + " قطعة",
       sign: show("sign") ? ["أمين المخازن", "المراجع", "المستلم"] : [],
-      footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.fmtDate(doc.date) + (doc.by ? " · " + esc(doc.by) : ""),
+      footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.plainWhen(doc) + (doc.by ? " · " + esc(doc.by) : ""),
       perPage: 18
     };
   };
@@ -1283,7 +1283,7 @@
       var qty = A.itemStock(it);
       var p = A.parts(it, qty);
       body = '<div class="print-sheet">' +
-        (d.org ? '<div class="print-head"><div class="print-logo">' + icon("layers") + "</div><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
+        (d.org ? '<div class="print-head"><div class="print-logo"><img class="print-logo-img" src="logo-mark.png" alt=""></div><div><b>' + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
           '<div class="print-meta">' + A.fmtDate(A.todayISO()) + "</div></div>" : "") +
         '<h2 class="print-title">بطاقة صنف</h2>' +
         '<table class="print-table">' +
@@ -1308,7 +1308,7 @@
       var w = A.whById(id) || S.db.warehouses[0];
       var items = A.whItems(w.id).filter(function (i) { return i.kind === (r.q.kind === "raw" ? "raw" : "final"); });
       body = '<div class="print-sheet">' +
-        (d.org ? '<div class="print-head"><div class="print-logo">' + icon("layers") + "</div><div><b>" + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
+        (d.org ? '<div class="print-head"><div class="print-logo"><img class="print-logo-img" src="logo-mark.png" alt=""></div><div><b>' + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
           '<div class="print-meta">' + A.fmtDate(A.todayISO()) + "</div></div>" : "") +
         '<h2 class="print-title">' + esc(w.name) + " · " + (r.q.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
         '<table class="print-table print-list"><thead><tr>' +
@@ -1393,7 +1393,7 @@
     if (batch) target.batch = batch;
     target.prod = pdate;
     if (pexp) target.exp = pexp;
-    S.db.docs.push({ id: A.uid("dP"), type: "adjust", no: (await A.assignNo("adjust", "wprod")) || null, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
+    S.db.docs.push({ id: A.uid("dP"), at: A.nowStamp(), type: "adjust", no: (await A.assignNo("adjust", "wprod")) || null, wh: "wprod", party: null, date: pdate, note: "وارد من التصنيع", by: S.user.name, lines: [{ item: target.id, qty: qty, dir: 1, batch: batch || target.batch || "", pdate: pdate, pexp: pexp || "" }] });
     A.invalidate();
     A.save();
     A.closeModal();
@@ -1512,7 +1512,7 @@
     var no = 0;
     list.forEach(function (t) { if ((t.no || 0) > no) no = t.no; });
     list.push({
-      id: A.uid("t"), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
+      id: A.uid("t"), at: A.nowStamp(), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
       by: S.user.name, status: "pending",
       lines: lines.map(function (l) {
         var row = { item: l.item, qty: l.qty, batch: l.batch || "" };
@@ -1521,7 +1521,7 @@
       })
     });
     var wDst = A.whById(tDraft.to);
-    S.db.docs.push({ id: A.uid("dTo"), type: "transfer_out", no: (await A.assignNo("transfer_out", "wprod")) || null, wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
+    S.db.docs.push({ id: A.uid("dTo"), at: A.nowStamp(), type: "transfer_out", no: (await A.assignNo("transfer_out", "wprod")) || null, wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
       var bi = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
       var row = { item: l.item, qty: l.qty, batch: l.batch || "" };
       if (bi.pdate) row.pdate = bi.pdate;
@@ -1554,7 +1554,7 @@
       var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("in") + "</span>" +
         '<div class="grow"><div class="title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
-        '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.fmtDate(t.date) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
+        '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.docWhen(t) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
         '<div class="end">' + tStatusChip(t.status) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span>' +
         "</div></div>";
     }).join("") : '<div class="empty"><div class="ico">' + icon("in") + "</div>مفيش تحويلات لسه</div>") + "</div></div>";
@@ -1570,7 +1570,7 @@
     var canAct = t.status === "pending" && A.canEditWh(t.to);
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/transfers" data-nav>' + icon("arrowRight") + "التحويلات</a>" +
-      "<h1>تحويل ت-" + t.no + "</h1><p>" + esc(w ? w.name : "") + " · " + A.fmtDate(t.date) + "</p></div>" +
+      "<h1>تحويل ت-" + t.no + "</h1><p>" + esc(w ? w.name : "") + " · " + A.docWhen(t) + "</p></div>" +
       (canAct ? '<div style="display:flex;gap:8px"><button class="btn primary" data-act="t-approve" data-id="' + t.id + '">' + icon("check") + "موافقة واستلام</button>" +
         '<button class="btn danger" data-act="t-reject" data-id="' + t.id + '">' + icon("x") + "رفض</button></div>" : "") + "</div>";
     html += '<div class="kpis"><div class="kpi t-orange"><div class="lbl">الحالة</div><div class="val">' + (t.status === "pending" ? "منتظر الموافقة" : t.status === "approved" ? "اتستلم" : "مرفوض") + '</div><div class="sub">' + esc(t.by || "") + "</div></div>" +
@@ -1590,7 +1590,7 @@
           "<td class='n'>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div></div>";
     if (t.status !== "pending") {
-      html += '<div class="small muted" style="margin-top:12px">' + (t.status === "approved" ? "اتستلم بواسطة " + esc(t.by2 || "") : "اترفض بواسطة " + esc(t.by2 || "")) + "</div>";
+      html += '<div class="small muted" style="margin-top:12px">' + (t.status === "approved" ? "اتستلم بواسطة " + esc(t.by2 || "") : "اترفض بواسطة " + esc(t.by2 || "")) + (t.atTime ? " · " + A.fmtTime(t.atTime) : "") + "</div>";
     }
     return { html: A.shell("تحويل ت-" + t.no, "", html) };
   };
@@ -1622,8 +1622,8 @@
       if (bi.pexp) row.pexp = bi.pexp;
       return row;
     });
-    S.db.docs.push({ id: A.uid("dT"), type: "transfer_in", no: (await A.assignNo("transfer_in", t.to)) || null, wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
-    t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO();
+    S.db.docs.push({ id: A.uid("dT"), at: A.nowStamp(), type: "transfer_in", no: (await A.assignNo("transfer_in", t.to)) || null, wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
+    t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("اتستلم واتضاف للمخزن", "ok");
     A.render();
@@ -1632,8 +1632,8 @@
     var t = transferById(el.getAttribute("data-id"));
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
-    t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO();
-    S.db.docs.push({ id: A.uid("dTr"), type: "adjust", no: (await A.assignNo("adjust", "wprod")) || null, wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1, batch: l.batch || "" }; }) });
+    t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
+    S.db.docs.push({ id: A.uid("dTr"), at: A.nowStamp(), type: "adjust", no: (await A.assignNo("adjust", "wprod")) || null, wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1, batch: l.batch || "" }; }) });
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض الصادر ورجع للإنتاج", "ok"); A.render();
   };
 })();

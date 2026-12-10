@@ -171,7 +171,7 @@
       if (q > 0) {
         S.db.docs.push({
           id: A.uid("d"), no: null, type: "purchase", wh: data.wh, party: null,
-          date: A.todayISO(), note: "رصيد افتتاحي", by: S.user.name, lines: [{ item: data.id, qty: q }]
+          at: A.nowStamp(), date: A.todayISO(), note: "رصيد افتتاحي", by: S.user.name, lines: [{ item: data.id, qty: q }]
         });
       }
       A.save(); A.invalidate();
@@ -206,14 +206,14 @@
         "<td class=\"small muted\">" + esc(w ? w.name : "") + "</td>" +
         '<td class="num">' + d.lines.length + "</td>" +
         '<td class="num" style="font-weight:800">' + fmt(q) + "</td>" +
-        '<td class="num small muted">' + A.fmtDate(d.date) + "</td>" +
+        '<td class="num small muted">' + A.docWhen(d) + "</td>" +
         '<td class="faint">' + icon("chevron") + "</td></tr>";
     }).join("");
     var cards = '<div class="rows doc-grid">' + docs.map(function (d) {
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       var m = A.docMeta(d.type);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-        '<div class="grow"><div class="title">' + esc(A.docTitle(d)) + '</div><div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.docItems(d)) + "</span><span>·</span><span>" + A.fmtDateShort(d.date) + "</span></div></div>" +
+        '<div class="grow"><div class="title">' + esc(A.docTitle(d)) + '</div><div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.docItems(d)) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div></div>" +
         '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
     return '<div class="stat-strip" style="padding:12px 16px;border-bottom:1px solid var(--line-2)">' +
@@ -436,7 +436,7 @@
           }).join(" · ");
           return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico red">' + icon("damage") + "</span>" +
             '<div class="grow"><div class="title">' + esc(d.note || "هوالك") + "</div>" +
-            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
+            '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
             '<div class="sub" style="margin-top:3px">' + items + "</div></div>" +
             '<div class="end"><b class="num">' + fmt(qtyOf(d)) + "</b><span>قطعة</span></div></div>";
         }).join("") + "</div></div>";
@@ -975,10 +975,10 @@
       var tno = 0;
       tl.forEach(function (t) { if ((t.no || 0) > tno) tno = t.no; });
       var snap = function (id) { var it = A.itemById(id) || {}; return { code: it.code || "", name: it.name || "", bc: it.barcode || "", cat: it.cat || "", kind: it.kind || "final", ppb: it.ppb || 1, bpc: it.bpc || 1, prod: it.prod || "", exp: it.exp || "", min: it.min || 0 }; };
-      var tr = { id: A.uid("t"), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { var row = { item: l.item, qty: l.qty, batch: l.batch || "" }, sn = snap(l.item); for (var k in sn) row[k] = sn[k]; return row; }) };
+      var tr = { id: A.uid("t"), at: A.nowStamp(), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { var row = { item: l.item, qty: l.qty, batch: l.batch || "" }, sn = snap(l.item); for (var k in sn) row[k] = sn[k]; return row; }) };
       tl.push(tr);
       var outNo = await A.assignNo("transfer_out", "wprod");
-      var outDoc = { id: A.uid("dTo"), no: outNo || null, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var outDoc = { id: A.uid("dTo"), at: A.nowStamp(), no: outNo || null, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
       A.toast("اتسجل الصادر · منتظر استلام " + destW.name, "ok");
@@ -988,7 +988,7 @@
     }
     var gotNo = await A.assignNo(draft.type, draft.wh);
     var doc = {
-      id: A.uid("d"), no: gotNo || null, type: draft.type, wh: draft.wh,
+      id: A.uid("d"), at: A.nowStamp(), no: gotNo || null, type: draft.type, wh: draft.wh,
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
       by: S.user.name, lines: lines
     };
