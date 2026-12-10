@@ -1652,6 +1652,20 @@
       return twin.id;
     });
     var tdoc = transferDoc(t);
+    if (!tdoc && window.CloudSync && CloudSync.transferReceive) {
+      /* المستند مسجل على المخزن المصدر، وأمين المخزن الوجهة مش مسموح له يقراه أو يكتبه،
+         فالاستلام بيتم على السيرفر نفسه بصلاحية الأمين المستلم */
+      A.toast("بنسجل الاستلام على السيرفر...", "ok");
+      try {
+        await CloudSync.transferReceive(t.id);
+      } catch (e) {
+        A.toast("مش قادر أستلم التحويل · الكمية ما اتحركتش · جرّب تاني", "err");
+        return;
+      }
+      A.toast("تم الاستلام · اتحولت الكمية للمخزن", "ok");
+      setTimeout(function () { location.reload(); }, 1300);
+      return;
+    }
     if (!tdoc) {
       /* مفيش مستند = مفيش حركة في الرصيد، فبنقولها صريحة بدل "تم الاستلام" */
       A.toast("مش قادر أوصل لمستند التحويل · الكمية ما اتحركتش · جرّب تاني", "err");

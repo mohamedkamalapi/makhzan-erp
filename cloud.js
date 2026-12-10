@@ -971,6 +971,7 @@
     docsFrom: function () { return docsFrom; },
     docsWindowDays: function () { return DOCS_DAYS; },
     login: login, profile: profile, signOut: signOut, ensureToken: ensureToken,
+    transferReceive: function (id) { return rpcCall("transfer_receive", { p_id: id }); },
     addParty: addParty, updateParty: updateParty, deleteParty: deleteParty, auditFeed: auditFeed, auditUsers: auditUsers,
     _slices: slices, _assemble: assemble
   };
