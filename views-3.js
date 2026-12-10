@@ -1621,6 +1621,15 @@
     var t = transferById(el.getAttribute("data-id"));
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
+    /* المستند بتاع التحويل مخزنه المصدر (الإنتاج) وممكن مايكونش محمّل على جهاز اللي بيستلم،
+       فبنجيبه من السيرفر الأول: من غيره الكمية ما بتتحركش والرصيد بيفضل زي ما هو */
+    if (!transferDoc(t) && window.CloudSync && CloudSync.ensureAllDocs) {
+      await new Promise(function (res) {
+        var done = false, fin = function () { if (!done) { done = true; res(); } };
+        try { CloudSync.ensureAllDocs(fin); } catch (e) { fin(); }
+        setTimeout(fin, 8000);
+      });
+    }
     var w = A.whById(t.to);
     var mapped = t.lines.map(function (l, k) {
       var src = A.itemById(l.item);
@@ -1642,6 +1651,11 @@
       return twin.id;
     });
     var tdoc = transferDoc(t);
+    if (!tdoc) {
+      /* مفيش مستند = مفيش حركة في الرصيد، فبنقولها صريحة بدل "تم الاستلام" */
+      A.toast("مش قادر أوصل لمستند التحويل · الكمية ما اتحركتش · جرّب تاني", "err");
+      return;
+    }
     if (tdoc) {
       tdoc.trStatus = "received";
       tdoc.receivedAt = A.nowStamp();
@@ -1656,9 +1670,18 @@
     var t = transferById(el.getAttribute("data-id"));
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
-    t.status = "rejected"; t.by2 = S.user.name; t.actAt = A.todayISO(); t.actTime = A.nowStamp();
     var rdoc = transferDoc(t);
-    if (rdoc) rdoc.trStatus = "rejected";
+    if (!rdoc && window.CloudSync && CloudSync.ensureAllDocs) {
+      await new Promise(function (res) {
+        var done = false, fin = function () { if (!done) { done = true; res(); } };
+        try { CloudSync.ensureAllDocs(fin); } catch (e) { fin(); }
+        setTimeout(fin, 8000);
+      });
+      rdoc = transferDoc(t);
+    }
+    if (!rdoc) { A.toast("مش قادر أوصل لمستند التحويل · جرّب تاني", "err"); return; }
+    t.status = "rejected"; t.by2 = S.user.name; t.actAt = A.todayISO(); t.actTime = A.nowStamp();
+    rdoc.trStatus = "rejected";
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض التحويل · مفيش أي تغيير في الأرصدة", "ok"); A.render();
   };
 })();
