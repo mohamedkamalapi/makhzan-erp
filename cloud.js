@@ -742,7 +742,16 @@
               if (k.indexOf("doc/") === 0 && outbox[k] && outbox[k].v) { try { applyToDb(k, outbox[k].v); } catch (e) {} }
             });
             if (window.App && App.invalidate) App.invalidate();
-            if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
+            /* the server list replaces ours on every load: match the signed-in person by id,
+               then by username, so a fresh login is never thrown back to the login screen */
+            if (S.user) {
+              var me = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0];
+              if (!me && S.user.username) {
+                me = (S.db.users || []).filter(function (u) { return String(u.username || "").toLowerCase() === String(S.user.username).toLowerCase(); })[0];
+              }
+              S.user = me || S.user;
+              if (me && window.App && App.setSession) { try { App.setSession(me.id); } catch (e4) {} }
+            }
             try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
             if (rerender) rerender();
             /* the cloud copy replaced ours: upgrade any password still stored as text */
