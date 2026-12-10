@@ -1202,7 +1202,7 @@
 
     return {
       org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: icon("layers"),
-      title: dm.full, codeLabel: "\u0643\u0648\u062f " + dm.full, code: A.docNo(doc),
+      title: A.docLabel(doc), codeLabel: "\u0643\u0648\u062f " + A.docLabel(doc), code: A.docNo(doc),
       blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
       note: doc.note ? esc(doc.note) : "",
       cols: cols, rows: rows, total: fmt(totQty) + " \u0642\u0637\u0639\u0629",
