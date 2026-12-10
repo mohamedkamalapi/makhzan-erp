@@ -4,14 +4,26 @@
   var esc = A.esc, fmt = A.fmt, icon = A.icon;
   var denied = window.__deniedCard;
 
+  /* كود الصنف بيتولّد من السيرفر (رقم قصير زي 100001) وفريد على النظام كله.
+     لو السيرفر مش متاح بنحسب من أكبر كود موجود في كل المخازن، والتكرار بيترفض عند الحفظ */
   function nextCode() {
     var max = 100000;
     S.db.items.forEach(function (i) { max = Math.max(max, parseInt(i.code, 10) || 0); });
     return String(max + 1);
   }
-  function nextBarcode() {
-    var seed = Date.now().toString().slice(-8);
-    return "6221" + seed + String(Math.floor(Math.random() * 10));
+  function askCode() {
+    var cs = window.CloudSync;
+    if (cs && cs.itemNextCode) {
+      return cs.itemNextCode().then(function (n) { return n ? String(n) : nextCode(); }).catch(function () { return nextCode(); });
+    }
+    return Promise.resolve(nextCode());
+  }
+  function codeTaken(code, exceptId) {
+    return S.db.items.some(function (i) { return String(i.code) === String(code) && i.id !== exceptId; });
+  }
+  function barcodeTaken(bc, exceptId) {
+    if (!bc) return false;
+    return S.db.items.some(function (i) { return String(i.barcode) === String(bc) && i.id !== exceptId; });
   }
 
   /* ---------------- item form ---------------- */
@@ -21,7 +33,7 @@
     if (!wh || !A.canEditWh(wh.id)) return { html: A.shell("غير متاح", "", denied("الإضافة في المخزن ده مش من صلاحياتك")) };
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var it = {
-      id: "", code: nextCode(), barcode: nextBarcode(), name: "", cat: (A.cats(kind)[0] || {}).name || "",
+      id: "", code: "", barcode: "", name: "", cat: (A.cats(kind)[0] || {}).name || "",
       wh: wh.id, ppb: 12, bpc: 10, prod: A.todayISO(), exp: "", min: 0, kind: kind
     };
     return { html: itemForm(it, true), after: formAfter };
@@ -57,10 +69,8 @@
         }).join("") + "</select></div>" +
       "</div>" +
       '<div class="row-2" style="margin-top:12px">' +
-        '<div class="field"><label>كود الصنف</label><input class="input num" name="code" value="' + esc(it.code) + '" required></div>' +
-        '<div class="field"><label>الباركود</label><div style="display:flex;gap:8px">' +
-          '<input class="input num" name="barcode" value="' + esc(it.barcode) + '">' +
-          '<button class="btn icon" type="button" data-act="regen-barcode" title="باركود جديد">' + icon("barcode") + "</button></div></div>" +
+        '<div class="field"><label>كود الصنف</label><input class="input num" name="code" value="' + (isNew ? "" : esc(it.code)) + '" placeholder="' + (isNew ? "يتحدد من السيرفر عند الحفظ" : "") + '"' + (isNew ? " readonly" : "") + "></div>" +
+        '<div class="field"><label>الباركود</label><input class="input num" name="barcode" inputmode="numeric" autocomplete="off" value="' + esc(it.barcode) + '" placeholder="امسح الباركود بالاسكانر"></div>' +
       "</div></div>";
 
     html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>الوحدات والتحويل</h2></div>' +
@@ -136,14 +146,15 @@
       return '<option value="' + esc(c.name) + '">' + esc(c.name) + "</option>";
     }).join("");
   };
-  ACT["regen-barcode"] = function (el) {
-    var f = el.closest("form");
-    f.barcode.value = nextBarcode();
-  };
-  ACT["form:item-save"] = function (f) {
+  ACT["form:item-save"] = async function (f) {
     if (!A.canEditWh(f.wh.value)) { A.toast("المخزن ده مش من صلاحياتك", "err"); return; }
     var isNew = f.getAttribute("data-new") === "1";
     var id = f.getAttribute("data-id");
+    if (isNew) {
+      var got = await askCode();
+      if (f.code) f.code.value = got;
+      if (codeTaken(got, id)) { A.toast("الكود " + got + " مستخدم بالفعل · جرّب تحفظ تاني", "err"); return; }
+    }
     var data = {
       name: f.name.value.trim(),
       kind: f.kind.value,
@@ -161,8 +172,9 @@
       min: parseInt(f.min.value, 10) || 0
     };
     if (!data.name) { A.toast("اكتب اسم الصنف", "err"); return; }
-    if (S.db.items.some(function (i) { return i.wh === data.wh && i.code === data.code && i.id !== id; })) { A.toast("كود الصنف مستخدم بالفعل في المخزن ده", "err"); return; }
-    if (data.barcode && S.db.items.some(function (i) { return i.wh === data.wh && i.barcode === data.barcode && i.id !== id; })) { A.toast("الباركود مستخدم بالفعل في المخزن ده", "err"); return; }
+    /* التكرار بيترفض على النظام كله، مش على المخزن بس */
+    if (codeTaken(data.code, id)) { A.toast("كود الصنف " + data.code + " مستخدم بالفعل في النظام", "err"); return; }
+    if (barcodeTaken(data.barcode, id)) { A.toast("الباركود مستخدم بالفعل في النظام", "err"); return; }
 
     if (isNew) {
       data.id = A.uid("it");
@@ -793,8 +805,7 @@
     openItemQuick();
   };
   function openItemQuick() {
-    var code = nextItemCode();
-    var barcode = "6221" + code + "0";
+    var code = "";
     var cats = S.db.categories || [];
     var catOpts = cats.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + "</option>"; }).join("");
     A.openModal({
@@ -806,8 +817,8 @@
           '<div class="field"><label>\u0627\u0644\u0646\u0648\u0639</label><select class="input" name="kind"><option value="final">\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a</option><option value="raw">\u0645\u0648\u0627\u062f \u062e\u0627\u0645</option></select></div>' +
         "</div>" +
         '<div class="two-fields" style="margin-top:12px">' +
-          '<div class="field"><label>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</label><input class="input num" name="code" value="' + code + '"></div>' +
-          '<div class="field"><label>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</label><input class="input num" name="barcode" value="' + barcode + '"></div>' +
+          '<div class="field"><label>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</label><input class="input num" name="code" value="" placeholder="\u064a\u062a\u062d\u062f\u062f \u0645\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631" readonly></div>' +
+          '<div class="field"><label>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</label><input class="input num" name="barcode" value="" inputmode="numeric" autocomplete="off" placeholder="\u0627\u0645\u0633\u062d \u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f"></div>' +
         "</div>" +
         '<div class="two-fields" style="margin-top:12px">' +
           '<div class="field"><label>\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0625\u0646\u062a\u0627\u062c</label>' + A.dateField('name="prod"', A.todayISO()) + '</div>' +
@@ -825,18 +836,20 @@
     });
   }
   ACT["item-quick"] = function (el) { itemQuickModal(parseInt(el.getAttribute("data-i"), 10)); };
-  ACT["save-item-quick"] = function (el) {
+  ACT["save-item-quick"] = async function (el) {
     var i = parseInt(el.getAttribute("data-i"), 10);
     var f = document.getElementById("item-quick-form");
     if (!f) return;
     var name = f.name.value.trim();
     if (!name) { A.toast("\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641", "err"); return; }
-    var code = f.code.value.trim() || nextItemCode();
-    var dup = S.db.items.filter(function (x) { return x.wh === quickCtx.wh && String(x.code) === code; })[0];
-    if (dup) { A.toast("\u0627\u0644\u0643\u0648\u062f \u062f\u0647 \u0645\u0633\u062a\u062e\u062f\u0645 \u0644\u0635\u0646\u0641 \u062a\u0627\u0646\u064a", "err"); return; }
+    var code = f.code.value.trim() || await askCode();
+    f.code.value = code;
+    if (codeTaken(code)) { A.toast("\u0627\u0644\u0643\u0648\u062f " + code + " \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0627\u0644\u0646\u0638\u0627\u0645", "err"); return; }
+    var bc = f.barcode.value.trim();
+    if (barcodeTaken(bc)) { A.toast("\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0627\u0644\u0646\u0638\u0627\u0645", "err"); return; }
     var id = A.uid("it");
     var it = {
-      id: id, code: code, barcode: f.barcode.value.trim() || ("6221" + code + "0"), name: name,
+      id: id, code: code, barcode: bc, name: name,
       cat: f.cat.value, wh: quickCtx.wh, ppb: parseInt(f.ppb.value, 10) || 0, bpc: parseInt(f.bpc.value, 10) || 0,
       prod: f.prod.value || A.todayISO(), exp: f.exp.value || "", min: parseInt(f.min.value, 10) || 0,
       kind: f.kind.value

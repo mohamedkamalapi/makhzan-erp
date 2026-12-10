@@ -38,6 +38,14 @@
   /* ---------- document numbers: one at a time, from the server ---------- */
   /* a document takes its number from the server at the moment it is saved: one number per document, in
      one transaction on the server, so two devices can never share a number and the sequence has no gaps */
+  /* كود الصنف من السيرفر: رقم قصير متسلسل وفريد على النظام كله (RPC item_next_code) */
+  function itemNextCode() {
+    if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
+    return fetch(base() + "rpc/item_next_code", { method: "POST", headers: hdr(), body: "{}" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) { var n = parseInt(String(t || "").replace(/[^0-9]/g, ""), 10); return (n && !isNaN(n)) ? n : null; })
+      .catch(function () { return null; });
+  }
   function nextNumber(type, wh) {
     if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
     return fetch(base() + "rpc/doc_next", { method: "POST", headers: hdr(), body: JSON.stringify({ p_type: type, p_wh: wh }) })
@@ -956,7 +964,7 @@
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
     flush: flush, poll: poll, verifyBal: verifyBal,
-    nextNumber: nextNumber, assignNo: assignNo, assignPending: assignPending, hasPendingNo: hasPendingNo,
+    nextNumber: nextNumber, itemNextCode: itemNextCode, assignNo: assignNo, assignPending: assignPending, hasPendingNo: hasPendingNo,
     whReport: function () { return whrep; }, loadWhReport: loadWhReport,
     ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },
