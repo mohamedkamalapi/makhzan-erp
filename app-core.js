@@ -581,9 +581,8 @@
       "</div>";
   }
   function convNote(item) {
-    if (!item) return "";
-    var ppb = item.ppb || 1, bpc = item.bpc || 1;
-    return '<div class="conv-note">الكرتونة = ' + fmt(bpc) + " علبة · العلبة = " + fmt(ppb) + " قطعة</div>";
+    /* removed on the owner's request: the numbers were fixed and wrong for items with other units */
+    return "";
   }
   function qtyWords(item, qty) { return qtyEq(item, qty); }
   function qtyChips(item, qty) {

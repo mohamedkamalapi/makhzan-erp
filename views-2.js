@@ -78,7 +78,7 @@
         '<div class="field"><label>عدد القطع في العلبة</label><input class="input num" name="ppb" type="number" min="1" value="' + it.ppb + '" required></div>' +
         '<div class="field"><label>عدد العلب في الكرتونة</label><input class="input num" name="bpc" type="number" min="1" value="' + it.bpc + '" required></div>' +
       "</div>" +
-      '<div class="notice grey" style="margin-top:12px">' + icon("info") + '<div id="conv-preview">الكرتونة = ' + fmt(it.ppb * it.bpc) + " قطعة</div></div></div>";
+      "</div>";
 
     html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>وحدة التعبئة في الورق</h2><span class="spacer"></span><span class="small muted">اختياري</span></div>' +
       '<div class="row-3">' +
@@ -119,8 +119,6 @@
     function recalc() {
       var ppb = Math.max(1, parseInt(f.ppb.value, 10) || 1);
       var bpc = Math.max(1, parseInt(f.bpc.value, 10) || 1);
-      var pv = document.getElementById("conv-preview");
-      if (pv) pv.textContent = "العلبة = " + fmt(ppb) + " قطعة · الكرتونة = " + fmt(bpc) + " علبة = " + fmt(ppb * bpc) + " قطعة";
       var up = document.getElementById("uom-preview");
       if (up && f.uom) {
         var nm = String(f.uom.value || "").trim(), pl = String(f.uomPl.value || "").trim(), pu = Math.max(1, parseInt(f.ppu.value, 10) || 1);

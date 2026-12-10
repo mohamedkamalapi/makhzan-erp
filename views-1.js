@@ -717,7 +717,7 @@
     html += '<div class="card"><div class="card-head"><h2>الوحدات والتحويل</h2><span class="spacer"></span><span class="chip line">' + esc(it.name) + "</span></div>" +
       '<div class="card-body"><div class="dl">' +
         "<dt>العلبة</dt><dd class=\"num\">" + fmt(it.ppb) + " قطعة</dd>" +
-        "<dt>الكرتونة</dt><dd class=\"num\">" + fmt(it.bpc) + " علبة = " + fmt(it.ppb * it.bpc) + " قطعة</dd>" +
+
         (it.uom ? "<dt>الوحدة في الورق</dt><dd>" + esc(it.uom) + (it.uomPl ? " / " + esc(it.uomPl) : "") + " = " + fmt(it.ppu || 1) + " قطعة</dd>" : "") +
         "<dt>الكمية الحالية</dt><dd class=\"num\">" + A.qtyWords(it, qty) + "</dd>" +
         "<dt>حد الطلب</dt><dd class=\"num\">" + fmt(it.min) + " قطعة</dd>" +
