@@ -18,12 +18,20 @@
     }
     return Promise.resolve(nextCode());
   }
-  function codeTaken(code, exceptId) {
-    return S.db.items.some(function (i) { return String(i.code) === String(code) && i.id !== exceptId; });
+  /* كل مخزن عالم لوحده: نفس الكود في مخزنين = صنفين منفصلين، لكل واحد رصيده وباتشاته وتواريخه.
+     التكرار بيترفض جوه المخزن الواحد بس. */
+  function codeTaken(code, exceptId, wh) {
+    return S.db.items.some(function (i) {
+      if (String(i.code) !== String(code) || i.id === exceptId) return false;
+      return wh ? i.wh === wh : true;
+    });
   }
-  function barcodeTaken(bc, exceptId) {
+  function barcodeTaken(bc, exceptId, wh) {
     if (!bc) return false;
-    return S.db.items.some(function (i) { return String(i.barcode) === String(bc) && i.id !== exceptId; });
+    return S.db.items.some(function (i) {
+      if (String(i.barcode) !== String(bc) || i.id === exceptId) return false;
+      return wh ? i.wh === wh : true;
+    });
   }
 
   /* ---------------- item form ---------------- */
@@ -151,7 +159,7 @@
     if (isNew) {
       var got = await askCode();
       if (f.code) f.code.value = got;
-      if (codeTaken(got, id)) { A.toast("الكود " + got + " مستخدم بالفعل · جرّب تحفظ تاني", "err"); return; }
+      if (codeTaken(got, id, f.wh.value)) { A.toast("الكود " + got + " مستخدم بالفعل في المخزن ده · جرّب تحفظ تاني", "err"); return; }
     }
     var data = {
       name: f.name.value.trim(),
@@ -171,8 +179,8 @@
     };
     if (!data.name) { A.toast("اكتب اسم الصنف", "err"); return; }
     /* التكرار بيترفض على النظام كله، مش على المخزن بس */
-    if (codeTaken(data.code, id)) { A.toast("كود الصنف " + data.code + " مستخدم بالفعل في النظام", "err"); return; }
-    if (barcodeTaken(data.barcode, id)) { A.toast("الباركود مستخدم بالفعل في النظام", "err"); return; }
+    if (codeTaken(data.code, id, data.wh)) { A.toast("كود الصنف " + data.code + " مستخدم بالفعل في المخزن ده", "err"); return; }
+    if (barcodeTaken(data.barcode, id, data.wh)) { A.toast("الباركود مستخدم بالفعل في المخزن ده", "err"); return; }
 
     if (isNew) {
       data.id = A.uid("it");
@@ -848,9 +856,9 @@
     if (!name) { A.toast("\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641", "err"); return; }
     var code = f.code.value.trim() || await askCode();
     f.code.value = code;
-    if (codeTaken(code)) { A.toast("\u0627\u0644\u0643\u0648\u062f " + code + " \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0627\u0644\u0646\u0638\u0627\u0645", "err"); return; }
+    if (codeTaken(code, null, quickCtx.wh)) { A.toast("\u0627\u0644\u0643\u0648\u062f " + code + " \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0627\u0644\u0645\u062e\u0632\u0646 \u062f\u0647", "err"); return; }
     var bc = f.barcode.value.trim();
-    if (barcodeTaken(bc)) { A.toast("\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0627\u0644\u0646\u0638\u0627\u0645", "err"); return; }
+    if (barcodeTaken(bc, null, quickCtx.wh)) { A.toast("\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f \u0645\u0633\u062a\u062e\u062f\u0645 \u0641\u064a \u0627\u0644\u0645\u062e\u0632\u0646 \u062f\u0647", "err"); return; }
     var id = A.uid("it");
     var it = {
       id: id, code: code, barcode: bc, name: name,
