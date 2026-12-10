@@ -1446,3 +1446,11 @@ a.row{text-decoration:none;color:inherit}
 @keyframes mz-spin{to{transform:rotate(360deg)}}
 .sync-when{font-size:11px;color:var(--muted);white-space:nowrap;font-weight:600}
 @media (max-width:560px){.sync-when{display:none}}
+
+/* zoom controls */
+.zoom-ctl{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:10px;padding:1px;background:#fff}
+.zoom-ctl .btn{border:0;background:transparent;box-shadow:none}
+.zoom-btn{padding:4px 6px}
+.zoom-btn svg{width:15px;height:15px}
+.zoom-val{padding:3px 7px;font-size:11.5px;font-weight:800;color:var(--ink-2);min-width:42px}
+@media (max-width:560px){.zoom-val{display:none}.zoom-ctl{gap:0}}

@@ -1039,6 +1039,7 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
     users: '<path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20"/><circle cx="9.5" cy="8" r="3.4"/><path d="M21 20v-1.6a3.4 3.4 0 0 0-2.6-3.3"/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chevron: '<path d="m6 9 6 6 6-6"/>',
     arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
@@ -1361,6 +1362,30 @@
   function isNarrow() {
     try { return !!(window.matchMedia && window.matchMedia("(max-width: 920px)").matches); } catch (e) { return false; }
   }
+  /* ---------- zoom ---------- */
+  var ZOOM_KEY = "makhzan_zoom", ZOOM_STEPS = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+  function zoomGet() {
+    var z = 1;
+    try { z = parseFloat(localStorage.getItem(ZOOM_KEY)) || 1; } catch (e) {}
+    return Math.min(1.6, Math.max(0.7, z));
+  }
+  function zoomPaint() {
+    var el = document.getElementById("zoom-val");
+    if (el) el.textContent = Math.round(zoomGet() * 100) + "%";
+  }
+  function zoomApply(z) {
+    z = Math.min(1.6, Math.max(0.7, Math.round(z * 100) / 100));
+    try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (e) {}
+    document.documentElement.style.zoom = (z === 1) ? "" : String(z);
+    zoomPaint();
+  }
+  function zoomStep(dir) {
+    var z = zoomGet(), i = 0, k;
+    for (k = 0; k < ZOOM_STEPS.length; k++) { if (Math.abs(ZOOM_STEPS[k] - z) < 0.001) { i = k; break; } }
+    i = Math.min(ZOOM_STEPS.length - 1, Math.max(0, i + dir));
+    zoomApply(ZOOM_STEPS[i]);
+  }
+
   /* ---------- manual refresh ---------- */
   var SYNC_WHEN_KEY = "makhzan_last_sync";
   function syncWhenGet() { try { return localStorage.getItem(SYNC_WHEN_KEY) || ""; } catch (e) { return ""; } }
@@ -1403,6 +1428,11 @@
             '<div class="spacer"></div>' +
             '<div class="topbar-actions">' +
               '<span class="sync-when num" id="sync-when"></span>' +
+              '<span class="zoom-ctl">' +
+                '<button class="btn icon ghost zoom-btn" data-act="zoom-out" aria-label="تصغير الشاشة" title="تصغير">' + icon("minus") + "</button>" +
+                '<button class="btn ghost zoom-val num" id="zoom-val" data-act="zoom-reset" title="رجوع إلى 100%">100%</button>' +
+                '<button class="btn icon ghost zoom-btn" data-act="zoom-in" aria-label="تكبير الشاشة" title="تكبير">' + icon("plus") + "</button>" +
+              "</span>" +
               '<button class="btn icon ghost refresh-btn" id="refresh-btn" data-act="refresh" aria-label="تحديث" title="تحديث البيانات">' + icon("refresh") + "</button>" +
               '<span class="sync-chip ok" id="sync-chip">متزامن</span>' +
               (appVersion() ? '<span class="ver-chip num" id="ver-chip" title="إصدار النظام">' + esc(appVersion()) + "</span>" : "") +
@@ -1458,6 +1488,7 @@
     else if (backFlag) { backFlag = false; var y = scrollMem[location.hash] || 0; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 60); }
     else window.scrollTo(0, 0);
     paintSyncWhen();
+    zoomPaint();
   }
 
   /* ---------- global click / submit ---------- */
@@ -1486,6 +1517,9 @@
     }
     if (act === "modal-close") { closeModal(); return; }
     if (act === "refresh") { doRefresh(); return; }
+    if (act === "zoom-in") { zoomStep(1); return; }
+    if (act === "zoom-out") { zoomStep(-1); return; }
+    if (act === "zoom-reset") { zoomApply(1); return; }
     if (act === "open-nav") {
       S.ui.navOpen = true;
       var so = document.getElementById("sidebar");
@@ -1676,4 +1710,13 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  /* zoom: restore on boot + Ctrl +/-/0 */
+  try { zoomApply(zoomGet()); } catch (e) {}
+  document.addEventListener("keydown", function (e) {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    var k = e.key;
+    if (k === "+" || k === "=") { e.preventDefault(); zoomStep(1); }
+    else if (k === "-" || k === "_") { e.preventDefault(); zoomStep(-1); }
+    else if (k === "0") { e.preventDefault(); zoomApply(1); }
+  });
 })();
