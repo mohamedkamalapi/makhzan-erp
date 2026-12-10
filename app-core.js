@@ -201,13 +201,32 @@
     return h12 + ":" + (m < 10 ? "0" : "") + m + " " + ap;
   }
   /* a movement shows its date, and its time when it carries one (documents saved before this stay date-only) */
+  /* a movement saved by an older copy of the app carries no "at", but its id was built
+     as the prefix plus the moment it was created. take the clock from there only when
+     that moment falls on the same day the movement is dated, so no made-up time appears. */
+  function stampFromId(id) {
+    var m = /^[A-Za-z]{1,3}(\d{13})$/.exec(String(id == null ? "" : id));
+    if (!m) return "";
+    var n = parseInt(m[1], 10);
+    if (!(n > 1600000000000 && n < 4000000000000)) return "";
+    var d = new Date(n);
+    return isNaN(d.getTime()) ? "" : d;
+  }
+  function docStamp(o) {
+    if (!o) return "";
+    if (o.at) return o.at;
+    var d = stampFromId(o.id);
+    if (!d) return "";
+    var day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return day === String(o.date || "").slice(0, 10) ? d.toISOString() : "";
+  }
   function docWhen(o) {
     if (!o) return "";
-    var t = fmtTime(o.at);
+    var t = fmtTime(docStamp(o));
     return t ? fmtDate(o.date) + ' · <span class="num">' + t + "</span>" : fmtDate(o.date);
   }
   function plainWhen(o) {
-    var t = fmtTime(o && o.at);
+    var t = fmtTime(docStamp(o));
     return fmtDate(o && o.date) + (t ? " · " + t : "");
   }
   function daysBetween(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
@@ -1337,11 +1356,15 @@
     }).join("") + "</nav>";
   }
 
+  /* على الموبايل القايمة لازم تبدأ مقفولة وتقفل لوحدها بعد أي تنقّل */
+  function isNarrow() {
+    try { return !!(window.matchMedia && window.matchMedia("(max-width: 920px)").matches); } catch (e) { return false; }
+  }
   function shell(title, subtitle, inner, opts) {
     opts = opts || {};
     var html = '<div class="scrim" data-act="close-nav"></div>' +
       '<div class="shell">' +
-        '<aside class="sidebar' + (S.ui.navOpen ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
+        '<aside class="sidebar' + (S.ui.navOpen && !isNarrow() ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
         '<div class="main">' +
           '<header class="topbar">' +
             '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
@@ -1372,6 +1395,8 @@
   function render() {
     var app = document.getElementById("app");
     var r = route();
+    /* على الموبايل القايمة بتتقفل بعد كل تنقّل */
+    if (isNarrow() && S.ui && S.ui.navOpen) S.ui.navOpen = false;
 
     if (!S.user && r.name !== "login" && r.name !== "forgot") {
       location.replace("#/login");
@@ -1543,7 +1568,7 @@
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
-    uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docStamp: docStamp, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,

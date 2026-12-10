@@ -373,10 +373,12 @@ button{font-family:inherit;font-size:inherit}
   .shell{grid-template-columns:1fr}
   .sidebar{
     position:fixed;inset-block:0;inset-inline-start:0;width:290px;transform:translateX(100%);
-    transition:transform .22s cubic-bezier(.3,.8,.3,1);box-shadow:var(--shadow-lg);border:0;
+    transition:none;box-shadow:var(--shadow-lg);border:0;
   }
   .sidebar.open{transform:none}
-  .scrim{display:block;position:fixed;inset:0;background:rgba(12,21,38,.32);z-index:39;opacity:0;pointer-events:none;transition:opacity .2s}
+  /* the panel opens and closes at once: no slide, no fading backdrop, nothing moves
+     behind it (the layer only catches a tap outside, it never paints) */
+  .scrim{display:block;position:fixed;inset:0;background:transparent;z-index:39;opacity:0;pointer-events:none;transition:none}
   .scrim.open{opacity:1;pointer-events:auto}
   .menu-btn{display:inline-flex!important}
   .content{padding:16px 15px 96px}
@@ -1386,3 +1388,24 @@ a.row{text-decoration:none;color:inherit}
 /* رقم الإصدار جنب شارة المزامنة في الهيدر */
 .ver-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.2px;margin-inline-end:6px}
 @media (max-width:520px){.ver-chip{font-size:10.5px;height:22px;padding:0 7px}}
+
+/* ============ phone safety net: no sideways scrolling, sheets fit the screen ============ */
+@media (max-width:920px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .content{max-width:100%;overflow-x:hidden}
+  .print-sheet,.doc-screen .sheet,.sheet{max-width:100%;overflow-x:auto;padding:16px 14px}
+  .print-head{flex-wrap:wrap;gap:8px}
+  .print-table th{width:auto;font-size:10.5px;padding:7px 5px}
+  .print-table td{font-size:11.5px;padding:7px 5px;word-break:break-word}
+  .print-table .big{font-size:13px}
+  .print-units{grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .print-units b{font-size:16px}
+  .print-sign{gap:10px}
+  .inv-table{font-size:9.5px}
+  .inv-table th,.inv-table td{padding:4px 3px;word-break:break-word}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .kpis{grid-template-columns:1fr 1fr}
+  .two-col{grid-template-columns:1fr}
+  .card,.card-body{max-width:100%}
+  img,svg{max-width:100%}
+}
