@@ -486,11 +486,15 @@
         html += "</div></div>";
         return { html: A.shell("", "", html) };
       }
-      var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : ["purchase", "sale", "ret_supplier", "ret_customer", "adjust"];
+      /* كل الأنواع اللي بتأثر على المخزن: شراء وبيع ومرتجعات وهوالك وتسويات وتحويلات المخازن */
+      var MOVES_TYPES = ["purchase", "sale", "ret_supplier", "ret_customer", "damage", "adjust", "transfer_out", "transfer_in"];
+      var types = tab === "in" ? ["purchase"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : MOVES_TYPES;
       var tf = r.q.t || "";
-      if (tab === "moves" && tf) types = [tf];
-      var docs = S.db.docs.filter(function (d) {
-        if (d.wh !== w.id || !A.docPass(d)) return false;
+      if (tab === "moves" && tf) types = tf === "transfer" ? ["transfer_in", "transfer_out"] : [tf];
+      /* كل حركات المخزن مهما كان نوعها: الكروت فوق بتتحسب من كل الحركات مش من النوع المفلتر */
+      var allDocs = S.db.docs.filter(function (d) { return d.wh === w.id && A.docPass(d); })
+        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
+      var docs = allDocs.filter(function (d) {
         if (isProdWh) {
           var dn = A.docNet(d);
           if (tab === "in") return dn > 0;
@@ -499,7 +503,6 @@
         }
         return types.indexOf(d.type) > -1;
       })
-        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
       var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
 
       var titles = isProdWh
@@ -512,16 +515,16 @@
 
       if (tab === "moves") {
         html += '<div class="tabs-row"><div class="seg">' +
-          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"]].map(function (c) {
+          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"], ["damage", "هوالك"], ["transfer", "تحويلات"]].map(function (c) {
             return '<a href="#/wh/' + w.id + '?tab=moves' + (c[0] ? "&t=" + c[0] : "") + '" data-nav class="' + (tf === c[0] ? "active" : "") + '">' + c[1] + "</a>";
           }).join("") + "</div></div>";
       }
 
       html += A.filterBar(w.id);
       html += '<div class="kpis">' +
-        kpi("عدد الحركات", fmt(docs.length), "عملية") +
-        kpi("إجمالي القطع", fmt(qty), "قطعة") +
-        kpi("آخر حركة", docs.length ? A.fmtDateShort(docs[0].date) : "—", docs.length ? A.docMeta(docs[0].type).label : "مفيش") +
+        kpi("عدد الحركات", fmt(allDocs.length), "عملية") +
+        kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +
+        kpi("آخر حركة", allDocs.length ? A.fmtDateShort(allDocs[0].date) : "—", allDocs.length ? A.docMeta(allDocs[0].type).label : "مفيش") +
         kpi("المخزن", esc(w.name), esc(w.code)) +
         "</div>";
 
