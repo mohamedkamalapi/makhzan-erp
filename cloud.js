@@ -568,7 +568,7 @@
   function fetchPaged(qs) {
     var rows = [], off = 0, PAGE = 1000;
     function step() {
-      return fetch(base() + "kv?" + qs + "&order=k.asc&_=" + Date.now(), {
+      return fetch(base() + "kv?" + qs + "&order=k.asc", {
         cache: "no-store",
         headers: hdr({ "Range-Unit": "items", Range: off + "-" + (off + PAGE - 1) })
       }).then(function (r) {
