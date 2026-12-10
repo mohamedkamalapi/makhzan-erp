@@ -152,6 +152,8 @@
   function nowStamp() { return new Date().toISOString(); }
   function fmtTime(at) {
     if (!at) return "";
+    /* a date-only stamp (an older document) carries no time: never show a made-up clock */
+    if (!/[T:]/.test(String(at))) return "";
     var d = new Date(at);
     if (isNaN(d.getTime())) return "";
     var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? "ص" : "م", h12 = h % 12;
