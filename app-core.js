@@ -107,13 +107,15 @@
       try {
         var cu = JSON.parse(localStorage.getItem(USERS_KEY) || "null");
         if (cu && cu.length) {
-          var byName = {};
-          (S.db.users || []).forEach(function (u) { byName[String(u.username || "").toLowerCase()] = u; });
+          /* the kept list is the real one: use it whole, so factory accounts never come back */
+          var seen = {}, real = [];
           cu.forEach(function (u) {
             if (!u || !u.username) return;
-            byName[String(u.username).toLowerCase()] = u;
+            var k = String(u.username).toLowerCase();
+            if (seen[k]) return;
+            seen[k] = 1; real.push(u);
           });
-          S.db.users = Object.keys(byName).map(function (k) { return byName[k]; });
+          if (real.length) S.db.users = real;
         }
       } catch (e9) {}
       /* a signed-in device that lost its local copy must not push the seed over the server data,
@@ -135,7 +137,8 @@
   }
   function save(opts) {
     try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
-    try { if (S.db && S.db.users && S.db.users.length) localStorage.setItem(USERS_KEY, JSON.stringify(S.db.users)); } catch (e8) {}
+    /* only a signed-in session knows the real account list: never cache the factory one */
+    try { if (S.user && S.db && S.db.users && S.db.users.length) localStorage.setItem(USERS_KEY, JSON.stringify(S.db.users)); } catch (e8) {}
     if (opts && opts.localOnly) return;   /* never push a rebuilt local copy over the server */
     if (window.CloudSync) window.CloudSync.push(S.db);
     /* any document saved without a number takes one from the server now */
