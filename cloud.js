@@ -40,7 +40,7 @@
   var DOC_TYPES = ["purchase","sale","ret_supplier","ret_customer","damage","adjust","transfer_out","transfer_in"];
   function loadBlocks() { try { return JSON.parse(localStorage.getItem(BLOCK_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function saveBlocks(b) { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(b)); } catch (e) {} }
-  try { window.addEventListener("online", function () { try { if (window.A && A.editableWarehouses) { var w = A.editableWarehouses()[0]; if (w) reserveAll(w.id); } } catch (e) {} }); } catch (e) {}
+  try { window.addEventListener("online", function () { try { if (window.App && App.editableWarehouses) { var w = App.editableWarehouses()[0]; if (w) reserveAll(w.id); } } catch (e) {} }); } catch (e) {}
   var whrep = null;
   function loadWhReport() {
     if (!cfg() || !authTok || navigator.onLine === false) return;
@@ -76,7 +76,7 @@
      again from 1001): a cached block that sits above the server's next number is stale, so drop it and
      take a fresh block instead of handing out numbers the server has already gone past. */
   function syncBlocks(wh) {
-    if (!cfg() || !authTok || navigator.onLine === false) return;
+    if (!cfg() || !authTok || !wh || navigator.onLine === false) return;
     var held = DOC_TYPES.filter(function (t) { var e = loadBlocks()[t]; return e && e.left > 0; });
     if (!held.length) return;
     fetch(base() + "rpc/doc_seq_peek", { method: "POST", headers: hdr(), body: "{}" })
@@ -92,7 +92,7 @@
         });
         if (!dropped.length) return;
         saveBlocks(cur);
-        dropped.forEach(function (t) { if (wh) reserveBlock(t, wh, BLOCK_N); });
+        dropped.forEach(function (t) { reserveBlock(t, wh, BLOCK_N); });
         if (rerender) { try { rerender(); } catch (e) {} }
       }).catch(function () {});
   }
@@ -742,10 +742,13 @@
         sync();
         pollTimer = setInterval(poll, POLL_MS);
         /* a device that still holds a document-number block from before a numbering reset drops it here,
-           once the state is loaded and the session is known */
-        setTimeout(function () {
-          try { var w = (window.A && A.editableWarehouses) ? A.editableWarehouses()[0] : null; syncBlocks(w ? w.id : null); } catch (e) {}
-        }, 1200);
+           as soon as the state is loaded and we know which warehouse the user may write to */
+        var blockTries = 0;
+        (function checkBlocks() {
+          var w = (window.App && App.editableWarehouses) ? App.editableWarehouses()[0] : null;
+          if (w) { try { syncBlocks(w.id); } catch (e) {} return; }
+          if (++blockTries < 10) setTimeout(checkBlocks, 1500);
+        })();
         setTimeout(function () { verifyBal(); }, 1200);
         setInterval(function () { if (!flushing) verifyBal(); }, 600000);
         document.addEventListener("visibilitychange", function () {
