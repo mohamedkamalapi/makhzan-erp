@@ -69,9 +69,8 @@
   };
 
   V.accounting = function (r) {
-    location.replace("#/reports");
-    return { html: "" };
     var tab = r.tab || "";
+    if (!A.can("accounting")) return { html: A.shell("غير متاح", "", denied("الحسابات مش ضمن صلاحياتك")) };
     var html = '<div class="page-head"><div class="ttl"><h1>الحسابات</h1></div></div>' + A.filterBar();
     if (tab === "returns" || tab === "damages") {
       html += '<a class="back-link" href="#/accounting" data-nav>' + icon("arrowRight") + "الحسابات</a>";

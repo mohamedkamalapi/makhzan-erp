@@ -1304,7 +1304,11 @@
         '<span class="ico">' + icon("users") + "</span><span>الموردون والعملاء</span></a></div>";
     }
 
-    /* الحسابات اتشالت: التقارير بقت الصفحة الشاملة */
+    /* الحسابات: للمالك والمحاسب ومين ما عندهوش صلاحية الحسابات مايشوفهاش */
+    if (can("accounting")) {
+      html += '<div class="nav-group"><a class="nav-item' + (r.name === "accounting" ? " active" : "") + '" href="#/accounting" data-nav>' +
+        '<span class="ico">' + icon("wallet") + "</span><span>الحسابات</span></a></div>";
+    }
 
     if (can("settings")) {
       html += '<div class="nav-group"><a class="nav-item' + (r.name === "settings" ? " active" : "") + '" href="#/settings/users" data-nav>' +
@@ -1357,7 +1361,7 @@
       { href: "#/accounting", ico: "wallet", label: "الحسابات", on: r.name === "accounting" },
       { href: "#/settings/users", ico: "settings", label: "الإعدادات", on: r.name === "settings" }
     ].filter(function (i) {
-      if (i.href.indexOf("#/accounting") === 0) return false;
+      if (i.href.indexOf("#/accounting") === 0) return can("accounting");
       if (i.href.indexOf("#/settings") === 0) return S.user && can("settings");
       if (i.href.indexOf("#/wh/") === 0) return !(S.user && S.user.role === "accountant") && visibleWarehouses().length > 0;
       return true;
