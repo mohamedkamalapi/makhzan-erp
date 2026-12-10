@@ -1422,6 +1422,9 @@
     window.CloudSync.refreshNow().then(function () {
       finish(true);
       render();
+      return forceReleaseCheck();
+    }).then(function (reloaded) {
+      if (!reloaded) toast("تم التحديث", "ok");
     }).catch(function () {
       finish(false);
     });
@@ -1676,11 +1679,29 @@
   /* A device can keep an old release for days (an installed app that never reloads), and then every fix
      looks like it never arrived. One quiet check of the live index.html at boot, and a single reload when
      the server is serving a newer release. */
+  /* a real reload that bypasses every cache layer (page, service worker, HTTP) */
+  function hardReload() {
+    var u = location.pathname + "?u=" + Date.now() + (location.hash || "");
+    try { location.replace(u); } catch (e) { location.reload(); }
+  }
+  function forceReleaseCheck() {
+    var mine = Number((appVersion() || "").replace(/^v/, ""));
+    if (!mine) return Promise.resolve(false);
+    return fetch("./index.html?rel=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var m = /app-core\.js\?v=(\d+)/.exec(t || "");
+        if (m && Number(m[1]) > mine) { hardReload(); return true; }
+        return false;
+      })
+      .catch(function () { return false; });
+  }
+
   function checkRelease() {
+    /* one automatic reload per session, so a newer release can never loop */
     try {
-      if (sessionStorage.getItem("makhzan_rel_checked") === "1") return;
-      sessionStorage.setItem("makhzan_rel_checked", "1");
-    } catch (e) { return; }
+      if (sessionStorage.getItem("makhzan_rel_reloaded") === "1") return;
+    } catch (e) {}
     var mine = Number((appVersion() || "").replace(/^v/, ""));
     if (!mine) return;
     fetch("./index.html?rel=" + Date.now(), { cache: "no-store" })
@@ -1689,7 +1710,8 @@
         var m = /app-core\.js\?v=(\d+)/.exec(t || "");
         if (!m) return;
         if (Number(m[1]) > mine) {
-          setTimeout(function () { location.replace(location.pathname + "?u=" + Date.now() + (location.hash || "")); }, 300);
+          try { sessionStorage.setItem("makhzan_rel_reloaded", "1"); } catch (e) {}
+          setTimeout(hardReload, 200);
         }
       })
       .catch(function () {});
@@ -1720,6 +1742,23 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  /* keep checking for a newer release: on boot, when the app comes back to the
+     front, when the network returns, and every 5 minutes while it stays open */
+  function watchRelease() {
+    checkRelease();
+    setInterval(checkRelease, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") checkRelease();
+    });
+    window.addEventListener("online", function () { checkRelease(); });
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.update) r.update(); }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  try { watchRelease(); } catch (e) {}
+
   /* zoom: restore on boot + Ctrl +/-/0 */
   try { zoomApply(zoomGet()); } catch (e) {}
   document.addEventListener("keydown", function (e) {

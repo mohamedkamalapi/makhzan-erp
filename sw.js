@@ -1,4 +1,4 @@
-var CACHE = "makhzan-erp-v185";
+var CACHE = "makhzan-erp-v186";
 var ASSETS = [
   "./", "./index.html", "./styles.css", "./barcode.js", "./seed.js", "./supabase-config.js", "./cloud.js", "./app-core.js",
   "./views-1.js", "./views-2.js", "./views-3.js", "./excel.js", "./print-sheet.js", "./xlsx-write.js", "./xlsx.mini.min.js", "./manifest.webmanifest",
@@ -23,19 +23,17 @@ self.addEventListener("activate", function (e) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
-/* the page itself: try the network for at most 4s, then fall back to the stored page.
-   never wait on a stalled mobile connection. */
+/* every code file and the page itself always comes from the network first.
+   the cache is only a fallback for when the device is offline, so an update
+   can never be hidden behind a stored copy. */
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== location.origin) return;
-  var isNav = req.mode === "navigate";
-  if (isNav) {
-    /* always ask the network for the page itself. the old 4s race could lose on a
-       slow connection and hand back the previous release's page, which then kept
-       showing the old app for good. the stored page is only for when the network fails. */
+  var isCode = /\.(js|css|html|webmanifest)$/.test(url.pathname) || url.pathname === "/" || /\/$/.test(url.pathname);
+  if (req.mode === "navigate" || isCode) {
     e.respondWith(
       fetch(req, { cache: "no-store" })
         .then(function (res) { return put(req, res); })
@@ -47,8 +45,7 @@ self.addEventListener("fetch", function (e) {
     );
     return;
   }
-  /* code files carry ?v=<release> and never change for a given release: serve from cache first,
-     so a repeat visit does not wait on the network at all */
+  /* images and fonts: cached first, they never change inside a release */
   e.respondWith(caches.match(req).then(function (hit) {
     if (hit) return hit;
     return fetch(req).then(function (res) { return put(req, res); });

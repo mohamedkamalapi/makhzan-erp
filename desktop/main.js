@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
+const { app, BrowserWindow, shell, Menu, session } = require("electron");
 const path = require("path");
 
 const APP_URL = "https://mohamedkamalapi.github.io/makhzan-erp/";
@@ -32,8 +32,17 @@ function createWindow() {
   });
 
   Menu.setApplicationMenu(null);
+  /* F5 / Ctrl+R must reload the page itself, not a cached copy */
+  win.webContents.on("before-input-event", function (e, input) {
+    if (input.type !== "keyDown") return;
+    var k = String(input.key || "").toLowerCase();
+    if (k === "f5" || (input.control && k === "r")) {
+      e.preventDefault();
+      win.webContents.reloadIgnoringCache();
+    }
+  });
   win.once("ready-to-show", () => win.show());
-  win.loadURL(APP_URL);
+  win.loadURL(APP_URL + "?t=" + Date.now());
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
@@ -57,6 +66,8 @@ if (!gotLock) {
   });
   app.whenReady().then(() => {
     app.setAppUserModelId("com.gsp.makhzan");
+    /* never start on a cached copy of the app */
+    try { session.defaultSession.clearCache(); } catch (e) {}
     createWindow();
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
