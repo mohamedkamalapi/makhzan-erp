@@ -407,6 +407,7 @@
   }
 
   V.reports = function (r) {
+    if (!A.canReports()) return { html: A.shell("غير متاح", "", '<div class="empty"><div class="ico">' + icon("lock") + '</div>التقارير مش ضمن صلاحياتك</div>') };
     needAll();
     var tab = r.q.tab || "overview";
     if (tab !== "overview" && tab !== "stock" && !REP_GROUPS[tab]) tab = "overview";

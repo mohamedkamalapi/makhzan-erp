@@ -666,6 +666,13 @@
     return (u.perms || []).indexOf(key) > -1 ? "edit" : "none";
   }
   function can(perm) { return secLevel(S.user, perm) !== "none"; }
+  /* التقارير: المالك والمحاسب والإنتاج (قرار أستاذ محمد) — أمين المخزن مايشوفهاش */
+  function canReports() {
+    var u = S.user;
+    if (!u) return false;
+    if (u.role === "owner" || u.role === "accountant" || u.role === "production") return true;
+    return secLevel(u, "accounting") !== "none";
+  }
   function canEdit(perm) { return secLevel(S.user, perm) === "edit"; }
   function canWh(whId) {
     return !!S.user;
@@ -1239,7 +1246,7 @@
       html += navGroup("stock", "layers", "إدارة المخزون", kids, stockActive);
     }
 
-    if (can("stock") || can("accounting") || can("purchases") || can("sales")) html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
+    if (canReports()) html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
 
     if (can("purchases") || can("sales")) {
@@ -1522,7 +1529,7 @@
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses, defaultWh: defaultWh,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
-    roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
+    roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, canReports: canReports, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
   /* ---------- boot ---------- */
