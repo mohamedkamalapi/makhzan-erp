@@ -1224,7 +1224,7 @@
       (S.user && S.user.role === "owner" && !doc.cancelled
         ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0633\u062a\u0646\u062f</button>'
         : "");
-    return { html: A.shell(A.docLabel(doc) + " \u00b7 " + A.docNo(doc), m.full, inner, { actions: actions }) };
+    return { html: A.shell(A.docLabel(doc) + " \u00b7 " + A.docNo(doc), A.docLabel(doc), inner, { actions: actions }) };
   };
 
   ACT["doc-cancel"] = function (el) {
