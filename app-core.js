@@ -1362,8 +1362,7 @@
   }
   function shell(title, subtitle, inner, opts) {
     opts = opts || {};
-    var html = '<div class="scrim" data-act="close-nav"></div>' +
-      '<div class="shell">' +
+    var html = '<div class="shell">' +
         '<aside class="sidebar' + (S.ui.navOpen && !isNarrow() ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
         '<div class="main">' +
           '<header class="topbar">' +
@@ -1381,7 +1380,8 @@
                 return '<a class="btn icon ghost bell-btn" href="' + href + '" data-nav aria-label="التحويلات">' + icon("bell") +
                   (total ? '<span class="bell-dot num">' + total + "</span>" : "") + "</a>";
               })() +
-              (opts.actions || "") + "</div>" +
+              "</div>" +
+            (opts.actions ? '<div class="page-actions">' + opts.actions + "</div>" : "") +
             (route().name !== "home" && route().name !== "login" ? '<button class="btn icon ghost back-btn" data-act="go-back" aria-label="رجوع">' + icon("arrowRight") + "</button>" : "") +
           "</header>" +
           '<div class="content">' + inner + "</div>" +
@@ -1433,8 +1433,14 @@
       S.ui.navOpen = false;
       var sb = document.getElementById("sidebar");
       if (sb) sb.classList.remove("open");
-      var sc = $(".scrim");
-      if (sc) sc.classList.remove("open");
+    }
+    /* the menu has no layer behind it: a tap anywhere outside the panel closes it */
+    if (S.ui && S.ui.navOpen && isNarrow()) {
+      var panel = document.getElementById("sidebar");
+      if (panel && !panel.contains(e.target) && !e.target.closest('[data-act="open-nav"]')) {
+        S.ui.navOpen = false;
+        panel.classList.remove("open");
+      }
     }
     var t = e.target.closest("[data-act]");
     if (!t) return;
@@ -1446,14 +1452,14 @@
     if (act === "modal-close") { closeModal(); return; }
     if (act === "open-nav") {
       S.ui.navOpen = true;
-      $("#sidebar").classList.add("open");
-      $(".scrim").classList.add("open");
+      var so = document.getElementById("sidebar");
+      if (so) so.classList.add("open");
       return;
     }
     if (act === "close-nav") {
       S.ui.navOpen = false;
-      $("#sidebar").classList.remove("open");
-      $(".scrim").classList.remove("open");
+      var sx = document.getElementById("sidebar");
+      if (sx) sx.classList.remove("open");
       return;
     }
     if (act === "toggle-group") {
