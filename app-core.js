@@ -1149,7 +1149,14 @@
     }, 0);
   }
   function docAnyKind(d) { return d.lines.some(function (l) { return kindPass({ kind: lineKind(l) }); }); }
-  function fltActive() { var f = S.ui.flt; return !!(f.from || f.to || f.cat || f.item); }
+  function fltActive() { var f = S.ui.flt; return !!(f.from || f.to || f.cat || f.item || (f.stock && f.stock !== "has")); }
+  function stockFilterGet() { return (S.ui.flt && S.ui.flt.stock) || "has"; }
+  function stockPass(i) {
+    var st = stockFilterGet();
+    if (st === "all") return true;
+    var q = itemStock(i);
+    return st === "zero" ? q <= 0 : q > 0;
+  }
   function docPass(d) {
     var f = S.ui.flt;
     if (f.from && d.date < f.from) return false;
@@ -1175,7 +1182,7 @@
     if (f.to && i.exp > f.to) return false;
     return true;
   }
-  function filterBar(whId, withKind) {
+  function filterBar(whId, withKind, withStock) {
     var f = S.ui.flt;
     var catNames = (S.db.categories || []).map(catName);
     var its = whId ? whItems(whId) : S.db.items;
@@ -1183,6 +1190,8 @@
     return '<div class="flt-bar">' +
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
         opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
+      (withStock ? '<label class="flt"><span>الرصيد</span><select class="select" data-chg="flt" data-k="stock">' +
+        opt("has", "اللي لها رصيد", stockFilterGet()) + opt("zero", "رصيدها صفر", stockFilterGet()) + opt("all", "كل الأصناف", stockFilterGet()) + "</select></label>" : "") +
       '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
       '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
       '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
@@ -1653,7 +1662,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docStamp: docStamp, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,

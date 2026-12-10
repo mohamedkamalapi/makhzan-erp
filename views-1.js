@@ -409,7 +409,8 @@
     var items = A.whItems(w.id);
     var fin = items.filter(function (i) { return i.kind !== "raw"; });
     var raw = items.filter(function (i) { return i.kind === "raw"; });
-    var shown = (kind === "raw" ? raw : fin).filter(A.itemPass);
+    var finVis = fin.filter(A.stockPass), rawVis = raw.filter(A.stockPass);
+    var shown = (kind === "raw" ? rawVis : finVis).filter(A.itemPass);
     var q = (r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
@@ -417,8 +418,8 @@
     var whQty = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; }).reduce(function (t2, x) { return t2 + A.whStock(x.id); }, 0);
     var segHtml = (tab === "items")
       ? '<div class="wh-seg-row"><div class="seg">' +
-          '<a href="#/wh/' + w.id + '?tab=items&kind=final" data-nav class="' + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + fin.length + "</span></a>" +
-          '<a href="#/wh/' + w.id + '?tab=items&kind=raw" data-nav class="' + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + raw.length + "</span></a>" +
+          '<a href="#/wh/' + w.id + '?tab=items&kind=final" data-nav class="' + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + finVis.length + "</span></a>" +
+          '<a href="#/wh/' + w.id + '?tab=items&kind=raw" data-nav class="' + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + rawVis.length + "</span></a>" +
         "</div></div>"
       : "";
     var html = '<div class="wh-sticky"><div class="wh-banner compact">' +
@@ -459,13 +460,13 @@
         '<form class="search" data-form="wh-search" data-wh="' + w.id + '" data-kind="' + kind + '">' + icon("search") +
           '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
         "</div>";
-      html += A.filterBar(w.id);
+      html += A.filterBar(w.id, false, true);
       html += '<div class="xl-bar"><button class="btn" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة PDF</button>" +
         '<button class="btn" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "تصدير إكسل</button></div>";
       html += '<div class="card"><div class="card-head">' +
         '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
         "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
-        '<span class="chip line num">' + shown.length + " صنف</span><span class=\"spacer\"></span>" +
+        '<span class="chip line num">' + shown.length + " صنف" + ((kind === "raw" ? raw.length - rawVis.length : fin.length - finVis.length) ? " · " + (kind === "raw" ? raw.length - rawVis.length : fin.length - finVis.length) + " مخفي" : "") + "</span><span class=\"spacer\"></span>" +
         (canEdit && A.canEdit("stock") ? '<a class="btn sm primary" href="#/item-new/' + w.id + '?kind=' + kind + '">' + icon("plus") + "صنف جديد</a>" : "") +
         "</div>" +
         itemsTable(shown) + "</div>";
