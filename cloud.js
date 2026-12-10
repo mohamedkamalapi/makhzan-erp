@@ -1028,8 +1028,26 @@
 
   function auditUsers() { return rpcCall("audit_users", {}); }
 
+  /* manual refresh from the topbar button: pull everything now and re-render */
+  function refreshNow() {
+    if (!cfg()) return Promise.reject(new Error("no-config"));
+    if (navigator.onLine === false) { setStatus("offline"); return Promise.reject(new Error("offline")); }
+    setStatus("syncing");
+    return fetchPaged("select=k,v,rev,at&k=not.like.doc/*").then(function (rows) {
+      noteAt(rows);
+      applyRows(rows, true, true);
+      lastReconcile = Date.now();
+      persistDb();
+      if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+      return true;
+    }).catch(function (err) {
+      setStatus("offline");
+      throw err;
+    });
+  }
+
   window.CloudSync = {
-    start: start, push: push,
+    start: start, push: push, refreshNow: refreshNow,
     enabled: function () { return !!cfg(); },
     ready: function () { return ready; },
     status: function () { return status; },

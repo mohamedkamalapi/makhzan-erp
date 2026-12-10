@@ -1029,6 +1029,7 @@
 
   /* ---------- icons ---------- */
   var ICONS = {
+    refresh: '<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5v5h-5"/>',
     bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9.5"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/>',
@@ -1360,6 +1361,37 @@
   function isNarrow() {
     try { return !!(window.matchMedia && window.matchMedia("(max-width: 920px)").matches); } catch (e) { return false; }
   }
+  /* ---------- manual refresh ---------- */
+  var SYNC_WHEN_KEY = "makhzan_last_sync";
+  function syncWhenGet() { try { return localStorage.getItem(SYNC_WHEN_KEY) || ""; } catch (e) { return ""; } }
+  function syncWhenSet(v) { try { localStorage.setItem(SYNC_WHEN_KEY, v); } catch (e) {} }
+  function clockText(d) {
+    try { return d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
+  }
+  function paintSyncWhen() {
+    var el = document.getElementById("sync-when");
+    if (!el) return;
+    var t = syncWhenGet();
+    el.textContent = t ? "آخر تحديث " + t : "";
+  }
+  function doRefresh() {
+    var btn = document.getElementById("refresh-btn");
+    if (btn) btn.classList.add("spin");
+    function finish(ok) {
+      if (btn) btn.classList.remove("spin");
+      if (ok) syncWhenSet(clockText(new Date()));
+      paintSyncWhen();
+      if (!ok) toast("مفيش اتصال بالسيرفر", "bad");
+    }
+    if (!(window.CloudSync && window.CloudSync.refreshNow)) { finish(true); render(); return; }
+    window.CloudSync.refreshNow().then(function () {
+      finish(true);
+      render();
+    }).catch(function () {
+      finish(false);
+    });
+  }
+
   function shell(title, subtitle, inner, opts) {
     opts = opts || {};
     var html = '<div class="shell">' +
@@ -1370,6 +1402,8 @@
             "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
             '<div class="spacer"></div>' +
             '<div class="topbar-actions">' +
+              '<span class="sync-when num" id="sync-when"></span>' +
+              '<button class="btn icon ghost refresh-btn" id="refresh-btn" data-act="refresh" aria-label="تحديث" title="تحديث البيانات">' + icon("refresh") + "</button>" +
               '<span class="sync-chip ok" id="sync-chip">متزامن</span>' +
               (appVersion() ? '<span class="ver-chip num" id="ver-chip" title="إصدار النظام">' + esc(appVersion()) + "</span>" : "") +
               (function () {
@@ -1423,6 +1457,7 @@
     if (keepScroll) { keepScroll = false; }
     else if (backFlag) { backFlag = false; var y = scrollMem[location.hash] || 0; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 60); }
     else window.scrollTo(0, 0);
+    paintSyncWhen();
   }
 
   /* ---------- global click / submit ---------- */
@@ -1450,6 +1485,7 @@
       return;
     }
     if (act === "modal-close") { closeModal(); return; }
+    if (act === "refresh") { doRefresh(); return; }
     if (act === "open-nav") {
       S.ui.navOpen = true;
       var so = document.getElementById("sidebar");

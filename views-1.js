@@ -333,7 +333,9 @@
     var retDocs = S.db.docs.filter(function (d) { return (d.type === "ret_customer" || d.type === "ret_supplier") && inScope(d); });
     var dmgDocs = S.db.docs.filter(function (d) { return d.type === "damage" && inScope(d); });
     function sumQty(list) { return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0); }
-    var soon = all.filter(function (i) { return A.itemStock(i) > 0; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; }).slice(0, 3);
+    var soon = all.filter(function (i) { return i.exp && A.itemStock(i) > 0; })
+      .sort(function (a, b) { return A.expState(a).days - A.expState(b).days; })
+      .slice(0, 8);
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">' + (window.CloudSync && CloudSync.docsWindowDays ? "آخر " + CloudSync.docsWindowDays() + " يوم · " : "") + 'كل الأرقام بالقطعة</span></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
@@ -344,12 +346,15 @@
       "</div>" +
       '<div class="divider"></div>' +
       '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء</div>' +
-      '<div class="list-plain">' + soon.map(function (i) {
-        var ex = A.expState(i);
-        return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none"><span class="k" style="min-width:0;flex:1;color:var(--ink);font-weight:700">' + esc(i.name) + '</span>' +
-          '<span class="small muted num">' + A.expDate(i) + '</span>' +
+      (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
+        var ex = A.expState(i), q = A.itemStock(i);
+        return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none">' +
+          '<span class="k" style="min-width:0;flex:1;color:var(--ink);font-weight:700">' + esc(i.name) +
+            '<span class="small muted num" style="display:block;font-weight:600">' + esc(i.code || "") + "</span></span>" +
+          '<span class="small num" style="min-width:86px;text-align:center">' + fmt(q) + " قطعة</span>" +
+          '<span class="small muted num" style="min-width:92px;text-align:center">' + A.expDate(i) + "</span>" +
           '<span class="chip ' + ex.cls + '">' + (ex.days < 0 ? "منتهي" : "باقي " + fmt(ex.days) + " يوم") + "</span></a>";
-      }).join("") + "</div></div></div>";
+      }).join("") + "</div>" : '<div class="small muted" style="padding:10px 2px">مفيش أصناف ليها تاريخ انتهاء ورصيد.</div>') + "</div></div>";
 
     html += '<div class="section-title"><h2>المخازن</h2><span class="spacer"></span><span class="small muted">' + whs.length + " مخازن</span></div>";
     html += '<div class="wh-grid">' + whs.map(function (w) {
