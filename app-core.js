@@ -1377,6 +1377,7 @@
     z = Math.min(1.6, Math.max(0.7, Math.round(z * 100) / 100));
     try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (e) {}
     document.documentElement.style.zoom = (z === 1) ? "" : String(z);
+    try { document.documentElement.style.setProperty("--mz-zoom", String(z)); } catch (e) {}
     zoomPaint();
   }
   function zoomStep(dir) {

@@ -46,10 +46,10 @@ button{font-family:inherit;font-size:inherit}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
 /* ============ app shell ============ */
-.shell{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
+.shell{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:calc(100vh / var(--mz-zoom,1))}
 .sidebar{
   background:var(--bg);border-inline-start:1px solid var(--line);
-  position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
+  position:sticky;top:0;height:calc(100vh / var(--mz-zoom,1));display:flex;flex-direction:column;
   padding:18px 14px 14px;gap:4px;overflow:hidden;z-index:40;
 }
 .nav-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin-top:2px;padding-bottom:6px}
@@ -377,7 +377,7 @@ button{font-family:inherit;font-size:inherit}
      clear of the notch and the home bar. */
   .sidebar{
     position:fixed;top:0;bottom:0;right:0;left:auto;inset-inline-start:0;width:290px;
-    height:100%;height:100dvh;
+    height:100%;height:calc(100dvh / var(--mz-zoom,1));
     padding-top:calc(18px + env(safe-area-inset-top));
     padding-bottom:calc(14px + env(safe-area-inset-bottom));
     transform:translateX(100%);transition:none;border:0;box-shadow:none;
@@ -1467,3 +1467,6 @@ a.row{text-decoration:none;color:inherit}
   .wh-banner.compact p{font-size:11.5px}
   .wh-seg-row .seg a{padding:5px 10px;font-size:12px}
 }
+
+/* the whole layout has to fill the real screen at any zoom level */
+html{--mz-zoom:1}
