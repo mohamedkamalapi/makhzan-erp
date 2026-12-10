@@ -1391,7 +1391,7 @@
     A.save();
     A.closeModal();
     A.toast("اتسجل الوارد", "ok");
-    A.go("#/wh/wprod?tab=items");
+    A.go("#/wh/wprod?tab=in");
   };
 
   /* ---------------- تحويلات الإنتاج ---------------- */

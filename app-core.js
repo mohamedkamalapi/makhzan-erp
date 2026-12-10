@@ -174,7 +174,10 @@
       var tw = (S.db.warehouses || []).filter(function (x) { return x.id === doc.party; })[0];
       return tw ? tw.name : "—";
     }
-    return "هوالك داخلية";
+    if (doc.type === "damage") return "هوالك داخلية";
+    /* a stock adjustment (including «وارد من التصنيع») has no supplier or customer: show its warehouse */
+    var aw = whById(doc.wh);
+    return aw ? aw.name : "—";
   }
   function partyLabel(doc) {
     if (doc.type === "purchase" || doc.type === "ret_supplier") return "المورد";
