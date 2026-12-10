@@ -590,15 +590,16 @@
   /* ---------------- settings ---------------- */
   /* ---------------- change log (owner only) ---------------- */
   var AR_M = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  var EN_M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var AUDIT_PER = 20;
   var auditState = { from: "", to: "", uid: "", op: "", page: 0, rows: [], total: 0, loaded: false, loading: false, users: null, err: "" };
 
   function auditWhen(ts) {
     var d = new Date(ts);
     if (isNaN(d.getTime())) return "—";
-    var h = d.getHours(), ap = h < 12 ? "ص" : "م", hh = h % 12;
+    var h = d.getHours(), ap = h < 12 ? "AM" : "PM", hh = h % 12;
     if (!hh) hh = 12;
-    return d.getDate() + " " + AR_M[d.getMonth()] + " " + d.getFullYear() + " · " + hh + ":" +
+    return d.getDate() + " " + (A.lang() === "en" ? EN_M : AR_M)[d.getMonth()] + " " + d.getFullYear() + " · " + hh + ":" +
       String(d.getMinutes()).padStart(2, "0") + " " + ap;
   }
   function auditOp(op) {
