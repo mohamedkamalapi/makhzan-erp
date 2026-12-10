@@ -143,8 +143,28 @@
     for (var i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
     return r === 0;
   }
+  /* the login check always uses the users exactly as they are on the server right now:
+     a device holding an old copy must never reject a password that was changed since */
+  function freshUsers() {
+    var cfg = window.SUPABASE_CONFIG || {};
+    if (!cfg.url || !cfg.key) return Promise.resolve(null);
+    var url = String(cfg.url).replace(/\/+$/, "") + "/rest/v1/kv?select=v&k=eq." + encodeURIComponent("state/meta");
+    return fetch(url, { headers: { apikey: cfg.key, "x-app-key": window.APP_KEY || "" }, cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) { var v = rows && rows[0] && rows[0].v; return (v && v.users) || null; })
+      .catch(function () { return null; });
+  }
   ACT["form:login"] = function (form) {
     var u = form.username.value.trim(), p = form.password.value;
+    var btn = form.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; }
+    freshUsers().then(function (list) {
+      if (list && list.length) { S.db.users = list; }
+      if (btn) { btn.disabled = false; }
+      loginCheck(form, u, p);
+    });
+  };
+  function loginCheck(form, u, p) {
     var user = S.db.users.filter(function (x) { return x.username.toLowerCase() === u.toLowerCase(); })[0];
     var fail = function () {
       document.getElementById("login-err").innerHTML = '<div class="err-msg">اسم المستخدم أو كلمة المرور غلط</div>';
