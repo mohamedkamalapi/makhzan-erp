@@ -198,7 +198,15 @@
   });
 
   /* ---------- outbox ---------- */
-  function loadOB() { try { outbox = JSON.parse(localStorage.getItem(OB_KEY) || "{}") || {}; } catch (e) { outbox = {}; } }
+  function loadOB() {
+    try { outbox = JSON.parse(localStorage.getItem(OB_KEY) || "{}") || {}; } catch (e) { outbox = {}; }
+    /* a document queued by an older build may carry a movement with no known server copy:
+       drop its increment and let flush() read the server first */
+    Object.keys(outbox).forEach(function (k) {
+      var j = outbox[k];
+      if (j && k.indexOf("doc/") === 0 && (j.base === null || j.base === undefined)) { j.needsBase = true; delete j.inc; }
+    });
+  }
   function saveOB() { try { localStorage.setItem(OB_KEY, JSON.stringify(outbox)); } catch (e) {} }
 
   function putRow(k, v, rev) {
@@ -315,6 +323,35 @@
       });
   }
 
+  /* A document this device has never read from the server. Its movement is not sent until the server copy
+     is read: if the server already has that document, only the difference goes, and if the two copies agree
+     nothing goes at all — so a stale device can never add a movement twice. */
+  function resolveDocBase(k, job) {
+    return fetch(base() + "kv?select=k,v,rev&k=eq." + encodeURIComponent(k), { headers: hdr() })
+      .then(function (r) { if (!r.ok) throw new Error("base " + r.status); return r.json(); })
+      .then(function (rows) {
+        var row = (rows || [])[0];
+        delete job.needsBase;
+        if (!row) {
+          /* the server does not have it: it really is new, so its full movement is the difference */
+          job.base = null;
+          job.inc = (window.App && App.balDelta) ? App.balDelta(null, job.v) : {};
+          applyBalInc(job.inc);
+          return;
+        }
+        revs[k] = row.rev;
+        job.base = row.v;
+        if (JSON.stringify(job.v) === JSON.stringify(row.v)) {
+          /* same document, same numbers: nothing to send, nothing to add */
+          snap[k] = JSON.stringify(row.v);
+          delete outbox[k]; saveOB();
+          return;
+        }
+        job.inc = (window.App && App.balDelta) ? App.balDelta(row.v, job.v) : {};
+        applyBalInc(job.inc);
+      });
+  }
+
   /* one call = one database transaction: the movement row and the balance move together */
   function applyDoc(k, job) {
     var rev = revs[k] === undefined ? 0 : revs[k];
@@ -380,6 +417,12 @@
       var k = keys[i++];
       var job = outbox[k];
       if (!job) return step();
+      if (job.needsBase) {
+        /* read the server copy first, then come back to this same row */
+        keys.splice(i - 1, 0, k);
+        resolveDocBase(k, job).then(step).catch(function () { flushing = false; setStatus("offline"); });
+        return;
+      }
       var rev = revs[k] === undefined ? 0 : revs[k];
       var call = (job.inc !== undefined) ? applyDoc(k, job) : (job.del ? delRow(k, rev) : putRow(k, job.v, rev));
       call.then(function (res) {
@@ -425,7 +468,13 @@
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
       var job = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
-      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) { job.inc = App.balDelta(job.base, now[k]); applyBalInc(job.inc); }
+      if (k.indexOf("doc/") === 0 && window.App && App.balDelta) {
+        if (job.base) { job.inc = App.balDelta(job.base, now[k]); applyBalInc(job.inc); }
+        /* a document we never read from the server: never send its movement blind. A device holding an old
+           copy would otherwise add the whole quantity to the balance a second time. flush() reads the
+           server copy first and sends only the difference. */
+        else { job.needsBase = true; }
+      }
       outbox[k] = job;
     });
     Object.keys(snap).forEach(function (k) {
