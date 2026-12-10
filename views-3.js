@@ -1161,79 +1161,67 @@
   A.docSheet = function (doc) {
     var d = getDisplay().print;
     var show = function (k) { return d[k] !== false; };
-    var dm = A.docMeta(doc.type);
     var dwh = A.whById(doc.wh);
     var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
     var blocks = [];
     var whIds = [];
     doc.lines.forEach(function (l) { var w0 = A.lineWh(doc, l); if (whIds.indexOf(w0) === -1) whIds.push(w0); });
     var multiWh = whIds.length > 1;
-    var whNames = whIds.map(function (id) { return (A.whById(id) || {}).name || "\u2014"; }).join(" \u00b7 ");
-    var anyUom = doc.lines.some(function (l) { var i0 = A.itemById(l.item); return !!(i0 && A.uomOf(i0).on); });
+
     if (doc.type === "transfer_out" || doc.type === "transfer_in") {
       /* a transfer always names both sides the same way: من مخزن / إلى مخزن */
       var srcWh = doc.type === "transfer_out" ? doc.wh : doc.party;
       var dstWh = doc.type === "transfer_out" ? doc.party : doc.wh;
-      var nm = function (id) { var w = A.whById(id); return w ? w.name : (A.partyName(doc) || "\u2014"); };
-      blocks.push(["\u0645\u0646 \u0645\u062e\u0632\u0646", nm(srcWh)]);
-      blocks.push(["\u0625\u0644\u0649 \u0645\u062e\u0632\u0646", nm(dstWh)]);
+      var nm = function (id) { var w = A.whById(id); return w ? w.name : (A.partyName(doc) || "—"); };
+      blocks.push(["من مخزن", nm(srcWh)]);
+      blocks.push(["إلى مخزن", nm(dstWh)]);
     } else {
-      if (show("wh")) blocks.push([multiWh ? "\u0627\u0644\u0645\u062e\u0627\u0632\u0646" : "\u0627\u0644\u0645\u062e\u0632\u0646", multiWh ? whNames : (dwh ? dwh.name : "\u2014")]);
+      if (!multiWh && show("wh")) blocks.push(["المخزن", dwh ? dwh.name : "—"]);
       if (A.docHasParty(doc) && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
     }
-    if (show("date")) blocks.push(["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(doc.date)]);
-    blocks.push(["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(doc.lines.length) + " \u0635\u0646\u0641"]);
-    blocks.push(["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(totQty) + " \u0642\u0637\u0639\u0629"]);
-
-    var cols = ["#"];
-    if (show("name")) cols.push("\u0627\u0644\u0635\u0646\u0641");
-    if (show("code")) cols.push("\u0627\u0644\u0643\u0648\u062f");
-    if (show("barcode")) cols.push("\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f");
-    if (show("dates")) cols.push("\u0627\u0644\u0625\u0646\u062a\u0627\u062c", "\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621");
-    if (multiWh && show("wh")) cols.push("\u0627\u0644\u0645\u062e\u0632\u0646");
-    if (anyUom) {
-      if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629");
-      cols.push("\u0627\u0644\u0648\u062d\u062f\u0629");
-    } else {
-      if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629 (\u0642\u0637\u0639\u0629)");
-      if (show("units")) cols.push("\u0643\u0631\u062a\u0648\u0646\u0629", "\u0639\u0644\u0628\u0629", "\u0642\u0637\u0639\u0629");
-    }
+    if (show("date")) blocks.push(["التاريخ", A.fmtDate(doc.date)]);
+    blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
+    blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
 
     var anyBatch = doc.lines.some(function (l) { var it0 = A.itemById(l.item); return !!((l.batch || (it0 && it0.batch))); });
-    if (anyBatch) cols.push("\u0627\u0644\u0628\u0627\u062a\u0634");
+    var cols = ["#"];
+    if (show("name")) cols.push("الصنف");
+    cols.push("المخزن");
+    cols.push("الكمية");
+    cols.push("الوحدة");
+    if (anyBatch) cols.push("الباتش");
 
-    var rows = doc.lines.map(function (l, i) {
+    var rowOf = function (l, i) {
       var it = A.itemById(l.item);
+      var u = it ? A.uomOf(it) : { on: false, ppu: 1, label: function () { return "قطعة"; } };
+      var uq = u.on ? (l.uq != null ? l.uq : l.qty / u.ppu) : l.qty;
       var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
-      if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "\u2014") + "</td>");
-      if (show("code")) cells.push("<td class='c n'>" + esc(it ? it.code : "") + "</td>");
-      if (show("barcode")) cells.push("<td class='c n'>" + esc(it ? it.barcode : "") + "</td>");
-      if (show("dates")) cells.push("<td class='c'>" + A.fmtDate(l.pdate || (it ? it.prod : "")) + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
-      if (multiWh && show("wh")) cells.push("<td class='c'>" + esc((A.whById(A.lineWh(doc, l)) || {}).name || "\u2014") + "</td>");
-      if (anyUom) {
-        var uu = it ? A.uomOf(it) : { on: false, ppu: 1, label: function () { return "\u0642\u0637\u0639\u0629"; } };
-        var uq = uu.on ? (l.uq != null ? l.uq : l.qty / uu.ppu) : l.qty;
-        if (show("qty")) cells.push("<td class='c b n'>" + fmt(uq) + "</td>");
-        cells.push("<td class='c'>" + esc(uu.label(uq)) + "</td>");
-      } else {
-        if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
-        if (show("units")) {
-          var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
-          cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
-        }
-      }
+      if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "—") + "</td>");
+      cells.push("<td class='c'>" + esc((A.whById(A.lineWh(doc, l)) || {}).name || "—") + "</td>");
+      cells.push("<td class='c b n'>" + fmt(uq) + "</td>");
+      cells.push("<td class='c'>" + esc(u.label(uq)) + "</td>");
       if (anyBatch) cells.push("<td class='c n'>" + esc(l.batch || (it && it.batch) || "") + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
-    });
+    };
+
+    var rows = doc.lines.map(rowOf);
+    /* a voucher that touches more than one warehouse prints one table per warehouse, each with its name */
+    var groups = null;
+    if (multiWh) {
+      groups = whIds.map(function (id) {
+        var gl = doc.lines.filter(function (l) { return A.lineWh(doc, l) === id; });
+        return { title: (A.whById(id) || {}).name || "—", rows: gl.map(function (l, k) { return rowOf(l, k); }) };
+      });
+    }
 
     return {
       org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: icon("layers"),
-      title: A.docLabel(doc), codeLabel: "\u0643\u0648\u062f " + A.docLabel(doc), code: A.docNo(doc),
+      title: A.docLabel(doc), codeLabel: "كود " + A.docLabel(doc), code: A.docNo(doc),
       blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
       note: doc.note ? esc(doc.note) : "",
-      cols: cols, rows: rows, total: fmt(totQty) + " \u0642\u0637\u0639\u0629",
-      sign: show("sign") ? ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639", "\u0627\u0644\u0645\u0633\u062a\u0644\u0645"] : [],
-      footLine: esc(S.db.org.name) + " \u00b7 " + A.docNo(doc) + " \u00b7 " + A.fmtDate(doc.date) + (doc.by ? " \u00b7 " + esc(doc.by) : ""),
+      cols: cols, rows: rows, groups: groups, total: fmt(totQty) + " قطعة",
+      sign: show("sign") ? ["أمين المخازن", "المراجع", "المستلم"] : [],
+      footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.fmtDate(doc.date) + (doc.by ? " · " + esc(doc.by) : ""),
       perPage: 18
     };
   };

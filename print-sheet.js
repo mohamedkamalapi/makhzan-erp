@@ -34,6 +34,10 @@
     ".inv-sign{display:flex;gap:34px;margin-top:26px;font-size:10.5px;color:#7D8FA8}",
     ".inv-sign>div{flex:1;border-top:1px dashed #B8C2D3;padding-top:7px;text-align:center}",
     ".inv-foot{margin-top:14px;padding-top:10px;border-top:1px dashed #CFE0FF;font-size:10px;color:#7D8FA8;text-align:center}",
+    ".inv-group{margin-top:12px}",
+    ".inv-group:first-child{margin-top:0}",
+    ".inv-group-title{background:#EAF2FF;border:1px solid #DCE8FF;border-radius:10px;padding:6px 10px;font-size:11.5px;font-weight:800;color:#12305F;margin-bottom:6px}",
+    ".inv-group .inv-table{margin:0}",
     "@media print{body{background:#fff}.sheet{border:0;border-radius:0;padding:0;margin:0}.sheet+.sheet{margin-top:0}}"
   ].join("");
 
@@ -62,19 +66,35 @@
     return '<div class="inv-sign">' + o.sign.map(function (s) { return "<div>" + s + "</div>"; }).join("") + "</div>";
   }
 
+  function table(o, rows) {
+    return '<table class="inv-table"><thead><tr>' + (o.cols || []).map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
+      "<tbody>" + rows.join("") + "</tbody></table>";
+  }
+
   function build(o) {
     var per = o.perPage || 18;
     var rows = o.rows || [];
     var pages = [];
-    for (var i = 0; i < rows.length; i += per) pages.push(rows.slice(i, i + per));
+    var grouped = false;
+    if (o.groups && o.groups.length) {
+      var tot = o.groups.reduce(function (s, g) { return s + g.rows.length; }, 0);
+      if (tot <= per) { pages = [null]; grouped = true; }
+    }
+    if (!pages.length) {
+      for (var i = 0; i < rows.length; i += per) pages.push(rows.slice(i, i + per));
+    }
     if (!pages.length) pages = [[]];
     var n = pages.length;
     return pages.map(function (pr, pi) {
       var last = pi === n - 1;
+      var body = (grouped && pr === null)
+        ? o.groups.map(function (g) {
+            return '<div class="inv-group"><div class="inv-group-title">' + g.title + "</div>" + table(o, g.rows) + "</div>";
+          }).join("")
+        : table(o, pr);
       return '<div class="sheet">' + head(o) + (pi === 0 ? blocks(o) : "") +
         (pi === 0 && o.note ? '<div class="inv-note"><span>ملاحظة:</span><b>' + o.note + "</b></div>" : "") +
-        '<table class="inv-table"><thead><tr>' + (o.cols || []).map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead>" +
-        "<tbody>" + pr.join("") + "</tbody></table>" +
+        body +
         (last && o.total ? '<div class="inv-total"><span>الإجمالي</span><b>' + o.total + "</b></div>" : "") +
         (last ? sign(o) : "") +
         '<div class="inv-foot">' + (o.footLine || "") + " · صفحة " + (pi + 1) + " من " + n + "</div></div>";
