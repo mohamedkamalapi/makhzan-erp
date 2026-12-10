@@ -190,7 +190,7 @@
       var c = (S.db.customers || []).filter(function (x) { return x.id === doc.party; })[0];
       return c ? c.name : "—";
     }
-    if (doc.type === "transfer_out" || doc.type === "transfer_in") {
+    if (doc.type === "transfer" || doc.type === "transfer_out" || doc.type === "transfer_in") {
       var tw = (S.db.warehouses || []).filter(function (x) { return x.id === doc.party; })[0];
       return tw ? tw.name : "—";
     }

@@ -1407,14 +1407,22 @@
   function transferById(id) { return (A.transfers() || []).filter(function (t) { return t.id === id; })[0]; }
   function trLabel(st) {
     if (st === "received" || st === "approved") return "تم الاستلام";
-    if (st === "rejected") return "مرفوض";
+    if (st === "rejected") return "تم الرفض";
     return "منتظر";
   }
   function transferDoc(t) { return (S.db.docs || []).filter(function (d) { return d.type === "transfer" && d.transferId === t.id; })[0] || null; }
+  /* one status everywhere: the movement itself (the document) is the truth; the request row follows it */
+  function trStatusOf(t) {
+    var d = transferDoc(t);
+    var st = (d && d.trStatus) || t.status || "pending";
+    if (d && d.trStatus && t.status !== d.trStatus) { t.status = d.trStatus; }
+    return st;
+  }
   function tStatusChip(st) {
-    if (st === "received" || st === "approved") return '<span class="chip green">تم الاستلام</span>';
-    if (st === "rejected") return '<span class="chip red">مرفوض</span>';
-    return '<span class="chip orange">منتظر</span>';
+    var base = 'class="chip tst" style="border-radius:999px"';
+    if (st === "received" || st === "approved") return "<span " + base + ' style="font-size:13px;padding:6px 14px;font-weight:700;background:#E7F6EC;color:#0F7B3F;border:1px solid #B7E3C6">' + icon("check") + " تم الاستلام</span>";
+    if (st === "rejected") return "<span " + base + ' style="font-size:13px;padding:6px 14px;font-weight:700;background:#FDECEC;color:#B42318;border:1px solid #F5C2BE">' + icon("x") + " تم الرفض</span>";
+    return "<span " + base + ' style="font-size:13px;padding:6px 14px;font-weight:700;background:#FFF4E5;color:#B54708;border:1px solid #FAD7A6">' + icon("clock") + " منتظر</span>";
   }
   function prodStockItems() {
     return A.whItems("wprod").filter(function (i) { return A.itemStock(i) > 0; });
@@ -1549,10 +1557,10 @@
   V.transfers = function (r) {
     var list = (A.transfers() || []).slice().sort(function (a, b) { return (b.no || 0) - (a.no || 0); });
     var mine = list.filter(function (t) { return S.user.role === "owner" || A.canEditWh(t.to) || A.canEditWh("wprod"); });
-    var pend = mine.filter(function (t) { return t.status === "pending"; });
+    var pend = mine.filter(function (t) { return trStatusOf(t) === "pending"; });
     var html = '<div class="page-head"><div class="ttl"><h1>تحويلات الإنتاج</h1><p>' + fmt(pend.length) + " منتظر موافقة</p></div>" +
       "</div>";
-    var incoming = mine.filter(function (t) { return t.status === "pending" && A.canEditWh(t.to); });
+    var incoming = mine.filter(function (t) { return trStatusOf(t) === "pending" && A.canEditWh(t.to); });
     if (incoming.length) {
       html += '<div class="card" style="margin-bottom:12px"><div class="card-head"><h2>تحويل وارد</h2><span class="small muted">' + fmt(incoming.length) + ' منتظر استلام</span></div><div class="rows">' +
         incoming.map(function (t) {
@@ -1567,7 +1575,7 @@
       return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("in") + "</span>" +
         '<div class="grow"><div class="title">تحويل ت-' + t.no + " · " + esc(w ? w.name : "") + "</div>" +
         '<div class="sub"><span>' + esc(t.by || "") + "</span><span>·</span><span>" + A.docWhen(t) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
-        '<div class="end">' + tStatusChip(t.status) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span>' +
+        '<div class="end">' + tStatusChip(trStatusOf(t)) + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span>' +
         "</div></div>";
     }).join("") : '<div class="empty"><div class="ico">' + icon("in") + "</div>مفيش تحويلات لسه</div>") + "</div></div>";
     return { html: A.shell("تحويلات الإنتاج", "", html) };
@@ -1579,7 +1587,8 @@
     if (!t) return { html: A.shell("غير موجود", "", denied("التحويل مش موجود")) };
     var w = A.whById(t.to);
     var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
-    var canAct = t.status === "pending" && A.canEditWh(t.to);
+    var trSt = trStatusOf(t);
+    var canAct = trSt === "pending" && A.canEditWh(t.to);
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/transfers" data-nav>' + icon("arrowRight") + "التحويلات</a>" +
       "<h1>تحويل ت-" + t.no + "</h1><p>" + esc(w ? w.name : "") + " · " + A.docWhen(t) + "</p></div>" +
@@ -1601,8 +1610,9 @@
           "<td class='n'>" + (it.prod ? A.fmtDateShort(it.prod) : "—") + "</td>" +
           "<td class='n'>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div></div>";
-    if (t.status !== "pending") {
-      html += '<div class="small muted" style="margin-top:12px">' + (t.status === "approved" ? "اتستلم بواسطة " + esc(t.by2 || "") : "اترفض بواسطة " + esc(t.by2 || "")) + (t.atTime ? " · " + A.fmtTime(t.atTime) : "") + "</div>";
+    if (trSt !== "pending") {
+      html += '<div class="small muted" style="margin-top:12px">' + (trSt === "received" ? "تم الاستلام بواسطة " + esc(t.by2 || "") : "تم الرفض بواسطة " + esc(t.by2 || "")) +
+        (t.actAt ? " · " + A.fmtDate(t.actAt) + (t.actTime ? " · " + A.fmtTime(t.actTime) : "") : "") + "</div>";
     }
     return { html: A.shell("تحويل ت-" + t.no, "", html) };
   };
@@ -1636,7 +1646,7 @@
       tdoc.receivedAt = A.nowStamp();
       tdoc.lines = tdoc.lines.map(function (l, k) { return { item: l.item, dst: mapped[k] || l.item, qty: l.qty, batch: l.batch || "" }; });
     }
-    t.status = "received"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
+    t.status = "received"; t.by2 = S.user.name; t.actAt = A.todayISO(); t.actTime = A.nowStamp();
     A.save(); if (A.invalidate) A.invalidate();
     A.toast("تم الاستلام · اتحولت الكمية للمخزن", "ok");
     A.render();
@@ -1645,7 +1655,7 @@
     var t = transferById(el.getAttribute("data-id"));
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
-    t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
+    t.status = "rejected"; t.by2 = S.user.name; t.actAt = A.todayISO(); t.actTime = A.nowStamp();
     var rdoc = transferDoc(t);
     if (rdoc) rdoc.trStatus = "rejected";
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض التحويل · مفيش أي تغيير في الأرصدة", "ok"); A.render();
