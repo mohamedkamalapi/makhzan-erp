@@ -13,12 +13,6 @@
     var seed = Date.now().toString().slice(-8);
     return "6221" + seed + String(Math.floor(Math.random() * 10));
   }
-  function nextNo(type, wh) {
-    if (A.nextNo) return A.nextNo(type, wh);
-    var max = 1000;
-    S.db.docs.forEach(function (d) { if (d.type === type) max = Math.max(max, d.no); });
-    return max + 1;
-  }
 
   /* ---------------- item form ---------------- */
   V["item-new"] = function (r) {
@@ -159,7 +153,7 @@
       var q = (parseInt(f.oc.value, 10) || 0) * data.ppb * data.bpc + (parseInt(f.ob.value, 10) || 0) * data.ppb + (parseInt(f.op.value, 10) || 0);
       if (q > 0) {
         S.db.docs.push({
-          id: A.uid("d"), no: nextNo("purchase", data.wh), type: "purchase", wh: data.wh, party: null,
+          id: A.uid("d"), no: null, type: "purchase", wh: data.wh, party: null,
           date: A.todayISO(), note: "رصيد افتتاحي", by: S.user.name, lines: [{ item: data.id, qty: q }]
         });
       }
@@ -529,7 +523,7 @@
     var isProdOut = type === "sale" && draft.wh === "wprod";
     var whs = isProdOut ? [A.whById("wprod")] : A.visibleWarehouses().filter(function (w) { return w.id !== "wprod"; });
     var title = "تسجيل " + meta.full;
-    var code = meta.prefix + "-" + (A.peekNo ? A.peekNo(type) : nextNo(type));
+    var code = "يتحدد عند الحفظ";
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "sale" ? "out" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
       "<h1>" + title + "</h1></div>" +
@@ -868,7 +862,7 @@
     f.date.addEventListener("change", function () { draft.date = f.date.value; });
     bindLines();
   }
-  ACT["form:doc-save"] = function (f) {
+  ACT["form:doc-save"] = async function (f) {
     if (!A.canEditWh(f.wh.value)) { A.toast("المخزن ده مش من صلاحياتك", "err"); return; }
     draft.wh = f.wh.value;
     draft.date = f.date.value;
@@ -918,7 +912,8 @@
       var snap = function (id) { var it = A.itemById(id) || {}; return { code: it.code || "", name: it.name || "", bc: it.barcode || "", cat: it.cat || "", kind: it.kind || "final", ppb: it.ppb || 1, bpc: it.bpc || 1, prod: it.prod || "", exp: it.exp || "", min: it.min || 0 }; };
       var tr = { id: A.uid("t"), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { var row = { item: l.item, qty: l.qty, batch: l.batch || "" }, sn = snap(l.item); for (var k in sn) row[k] = sn[k]; return row; }) };
       tl.push(tr);
-      var outDoc = { id: A.uid("dTo"), no: nextNo("transfer_out", "wprod"), type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var outNo = await A.assignNo("transfer_out", "wprod");
+      var outDoc = { id: A.uid("dTo"), no: outNo || null, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
       A.toast("اتسجل الصادر · منتظر استلام " + destW.name, "ok");
@@ -926,14 +921,17 @@
       A.go("#/wh/wprod?tab=out");
       return;
     }
+    var gotNo = await A.assignNo(draft.type, draft.wh);
     var doc = {
-      id: A.uid("d"), no: nextNo(draft.type, draft.wh), type: draft.type, wh: draft.wh,
+      id: A.uid("d"), no: gotNo || null, type: draft.type, wh: draft.wh,
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
       by: S.user.name, lines: lines
     };
     S.db.docs.push(doc);
     A.save(); A.invalidate();
-    A.toast("تم تسجيل " + A.docMeta(draft.type).full + " · " + A.docNo(doc), "ok");
+    A.toast(doc.no
+      ? "تم تسجيل " + A.docMeta(draft.type).full + " · " + A.docNo(doc)
+      : "اتحفظ " + A.docMeta(draft.type).full + " — بانتظار الرقم، هياخده أول ما النت يرجع", "ok");
     var back = draft.type === "purchase" ? "#/purchases/in" : draft.type === "sale" ? "#/sales/out"
       : draft.type === "ret_supplier" ? "#/purchases/returns" : draft.type === "ret_customer" ? "#/sales/returns" : "#/damages";
     if (printAfterSave) { printAfterSave = false; location.replace("#/print/doc/" + doc.id); return; }

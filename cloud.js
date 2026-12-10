@@ -35,12 +35,54 @@
     el.textContent = s === "offline" ? "غير متصل · شغال محلي" : (s === "syncing" ? "بيزامن…" : "متزامن");
   }
 
-  /* ---------- document number blocks: server-allocated, stable offline ---------- */
-  var BLOCK_KEY = "makhzan_docblocks", BLOCK_N = 20;
-  var DOC_TYPES = ["purchase","sale","ret_supplier","ret_customer","damage","adjust","transfer_out","transfer_in"];
-  function loadBlocks() { try { return JSON.parse(localStorage.getItem(BLOCK_KEY) || "{}") || {}; } catch (e) { return {}; } }
-  function saveBlocks(b) { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(b)); } catch (e) {} }
-  try { window.addEventListener("online", function () { try { if (window.App && App.editableWarehouses) { var w = App.editableWarehouses()[0]; if (w) reserveAll(w.id); } } catch (e) {} }); } catch (e) {}
+  /* ---------- document numbers: one at a time, from the server ---------- */
+  /* a document takes its number from the server at the moment it is saved: one number per document, in
+     one transaction on the server, so two devices can never share a number and the sequence has no gaps */
+  function nextNumber(type, wh) {
+    if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
+    return fetch(base() + "rpc/doc_next", { method: "POST", headers: hdr(), body: JSON.stringify({ p_type: type, p_wh: wh }) })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) {
+        var n = parseInt(String(t || "").replace(/[^0-9]/g, ""), 10);
+        return (n && !isNaN(n)) ? n : null;
+      }).catch(function () { return null; });
+  }
+  /* a document saved while the network was down has no number yet: it takes one here, from the server,
+     and the server writes it into the row itself (the row is locked, so the number is handed out once) */
+  function assignNo(id) {
+    if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
+    var k = "doc/" + id;
+    return fetch(base() + "rpc/doc_assign_no", { method: "POST", headers: hdr(), body: JSON.stringify({ p_k: k }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        var row = rows && rows[0];
+        if (!row || row.no === null || row.no === undefined) return null;
+        snap[k] = JSON.stringify(row.v);
+        revs[k] = row.rev;
+        if (outbox[k]) { delete outbox[k]; saveOB(); }
+        applyToDb(k, row.v);
+        persistDb(); safeRender();
+        return Number(row.no);
+      }).catch(function () { return null; });
+  }
+  function hasPendingNo() {
+    return !!(S && S.db && (S.db.docs || []).some(function (d) { return d && (d.no === null || d.no === undefined); }));
+  }
+  /* every document still waiting for a number takes one, oldest first */
+  var lastPendingTry = 0;
+  function assignPending(cb, force) {
+    if (!cfg() || !authTok || !ready || navigator.onLine === false) { if (cb) cb(0); return; }
+    if (!force && Date.now() - lastPendingTry < 30000) { if (cb) cb(0); return; }
+    lastPendingTry = Date.now();
+    var pend = (S.db && S.db.docs ? S.db.docs : []).filter(function (d) { return d && (d.no === null || d.no === undefined); });
+    pend.sort(function (a, b) { return String(a.id) < String(b.id) ? -1 : 1; });
+    var got = 0;
+    (function step(i) {
+      if (i >= pend.length) { if (cb) cb(got); return; }
+      assignNo(pend[i].id).then(function (n) { if (n) got++; step(i + 1); });
+    })(0);
+  }
+  try { window.addEventListener("online", function () { try { assignPending(null, true); } catch (e) {} }); } catch (e) {}
   var whrep = null;
   function loadWhReport() {
     if (!cfg() || !authTok || navigator.onLine === false) return;
@@ -48,64 +90,6 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j && j.length !== undefined) { whrep = j; try { if (rerender) rerender(); } catch (e) {} } })
       .catch(function () {});
-  }
-  function takeNumber(type) {
-    try {
-      var b = loadBlocks(), e = b[type];
-      if (!e || !(e.left > 0)) return null;
-      var n = e.next; e.next = n + 1; e.left = e.left - 1; saveBlocks(b); return n;
-    } catch (err) { return null; }
-  }
-  function peekNumber(type) {
-    try { var b = loadBlocks(), e = b[type]; if (e && e.left > 0) return e.next; } catch (err) {}
-    return null;
-  }
-  function reserveBlock(type, wh, count) {
-    if (!cfg() || !authTok || navigator.onLine === false) return Promise.resolve(null);
-    var k = count || BLOCK_N;
-    return fetch(base() + "rpc/doc_next_block", { method: "POST", headers: hdr(), body: JSON.stringify({ p_type: type, p_wh: wh, p_count: k }) })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (t) {
-        if (!t) return null;
-        var first = parseInt(String(t).replace(/[^0-9]/g, ""), 10);
-        if (!first || isNaN(first)) return null;
-        var b = loadBlocks(); b[type] = { next: first, left: k }; saveBlocks(b); return first;
-      }).catch(function () { return null; });
-  }
-  /* the server can reset the numbering (the owner zeroed the warehouse and asked the numbers to start
-     again from 1001): a cached block that sits above the server's next number is stale, so drop it and
-     take a fresh block instead of handing out numbers the server has already gone past. */
-  function syncBlocks(wh) {
-    if (!cfg() || !authTok || !wh || navigator.onLine === false) return;
-    var held = DOC_TYPES.filter(function (t) { var e = loadBlocks()[t]; return e && e.left > 0; });
-    if (!held.length) return;
-    fetch(base() + "rpc/doc_seq_peek", { method: "POST", headers: hdr(), body: "{}" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (rows) {
-        if (!rows || !rows.length) return;
-        var srv = {};
-        rows.forEach(function (x) { srv[x.scope] = Number(x.next_no || 0); });
-        var cur = loadBlocks(), dropped = [];
-        held.forEach(function (t) {
-          var s = srv[t];
-          if (s && cur[t] && cur[t].next > s) { delete cur[t]; dropped.push(t); }
-        });
-        if (!dropped.length) return;
-        saveBlocks(cur);
-        dropped.forEach(function (t) { reserveBlock(t, wh, BLOCK_N); });
-        if (rerender) { try { rerender(); } catch (e) {} }
-      }).catch(function () {});
-  }
-  function reserveAll(wh, tries) {
-    if (!wh || navigator.onLine === false) return;
-    if (!authTok) {
-      if ((tries || 0) < 8) setTimeout(function () { reserveAll(wh, (tries || 0) + 1); }, 1500);
-      return;
-    }
-    loadWhReport();
-    syncBlocks(wh);
-    var b = loadBlocks();
-    DOC_TYPES.forEach(function (t) { if (!b[t] || !(b[t].left > 0)) reserveBlock(t, wh, BLOCK_N); });
   }
 
   /* ---------- slices ---------- */
@@ -673,6 +657,7 @@
   function poll() {
     if (!cfg() || !ready || flushing) return;
     if (navigator.onLine === false) { setStatus("offline"); return; }
+    if (hasPendingNo()) assignPending();
     readVer().then(function (n) {
       if (n !== lastVer) { lastVer = n; pullDelta(); return; }
       if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
@@ -729,6 +714,10 @@
             var merged = remote;
             merged.cloudStamp = remoteStamp;
             S.db = merged;
+            /* a document saved while the network was down is still queued here: keep it on screen until it is sent */
+            Object.keys(outbox).forEach(function (k) {
+              if (k.indexOf("doc/") === 0 && outbox[k] && outbox[k].v) { try { applyToDb(k, outbox[k].v); } catch (e) {} }
+            });
             if (window.App && App.invalidate) App.invalidate();
             if (S.user) S.user = (S.db.users || []).filter(function (u) { return u.id === S.user.id; })[0] || null;
             try { localStorage.setItem("makhzan_erp_v1", JSON.stringify(merged)); } catch (e) {}
@@ -741,14 +730,8 @@
         persistDb();
         sync();
         pollTimer = setInterval(poll, POLL_MS);
-        /* a device that still holds a document-number block from before a numbering reset drops it here,
-           as soon as the state is loaded and we know which warehouse the user may write to */
-        var blockTries = 0;
-        (function checkBlocks() {
-          var w = (window.App && App.editableWarehouses) ? App.editableWarehouses()[0] : null;
-          if (w) { try { syncBlocks(w.id); } catch (e) {} return; }
-          if (++blockTries < 10) setTimeout(checkBlocks, 1500);
-        })();
+        /* a document saved while the network was down takes its number now, oldest first */
+        setTimeout(function () { try { assignPending(null, true); } catch (e) {} }, 1500);
         setTimeout(function () { verifyBal(); }, 1200);
         setInterval(function () { if (!flushing) verifyBal(); }, 600000);
         document.addEventListener("visibilitychange", function () {
@@ -941,7 +924,7 @@
     status: function () { return status; },
     pending: function () { return Object.keys(outbox).length; },
     flush: flush, poll: poll, verifyBal: verifyBal,
-    takeNumber: takeNumber, peekNumber: peekNumber, reserveBlock: reserveBlock, reserveAll: reserveAll,
+    nextNumber: nextNumber, assignNo: assignNo, assignPending: assignPending, hasPendingNo: hasPendingNo,
     whReport: function () { return whrep; }, loadWhReport: loadWhReport,
     ensureDocs: function (fromISO, cb) { loadMissingDocs(fromISO, cb); },
     ensureAllDocs: function (cb) { loadMissingDocs("1970-01-01", cb); },

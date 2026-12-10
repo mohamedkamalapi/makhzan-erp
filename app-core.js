@@ -89,6 +89,8 @@
   function save() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
     if (window.CloudSync) window.CloudSync.push(S.db);
+    /* any document saved without a number takes one from the server now */
+    if (window.CloudSync && window.CloudSync.assignPending) { try { window.CloudSync.assignPending(); } catch (e) {} }
   }
   function setSession(uid) {
     try {
@@ -190,24 +192,16 @@
   }
 
   function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
-  function docNo(doc) { return docMeta(doc.type).prefix + "-" + doc.no; }
-
-  /* document number: from the server-reserved block when we have one, else local max+1 */
-  function nextNo(type, wh) {
-    var n = (window.CloudSync && window.CloudSync.takeNumber) ? window.CloudSync.takeNumber(type) : null;
-    if (n) return n;
-    var max = 1000;
-    (S.db.docs || []).forEach(function (d) { if (d.type === type) max = Math.max(max, d.no || 0); });
-    if (wh && window.CloudSync && window.CloudSync.reserveBlock) { try { window.CloudSync.reserveBlock(type, wh, 20); } catch (e) {} }
-    return max + 1;
+  function docNo(doc) {
+    if (!doc || doc.no === null || doc.no === undefined || doc.no === "") return "بانتظار الرقم";
+    return docMeta(doc.type).prefix + "-" + doc.no;
   }
-  /* display-only: the next number the block will hand out, without consuming it */
-  function peekNo(type) {
-    var n = (window.CloudSync && window.CloudSync.peekNumber) ? window.CloudSync.peekNumber(type) : null;
-    if (n) return n;
-    var max = 1000;
-    (S.db.docs || []).forEach(function (d) { if (d.type === type) max = Math.max(max, d.no || 0); });
-    return max + 1;
+
+  /* the document number comes from the server at the moment the document is saved.
+     null means the network is down: the document is saved without a number and takes one later. */
+  function assignNo(type, wh) {
+    if (window.CloudSync && window.CloudSync.nextNumber) return window.CloudSync.nextNumber(type, wh);
+    return Promise.resolve(null);
   }
   /* a document that carries its own name in its note (وارد من التصنيع) shows that name, not the generic type label */
   var NOTE_LABELS = [["adjust", "وارد من التصنيع", "وارد من التصنيع"]];
@@ -1237,13 +1231,13 @@
   window.App = {
     startSync: function () {
       if (window.CloudSync && window.CloudSync.start) window.CloudSync.start(S, render);
-      if (window.CloudSync && window.CloudSync.reserveAll) { var _w = editableWarehouses()[0]; if (_w) { try { window.CloudSync.reserveAll(_w.id); } catch (e) {} } }
+      if (window.CloudSync && window.CloudSync.loadWhReport) { try { window.CloudSync.loadWhReport(); } catch (e) {} }
     },
     S: S, load: load, save: save, setSession: setSession, invalidate: invalidate,
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
-    uid: uid, nextNo: nextNo, peekNo: peekNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    uid: uid, assignNo: assignNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
