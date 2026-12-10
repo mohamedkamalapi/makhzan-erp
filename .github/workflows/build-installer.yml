@@ -1,0 +1,42 @@
+name: build-installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-installer.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build NSIS installer
+        working-directory: desktop
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Show output
+        working-directory: desktop
+        run: dir dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-v1.0.0
+          name: Makhzan ERP desktop 1.0.0
+          body: Windows installer for Makhzan ERP.
+          files: desktop/dist/Makhzan-ERP-Setup-1.0.0.exe
+          fail_on_unmatched_files: true
