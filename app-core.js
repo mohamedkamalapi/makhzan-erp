@@ -626,7 +626,9 @@
     "لوحة التحكم": "Dashboard", "إدارة المخزون": "Inventory", "الحسابات": "Accounts", "الإعدادات": "Settings",
     "خروج": "Sign out", "المخازن": "Warehouses", "الحركات": "Movements", "الرئيسية": "Home",
     "الأصناف": "Items", "مشتريات": "Purchases", "مبيعات": "Sales", "مرتجعات": "Returns", "حركات": "Log", "هوالك": "Damages",
-    "الإصدار": "Version", "منتج نهائي": "Finished goods", "مواد خام": "Raw materials", "إجمالي القطع": "Total pieces", "في المخزن": "In stock",
+    "الإصدار": "Version", "تحديث": "Refresh", "بيتم التحديث…": "Refreshing…",
+    "لو الشاشة مش بتظهر آخر نسخة، اضغط «تحديث» عشان يمسح الكاش وينزّل النسخة الجديدة.": "If the app is not showing the latest release, press Refresh to clear the cache and download the new one.",
+    "منتج نهائي": "Finished goods", "مواد خام": "Raw materials", "إجمالي القطع": "Total pieces", "في المخزن": "In stock",
     "تنبيهات": "Alerts", "إجمالي الأصناف": "Total items", "أصناف محتاجة متابعة": "Items to watch",
     "هوالك آخر 30 يوم": "Damages, 30 days", "تقارير سريعة": "Quick reports", "فواتير التوريد": "Supply invoices",
     "أذون الصرف": "Issue notes", "المرتجعات": "Returns", "الهوالك": "Damages", "أقرب أصناف للانتهاء": "Nearest expiry",
@@ -1208,6 +1210,26 @@
   ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all" }; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
+  /* wipe the stored copy and the worker, then load the page from the network.
+     the way out for a browser that is still showing an older release. */
+  ACTIONS["app-refresh"] = function () {
+    var jobs = [];
+    toast(tr("بيتم التحديث…"));
+    try {
+      if ("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+      }).catch(function () {}));
+    } catch (e) {}
+    try {
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }).catch(function () {}));
+    } catch (e) {}
+    Promise.all(jobs).catch(function () {}).then(function () {
+      var url = location.pathname + "?u=" + Date.now() + (location.hash || "");
+      setTimeout(function () { location.replace(url); }, 400);
+    });
+  };
 
   window.addEventListener("hashchange", render);
 
@@ -1242,8 +1264,12 @@
     try { _hasAuth = !!localStorage.getItem("makhzan_auth"); } catch (e) {}
     if (window.CloudSync && _hasAuth) window.CloudSync.start(S, render);
     if ("serviceWorker" in navigator && location.protocol === "https:") {
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      /* the worker's URL carries the release, so a new release is a new script:
+         the browser installs it at once instead of waiting on its 24h check */
+      var swUrl = "sw.js" + (appVersion() ? "?v=" + appVersion().replace(/^v/, "") : "");
+      navigator.serviceWorker.register(swUrl, { updateViaCache: "none" }).then(function (reg) {
         reg.update().catch(function () {});
+        window.addEventListener("load", function () { reg.update().catch(function () {}); });
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState === "visible") reg.update().catch(function () {});
         });
