@@ -31,7 +31,7 @@
       }, 0);
     };
     var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
-    var exp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
+    var exp = items.filter(function (i) { return A.expState(i).cls !== "green" && A.itemStock(i) > 0; }).length;
     return '<a class="wh-card" href="#/wh/' + w.id + '?tab=items" data-nav>' +
       '<div class="wh-card-top"><span class="wh-dot" style="background:' + w.color + '"></span><b>' + esc(w.name) + "</b><span class=\"spacer\"></span>" + icon("chevron") + "</div>" +
       '<div class="wh-card-num"><b class="num">' + fmt(pieces) + "</b><span>قطعة في المخزن</span></div>" +
@@ -51,7 +51,8 @@
     var t = acctTotals();
     var all = S.db.items.filter(A.itemPass);
     var low = all.filter(function (i) { return A.stockState(i).cls !== "green"; });
-    var exp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
+    /* قرب الانتهاء: بس اللي له رصيد فعلي، زي قسم أقرب انتهاء في المخزن */
+    var exp = all.filter(function (i) { return A.expState(i).cls !== "green" && A.itemStock(i) > 0; });
     var html = '<div class="kpis">' +
       kpi("أذون صرف", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت") +
       kpi("فواتير توريد", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت") +
