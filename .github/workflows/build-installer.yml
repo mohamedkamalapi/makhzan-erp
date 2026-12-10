@@ -38,5 +38,5 @@ jobs:
           tag_name: desktop-v1.0.0
           name: Makhzan ERP desktop 1.0.0
           body: Windows installer for Makhzan ERP.
-          files: desktop/dist/Makhzan-ERP-Setup-1.0.0.exe
+          files: desktop/dist/Makhzan-ERP-Setup-*.exe
           fail_on_unmatched_files: true
