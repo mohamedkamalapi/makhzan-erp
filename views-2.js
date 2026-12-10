@@ -634,9 +634,15 @@
     if (!out || !it) return "";
     var bts = A.batchInfo(it.id, l.wh || draft.wh).filter(function (b) { return b.qty > 0; });
     if (!bts.length) return "";
-    if (bts.length === 1 && !l.batch) l.batch = bts[0].batch;
+    /* first expired first: the batch that ends soonest comes first and is picked automatically */
+    bts.sort(function (a, b) {
+      if (!a.pexp && !b.pexp) return 0;
+      if (!a.pexp) return 1;
+      if (!b.pexp) return -1;
+      return String(a.pexp).localeCompare(String(b.pexp));
+    });
+    if (!l.batch) l.batch = bts[0].batch;
     return '<div class="field"><label>الباتش</label><select class="input" data-role="batch" data-i="' + i + '">' +
-      (bts.length > 1 ? '<option value=""' + (l.batch ? "" : " selected") + '>اختر الباتش</option>' : "") +
       bts.map(function (b) {
         return '<option value="' + esc(b.batch) + '"' + (l.batch === b.batch ? " selected" : "") + ">" +
           esc(b.batch || "—") + " · متاح " + fmt(b.qty) + (b.pexp ? " · ينتهي " + A.fmtDate(b.pexp) : "") + "</option>";
