@@ -2,6 +2,7 @@
 (function () {
   var DB_KEY = "makhzan_erp_v1";
   var SESSION_KEY = "makhzan_erp_session";
+  var SESSION_NAME_KEY = "makhzan_erp_session_name";
 
   var S = {
     db: null,
@@ -98,23 +99,39 @@
     if (S.db) { if (!S.db.settings) S.db.settings = {}; if (!S.db.settings.expiry) S.db.settings.expiry = [120, 90, 60, 30]; }
     if (!S.db || !S.db.items || (S.db.version || 1) < (window.__SEED_VERSION || 2)) {
       S.db = window.buildSeed();
-      save();
+      /* a signed-in device that lost its local copy must not push the seed over the server data,
+         and must not drop the session: the server copy arrives with the first sync */
+      var hadSession = false;
+      try { hadSession = !!localStorage.getItem(SESSION_KEY); } catch (e0) {}
+      save({ localOnly: hadSession });
     }
     upgradePasswords();
-    var uid = null;
-    try { uid = localStorage.getItem(SESSION_KEY); } catch (e) {}
+    var uid = null, uname = null;
+    try { uid = localStorage.getItem(SESSION_KEY); uname = localStorage.getItem(SESSION_NAME_KEY); } catch (e) {}
     if (uid) S.user = (S.db.users || []).filter(function (u) { return u.id === uid; })[0] || null;
+    /* the local copy can be a seed or an older user list: match by username too so a signed-in
+       person is never thrown out to the login screen because an id changed */
+    if (!S.user && uname) {
+      S.user = (S.db.users || []).filter(function (u) { return String(u.username || "").toLowerCase() === String(uname).toLowerCase(); })[0] || null;
+      if (S.user) setSession(S.user.id);
+    }
   }
-  function save() {
+  function save(opts) {
     try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
+    if (opts && opts.localOnly) return;   /* never push a rebuilt local copy over the server */
     if (window.CloudSync) window.CloudSync.push(S.db);
     /* any document saved without a number takes one from the server now */
     if (window.CloudSync && window.CloudSync.assignPending) { try { window.CloudSync.assignPending(); } catch (e) {} }
   }
   function setSession(uid) {
     try {
-      if (uid) localStorage.setItem(SESSION_KEY, uid);
-      else localStorage.removeItem(SESSION_KEY);
+      if (uid) {
+        localStorage.setItem(SESSION_KEY, uid);
+        if (S.user && S.user.id === uid && S.user.username) localStorage.setItem(SESSION_NAME_KEY, S.user.username);
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(SESSION_NAME_KEY);
+      }
     } catch (e) {}
   }
 
