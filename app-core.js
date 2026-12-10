@@ -179,6 +179,16 @@
     transfer_out: { label: "صادر للمخزن", full: "تحويل من الإنتاج للمخزن", tone: "orange", sign: -1, prefix: "ت", icon: "out" },
     transfer_in: { label: "استلام من الإنتاج", full: "استلام من الإنتاج", tone: "green", sign: 1, prefix: "س", icon: "in" }
   };
+  /* the release the browser actually loaded, read from the script tag (?v=NNN) */
+  function appVersion() {
+    try {
+      var el = document.querySelector('script[src*="app-core.js?v="]');
+      var m = el && String(el.getAttribute("src") || "").match(/[?&]v=(\d+)/);
+      if (m) return "v" + m[1];
+    } catch (e) {}
+    return "";
+  }
+
   function docMeta(t) { return DOC_META[t] || DOC_META.purchase; }
   function docNo(doc) { return docMeta(doc.type).prefix + "-" + doc.no; }
 
@@ -616,7 +626,7 @@
     "لوحة التحكم": "Dashboard", "إدارة المخزون": "Inventory", "الحسابات": "Accounts", "الإعدادات": "Settings",
     "خروج": "Sign out", "المخازن": "Warehouses", "الحركات": "Movements", "الرئيسية": "Home",
     "الأصناف": "Items", "مشتريات": "Purchases", "مبيعات": "Sales", "مرتجعات": "Returns", "حركات": "Log", "هوالك": "Damages",
-    "منتج نهائي": "Finished goods", "مواد خام": "Raw materials", "إجمالي القطع": "Total pieces", "في المخزن": "In stock",
+    "الإصدار": "Version", "منتج نهائي": "Finished goods", "مواد خام": "Raw materials", "إجمالي القطع": "Total pieces", "في المخزن": "In stock",
     "تنبيهات": "Alerts", "إجمالي الأصناف": "Total items", "أصناف محتاجة متابعة": "Items to watch",
     "هوالك آخر 30 يوم": "Damages, 30 days", "تقارير سريعة": "Quick reports", "فواتير التوريد": "Supply invoices",
     "أذون الصرف": "Issue notes", "المرتجعات": "Returns", "الهوالك": "Damages", "أقرب أصناف للانتهاء": "Nearest expiry",
@@ -1211,7 +1221,7 @@
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
-    uid: uid, nextNo: nextNo, peekNo: peekNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    uid: uid, nextNo: nextNo, peekNo: peekNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,

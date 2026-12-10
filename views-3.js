@@ -727,6 +727,9 @@
         '<button type="button" class="' + (A.lang() === "en" ? "active" : "") + '" data-act="set-lang" data-lang="en">English</button>' +
       "</div></div></div>";
 
+    html += '<div class="card pad lang-card"><div class="lang-row"><span>الإصدار</span>' +
+      '<span class="num" style="font-weight:800">' + esc(A.appVersion() || "—") + "</span></div></div>";
+
     if (tab === "users") html += usersView();
     if (tab === "display") html += displayView();
     if (tab === "backup") html += backupView();
