@@ -92,7 +92,7 @@
         });
         if (!dropped.length) return;
         saveBlocks(cur);
-        dropped.forEach(function (t) { reserveBlock(t, wh, BLOCK_N); });
+        dropped.forEach(function (t) { if (wh) reserveBlock(t, wh, BLOCK_N); });
         if (rerender) { try { rerender(); } catch (e) {} }
       }).catch(function () {});
   }
@@ -741,6 +741,11 @@
         persistDb();
         sync();
         pollTimer = setInterval(poll, POLL_MS);
+        /* a device that still holds a document-number block from before a numbering reset drops it here,
+           once the state is loaded and the session is known */
+        setTimeout(function () {
+          try { var w = (window.A && A.editableWarehouses) ? A.editableWarehouses()[0] : null; syncBlocks(w ? w.id : null); } catch (e) {}
+        }, 1200);
         setTimeout(function () { verifyBal(); }, 1200);
         setInterval(function () { if (!flushing) verifyBal(); }, 600000);
         document.addEventListener("visibilitychange", function () {
