@@ -1333,7 +1333,17 @@
       '<button class="btn primary" data-act="do-print">' + icon("receipt") + "طباعة</button></div>";
     return {
       html: '<div class="print-view">' + bar + body + "</div>",
-      after: function () { setTimeout(function () { window.print(); }, 350); }
+      after: function () {
+        /* مستند لسه ماخدش رقم: بنجيبله رقمه من السيرفر الأول، وبعدين نعيد الرسم ونطبع */
+        var dd = what === "doc" ? S.db.docs.filter(function (x) { return x.id === id; })[0] : null;
+        if (dd && (dd.no === null || dd.no === undefined) && window.CloudSync && CloudSync.assignNo) {
+          A.toast("بنجيب رقم المستند قبل الطباعة...", "ok");
+          CloudSync.assignNo(dd.id).then(function () { A.save(); A.render(); })
+            .catch(function () { setTimeout(function () { window.print(); }, 350); });
+          return;
+        }
+        setTimeout(function () { window.print(); }, 350);
+      }
     };
   };
   ACT["do-print"] = function () { window.print(); };
