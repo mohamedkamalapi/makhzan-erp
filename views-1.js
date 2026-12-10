@@ -42,13 +42,16 @@
   /* compact document card: code, party, date, warehouse, total only */
   function docCardInner(d) {
     var m = A.docMeta(d.type), w = A.whById(d.wh);
+    var wids = [];
+    (d.lines || []).forEach(function (l) { var id = l.wh || d.wh; if (wids.indexOf(id) === -1) wids.push(id); });
+    var wLabel = wids.length > 1 ? wids.length + " \u0645\u062e\u0627\u0632\u0646" : (w ? w.name : "\u2014");
     var net = A.docNet(d);
     var party = A.docHasParty(d) ? '<span>' + A.partyLabel(d) + ' <b>' + esc(A.partyName(d)) + "</b></span>" : "";
     return '<div class="dc-top"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="dc-ttl"><div class="title">' + A.docLabel(d) + ' · <span class="num">' + A.docNo(d) + "</span>" + (d.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "</div></div>" +
         '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "\u2212" : "") + fmt(Math.abs(net)) + '</b><span>\u0642\u0637\u0639\u0629</span></div></div>' +
       '<div class="dc-meta">' + party +
-        "<span>\u0627\u0644\u0645\u062e\u0632\u0646 <b>" + esc(w ? w.name : "\u2014") + "</b></span>" +
+        "<span>\u0627\u0644\u0645\u062e\u0632\u0646 <b>" + esc(wLabel) + "</b></span>" +
         "<span>\u0627\u0644\u062a\u0627\u0631\u064a\u062e <b>" + A.fmtDate(d.date) + "</b></span></div>";
   }
   function upgradeDocCards(root) {
