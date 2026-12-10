@@ -485,9 +485,9 @@
           "</div>" + (tlist.length ? '<div class="rows doc-grid">' + tlist.map(function (t) {
             var dw = A.whById(t.to);
             var q = t.lines.reduce(function (x, l) { return x + l.qty; }, 0);
-            var chip = t.status === "approved" ? '<span class="chip green">اتستلم</span>' : t.status === "rejected" ? '<span class="chip red">مرفوض</span>' : '<span class="chip orange">منتظر الموافقة</span>';
+            var chip = (t.status === "received" || t.status === "approved") ? '<span class="chip green">تم الاستلام</span>' : t.status === "rejected" ? '<span class="chip red">مرفوض</span>' : '<span class="chip orange">منتظر</span>';
             return '<div class="row" data-act="doc-open-t" data-id="' + t.id + '"><span class="doc-ico green">' + icon("out") + "</span>" +
-              '<div class="grow"><div class="title">صادر للمخزن · ' + esc(dw ? dw.name : "") + "</div>" +
+              '<div class="grow"><div class="title">تحويل إلى · ' + esc(dw ? dw.name : "") + "</div>" +
               '<div class="sub"><span class="num">ت-' + t.no + "</span><span>·</span><span>" + A.docWhen(t) + "</span><span>·</span><span>" + t.lines.length + " صنف</span></div></div>" +
               '<div class="end">' + chip + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
           }).join("") + "</div>" : '<div class="empty"><div class="ico">' + icon("out") + '</div>مفيش صادر لسه</div>') + "</div>";
@@ -495,8 +495,8 @@
         return { html: A.shell("", "", html) };
       }
       /* كل الأنواع اللي بتأثر على المخزن: شراء وبيع ومرتجعات وهوالك وتسويات وتحويلات المخازن */
-      var MOVES_TYPES = ["purchase", "sale", "ret_supplier", "ret_customer", "damage", "adjust", "transfer_out", "transfer_in"];
-      var types = tab === "in" ? ["purchase", "transfer_in"] : tab === "out" ? ["sale", "transfer_out"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : MOVES_TYPES;
+      var MOVES_TYPES = ["purchase", "sale", "ret_supplier", "ret_customer", "damage", "adjust", "transfer", "transfer_out", "transfer_in"];
+      var types = tab === "in" ? ["purchase", "transfer_in", "transfer"] : tab === "out" ? ["sale", "transfer_out", "transfer"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : MOVES_TYPES;
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = tf === "transfer" ? ["transfer_in", "transfer_out"] : [tf];
       /* كل حركات المخزن مهما كان نوعها: الكروت فوق بتتحسب من كل الحركات مش من النوع المفلتر */

@@ -1168,10 +1168,10 @@
     doc.lines.forEach(function (l) { var w0 = A.lineWh(doc, l); if (whIds.indexOf(w0) === -1) whIds.push(w0); });
     var multiWh = whIds.length > 1;
 
-    if (doc.type === "transfer_out" || doc.type === "transfer_in") {
+    if (doc.type === "transfer" || doc.type === "transfer_out" || doc.type === "transfer_in") {
       /* a transfer always names both sides the same way: من مخزن / إلى مخزن */
-      var srcWh = doc.type === "transfer_out" ? doc.wh : doc.party;
-      var dstWh = doc.type === "transfer_out" ? doc.party : doc.wh;
+      var srcWh = doc.type === "transfer_in" ? doc.party : doc.wh;
+      var dstWh = doc.type === "transfer_in" ? doc.wh : doc.party;
       var nm = function (id) { var w = A.whById(id); return w ? w.name : (A.partyName(doc) || "—"); };
       blocks.push(["من مخزن", nm(srcWh)]);
       blocks.push(["إلى مخزن", nm(dstWh)]);
@@ -1179,6 +1179,7 @@
       if (!multiWh && show("wh")) blocks.push(["المخزن", dwh ? dwh.name : "—"]);
       if (A.docHasParty(doc) && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
     }
+    if (doc.type === "transfer") blocks.push(["الحالة", trLabel(doc.trStatus)]);
     if (show("date")) blocks.push(["التاريخ", A.plainWhen(doc)]);
     blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
     blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
@@ -1404,10 +1405,16 @@
   /* ---------------- تحويلات الإنتاج ---------------- */
   var tDraft = null;
   function transferById(id) { return (A.transfers() || []).filter(function (t) { return t.id === id; })[0]; }
+  function trLabel(st) {
+    if (st === "received" || st === "approved") return "تم الاستلام";
+    if (st === "rejected") return "مرفوض";
+    return "منتظر";
+  }
+  function transferDoc(t) { return (S.db.docs || []).filter(function (d) { return d.type === "transfer" && d.transferId === t.id; })[0] || null; }
   function tStatusChip(st) {
-    if (st === "approved") return '<span class="chip green">اتستلم</span>';
+    if (st === "received" || st === "approved") return '<span class="chip green">تم الاستلام</span>';
     if (st === "rejected") return '<span class="chip red">مرفوض</span>';
-    return '<span class="chip orange">منتظر الموافقة</span>';
+    return '<span class="chip orange">منتظر</span>';
   }
   function prodStockItems() {
     return A.whItems("wprod").filter(function (i) { return A.itemStock(i) > 0; });
@@ -1499,7 +1506,9 @@
   ACT["t-send"] = async function () {
     var lines = tDraft.lines.filter(function (l) { return l.item && l.qty > 0; });
     if (!lines.length) { A.toast("اختار صنف وكمية", "err"); return; }
-    var bad = lines.filter(function (l) { var it = A.itemById(l.item); return !it || l.qty > A.itemStock(it); })[0];
+    var committed = {};
+    (A.transfers() || []).forEach(function (t) { if (t.status !== "pending") return; (t.lines || []).forEach(function (l) { committed[l.item] = (committed[l.item] || 0) + l.qty; }); });
+    var bad = lines.filter(function (l) { var it = A.itemById(l.item); return !it || l.qty > (A.itemStock(it) - (committed[l.item] || 0)); })[0];
     if (bad) { A.toast("الكمية أكبر من المتاح عند الإنتاج", "err"); return; }
     var needB = lines.filter(function (l) {
       var bb = A.batchInfo(l.item, "wprod").filter(function (b) { return b.qty > 0; });
@@ -1511,7 +1520,7 @@
     var list = A.transfers();
     var no = 0;
     list.forEach(function (t) { if ((t.no || 0) > no) no = t.no; });
-    list.push({
+    var trNew = {
       id: A.uid("t"), at: A.nowStamp(), no: no + 1, from: "wprod", to: tDraft.to, date: A.todayISO(),
       by: S.user.name, status: "pending",
       lines: lines.map(function (l) {
@@ -1519,15 +1528,18 @@
         var sn = lineSnap(l.item); for (var k in sn) row[k] = sn[k];
         return row;
       })
-    });
+    };
+    list.push(trNew);
     var wDst = A.whById(tDraft.to);
-    S.db.docs.push({ id: A.uid("dTo"), at: A.nowStamp(), type: "transfer_out", no: (await A.assignNo("transfer_out", "wprod")) || null, wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "صادر للمخزن " + (wDst ? wDst.name : "") + " · ت-" + (no + 1), by: S.user.name, lines: lines.map(function (l) {
+    var tdoc = { id: A.uid("dT"), at: A.nowStamp(), type: "transfer", no: (await A.assignNo("transfer", "wprod")) || null, wh: "wprod", party: tDraft.to, date: A.todayISO(), note: "تحويل إلى " + (wDst ? wDst.name : ""), by: S.user.name, trStatus: "pending", transferId: trNew.id, lines: lines.map(function (l) {
       var bi = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
       var row = { item: l.item, qty: l.qty, batch: l.batch || "" };
       if (bi.pdate) row.pdate = bi.pdate;
       if (bi.pexp) row.pexp = bi.pexp;
       return row;
-    }) });
+    }) };
+    trNew.docId = tdoc.id;
+    S.db.docs.push(tdoc);
     A.save();
     tDraft = null;
     A.toast("اترسل التحويل للمخزن", "ok");
@@ -1573,7 +1585,7 @@
       "<h1>تحويل ت-" + t.no + "</h1><p>" + esc(w ? w.name : "") + " · " + A.docWhen(t) + "</p></div>" +
       (canAct ? '<div style="display:flex;gap:8px"><button class="btn primary" data-act="t-approve" data-id="' + t.id + '">' + icon("check") + "موافقة واستلام</button>" +
         '<button class="btn danger" data-act="t-reject" data-id="' + t.id + '">' + icon("x") + "رفض</button></div>" : "") + "</div>";
-    html += '<div class="kpis"><div class="kpi t-orange"><div class="lbl">الحالة</div><div class="val">' + (t.status === "pending" ? "منتظر الموافقة" : t.status === "approved" ? "اتستلم" : "مرفوض") + '</div><div class="sub">' + esc(t.by || "") + "</div></div>" +
+    html += '<div class="kpis"><div class="kpi t-orange"><div class="lbl">الحالة</div><div class="val">' + trLabel(t.status) + '</div><div class="sub">' + esc(t.by || "") + "</div></div>" +
       kpi("عدد الأصناف", fmt(t.lines.length), "صنف") + kpi("إجمالي القطع", fmt(q), "قطعة") +
       kpi("المخزن المستلم", esc(w ? w.short || w.name : "—"), "الوجهة") + "</div>";
     html += '<div class="card stock-card" style="margin-top:16px"><div class="card-head"><h2>الأصناف</h2></div><div class="stock-scroll"><table class="stock-table"><thead><tr>' +
@@ -1611,21 +1623,22 @@
             kind: l.kind || "final", ppb: l.ppb || 1, bpc: l.bpc || 1,
             prod: l.prod || "", exp: l.exp || "", min: l.min || 0, batch: "" };
         }
-        if (!twin) return { item: l.item, qty: l.qty };
+        if (!twin) return l.item;
         twin.id = A.uid("itT" + k);
         twin.wh = t.to;
         S.db.items.push(twin);
       }
-      var bi = (A.batchInfo(l.item, "wprod") || []).filter(function (b) { return b.batch === (l.batch || ""); })[0] || {};
-      var row = { item: twin.id, qty: l.qty, batch: l.batch || "" };
-      if (bi.pdate) row.pdate = bi.pdate;
-      if (bi.pexp) row.pexp = bi.pexp;
-      return row;
+      return twin.id;
     });
-    S.db.docs.push({ id: A.uid("dT"), at: A.nowStamp(), type: "transfer_in", no: (await A.assignNo("transfer_in", t.to)) || null, wh: t.to, party: "wprod", date: A.todayISO(), note: "استلام صادر ت-" + t.no + " من الإنتاج", by: S.user.name, lines: mapped });
-    t.status = "approved"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
+    var tdoc = transferDoc(t);
+    if (tdoc) {
+      tdoc.trStatus = "received";
+      tdoc.receivedAt = A.nowStamp();
+      tdoc.lines = tdoc.lines.map(function (l, k) { return { item: l.item, dst: mapped[k] || l.item, qty: l.qty, batch: l.batch || "" }; });
+    }
+    t.status = "received"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
     A.save(); if (A.invalidate) A.invalidate();
-    A.toast("اتستلم واتضاف للمخزن", "ok");
+    A.toast("تم الاستلام · اتحولت الكمية للمخزن", "ok");
     A.render();
   };
   ACT["t-reject"] = async function (el) {
@@ -1633,7 +1646,8 @@
     if (!t || t.status !== "pending") return;
     if (!A.canEditWh(t.to)) { A.toast("مش من صلاحياتك", "err"); return; }
     t.status = "rejected"; t.by2 = S.user.name; t.at = A.todayISO(); t.atTime = A.nowStamp();
-    S.db.docs.push({ id: A.uid("dTr"), at: A.nowStamp(), type: "adjust", no: (await A.assignNo("adjust", "wprod")) || null, wh: "wprod", party: null, date: A.todayISO(), note: "رجوع صادر مرفوض ت-" + t.no, by: S.user.name, lines: t.lines.map(function (l) { return { item: l.item, qty: l.qty, dir: 1, batch: l.batch || "" }; }) });
-    A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض الصادر ورجع للإنتاج", "ok"); A.render();
+    var rdoc = transferDoc(t);
+    if (rdoc) rdoc.trStatus = "rejected";
+    A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض التحويل · مفيش أي تغيير في الأرصدة", "ok"); A.render();
   };
 })();

@@ -202,7 +202,7 @@
   function partyLabel(doc) {
     if (doc.type === "purchase" || doc.type === "ret_supplier") return "المورد";
     if (doc.type === "sale" || doc.type === "ret_customer") return "العميل";
-    if (doc.type === "transfer_out") return "إلى مخزن";
+    if (doc.type === "transfer" || doc.type === "transfer_out") return "إلى مخزن";
     if (doc.type === "transfer_in") return "من مخزن";
     return "المخزن";
   }
@@ -223,6 +223,7 @@
     ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
     damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" },
     adjust: { label: "تسوية جرد", full: "تسوية جرد", tone: "violet", sign: 1, prefix: "ج", icon: "check" },
+    transfer: { label: "تحويل", full: "تحويل بين المخازن", tone: "orange", sign: 0, prefix: "ت", icon: "out" },
     transfer_out: { label: "صادر للمخزن", full: "تحويل من الإنتاج للمخزن", tone: "orange", sign: -1, prefix: "ت", icon: "out" },
     transfer_in: { label: "استلام من الإنتاج", full: "استلام من الإنتاج", tone: "green", sign: 1, prefix: "س", icon: "in" }
   };
@@ -267,7 +268,7 @@
 
   function docTitle(doc) {
     if (doc.type === "damage") return doc.note || "هوالك";
-    if (doc.type === "transfer_in") { var tw2 = whById(doc.wh); return tw2 ? tw2.name : partyName(doc); }
+    if (doc.type === "transfer" || doc.type === "transfer_in") { var tw2 = whById(doc.type === "transfer" ? doc.party : doc.wh); return tw2 ? tw2.name : partyName(doc); }
     return partyName(doc);
   }
   function docItems(doc) {
@@ -333,6 +334,16 @@
     var m = {};
     if (!doc || !doc.lines) return m;
     if (doc.cancelled) return m;   /* a cancelled document stops moving stock */
+    if (doc.type === "transfer") {
+      /* one movement: nothing leaves the sender and nothing reaches the receiver until it is received */
+      if (doc.trStatus !== "received") return m;
+      doc.lines.forEach(function (l) {
+        var kFrom = balKey(l.item, doc.wh, l.batch), kTo = balKey(l.dst || l.item, doc.party, l.batch);
+        m[kFrom] = (m[kFrom] || 0) - l.qty;
+        m[kTo] = (m[kTo] || 0) + l.qty;
+      });
+      return m;
+    }
     var sign = docMeta(doc.type).sign;
     doc.lines.forEach(function (l) {
       var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
@@ -409,6 +420,7 @@
     return out;
   }
   function docNet(doc) {
+    if (doc && doc.type === "transfer") return doc.lines.reduce(function (s, l) { return s + l.qty; }, 0);
     var sg = docMeta(doc.type).sign;
     return doc.lines.reduce(function (s, l) {
       var x = (doc.type === "adjust" && l.dir) ? l.dir : sg;

@@ -189,7 +189,7 @@
   /* ---------------- document lists ---------------- */
   function docsOf(type, whFilter) {
     return S.db.docs.filter(function (d) {
-      var inWh = !whFilter || d.wh === whFilter || (d.lines || []).some(function (l) { return l.wh === whFilter; });
+      var inWh = !whFilter || d.wh === whFilter || (d.type === "transfer" && d.party === whFilter) || (d.lines || []).some(function (l) { return l.wh === whFilter; });
       return d.type === type && inWh;
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
@@ -959,7 +959,9 @@
       }
       var need = {};
       lines.forEach(function (l) { var k = l.item + "|" + (l.wh || draft.wh); need[k] = (need[k] || 0) + l.qty; });
-      var bad = Object.keys(need).filter(function (k) { var pp = k.split("|"); return need[k] > A.stockOf(pp[0], pp[1]); })[0];
+      var promised = {};
+      (A.transfers() || []).forEach(function (t) { if (t.status !== "pending") return; (t.lines || []).forEach(function (l) { promised[l.item] = (promised[l.item] || 0) + l.qty; }); });
+      var bad = Object.keys(need).filter(function (k) { var pp = k.split("|"); return need[k] > (A.stockOf(pp[0], pp[1]) - (promised[pp[0]] || 0)); })[0];
       if (bad) {
         var pp = bad.split("|");
         var it = A.itemById(pp[0]);
@@ -977,13 +979,14 @@
       var snap = function (id) { var it = A.itemById(id) || {}; return { code: it.code || "", name: it.name || "", bc: it.barcode || "", cat: it.cat || "", kind: it.kind || "final", ppb: it.ppb || 1, bpc: it.bpc || 1, prod: it.prod || "", exp: it.exp || "", min: it.min || 0 }; };
       var tr = { id: A.uid("t"), at: A.nowStamp(), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { var row = { item: l.item, qty: l.qty, batch: l.batch || "" }, sn = snap(l.item); for (var k in sn) row[k] = sn[k]; return row; }) };
       tl.push(tr);
-      var outNo = await A.assignNo("transfer_out", "wprod");
-      var outDoc = { id: A.uid("dTo"), at: A.nowStamp(), no: outNo || null, type: "transfer_out", wh: "wprod", party: draft.party, date: draft.date, note: "صادر للمخزن " + destW.name + " · ت-" + tr.no, by: S.user.name, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      var outNo = await A.assignNo("transfer", "wprod");
+      var outDoc = { id: A.uid("dT"), at: A.nowStamp(), no: outNo || null, type: "transfer", wh: "wprod", party: draft.party, date: draft.date, note: "تحويل إلى " + destW.name, by: S.user.name, trStatus: "pending", transferId: tr.id, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
+      tr.docId = outDoc.id;
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
-      A.toast("اتسجل الصادر · منتظر استلام " + destW.name, "ok");
+      A.toast("اتسجل التحويل · منتظر استلام " + destW.name, "ok");
       if (printAfterSave) { printAfterSave = false; location.replace("#/print/doc/" + outDoc.id); return; }
-      A.go("#/wh/wprod?tab=out");
+      A.go("#/transfers");
       return;
     }
     var gotNo = await A.assignNo(draft.type, draft.wh);
