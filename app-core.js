@@ -1445,6 +1445,8 @@
       if (e && e.preventDefault) e.preventDefault();
       confirmDialog({ title: "تسجيل الخروج", text: "متأكد إنك عايز تسجل الخروج من <b>" + esc(S.user ? S.user.name : "") + "</b>؟", ok: "تسجيل الخروج" }).then(function (ok) {
         if (!ok) return;
+        /* keep the account list before the local copy goes: it is what the login screen reads */
+        try { if (S.db && S.db.users && S.db.users.length) localStorage.setItem(USERS_KEY, JSON.stringify(S.db.users)); } catch (e7) {}
         setSession(null);
         S.user = null;
         /* cloud is the only source on load: drop the local copy, the queue and the server session, then boot fresh */
