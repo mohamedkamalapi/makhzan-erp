@@ -99,7 +99,7 @@
           var m = A.docMeta(d.type);
           var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
           return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-            '<div class="grow"><div class="title">' + m.label + " · " + esc(A.partyName(d)) + "</div>" +
+            '<div class="grow"><div class="title">' + esc(A.docHead(d)) + "</div>" +
             '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
             d.lines.map(itemLine).join("") + "</div>" +
             '<div class="end"><b class="num">' + fmt(q) + '</b><span>قطعة</span></div></div>';
@@ -507,7 +507,7 @@
       html += '<div class="kpis">' +
         kpi("عدد الحركات", fmt(list.length), grp.label) +
         kpi("إجمالي القطع", fmt(repQty(list)), grp.word) +
-        kpi("آخر حركة", list.length ? A.fmtDateShort(list[0].date) : "—", list.length ? A.docMeta(list[0].type).label : "مفيش") +
+        kpi("آخر حركة", list.length ? A.fmtDateShort(list[0].date) : "—", list.length ? A.docLabel(list[0]) : "مفيش") +
         kpi("مخازن فيها حركة", fmt(Object.keys(perWh).length), "مخزن") +
         "</div>";
       if (vItems) {
@@ -581,7 +581,7 @@
       var m = A.docMeta(d.type);
       var net = A.docNet(d);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-        '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + '</div>' +
+        '<div class="grow"><div class="title">' + esc(A.docHead(d)) + '</div>' +
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
     }).join("") + "</div>";
@@ -1224,7 +1224,7 @@
       (S.user && S.user.role === "owner" && !doc.cancelled
         ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0633\u062a\u0646\u062f</button>'
         : "");
-    return { html: A.shell(m.label + " \u00b7 " + A.docNo(doc), m.full, inner, { actions: actions }) };
+    return { html: A.shell(A.docLabel(doc) + " \u00b7 " + A.docNo(doc), m.full, inner, { actions: actions }) };
   };
 
   ACT["doc-cancel"] = function (el) {

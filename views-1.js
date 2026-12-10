@@ -45,7 +45,7 @@
     var net = A.docNet(d);
     var party = d.type === "damage" ? "" : '<span>' + A.partyLabel(d) + ' <b>' + esc(A.partyName(d)) + "</b></span>";
     return '<div class="dc-top"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-        '<div class="dc-ttl"><div class="title">' + m.label + ' · <span class="num">' + A.docNo(d) + "</span>" + (d.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "</div></div>" +
+        '<div class="dc-ttl"><div class="title">' + A.docLabel(d) + ' · <span class="num">' + A.docNo(d) + "</span>" + (d.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "</div></div>" +
         '<div class="dc-total"><b class="num">' + (net > 0 ? "+" : net < 0 ? "\u2212" : "") + fmt(Math.abs(net)) + '</b><span>\u0642\u0637\u0639\u0629</span></div></div>' +
       '<div class="dc-meta">' + party +
         "<span>\u0627\u0644\u0645\u062e\u0632\u0646 <b>" + esc(w ? w.name : "\u2014") + "</b></span>" +
@@ -71,7 +71,7 @@
     var qty = doc.lines.reduce(function (s, l) { return s + l.qty; }, 0);
     return '<div class="row" data-act="doc-open" data-id="' + doc.id + '">' +
       '<span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-      '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(doc)) + "</div>" +
+      '<div class="grow"><div class="title">' + esc(A.docHead(doc)) + "</div>" +
         '<div class="sub"><span class="num">' + A.docNo(doc) + "</span>" + (doc.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "<span>·</span>" + (doc.type === "damage" ? "" : "<span>" + esc(A.partyName(doc)) + "</span><span>·</span>") + "<span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
       '<div class="end"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div>' +
       "</div>";
@@ -86,7 +86,7 @@
         '<span class="faint small num" style="min-width:104px;text-align:end">' + (it ? A.qtyWords(it, l.qty) : "") + "</span></div>";
     }).join("");
     A.openModal({
-      title: m.full + " · " + A.docNo(doc),
+      title: A.docLabel(doc) + " · " + A.docNo(doc),
       body:
         '<div class="dl" style="margin-bottom:14px"><dt>المخزن</dt><dd>' + esc(w ? w.name : "") + "</dd>" +
         "<dt>" + A.partyLabel(doc) + "</dt><dd>" + esc(A.partyName(doc)) + "</dd>" +
@@ -524,7 +524,7 @@
       html += '<div class="kpis">' +
         kpi("عدد الحركات", fmt(allDocs.length), "عملية") +
         kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +
-        kpi("آخر حركة", allDocs.length ? A.fmtDateShort(allDocs[0].date) : "—", allDocs.length ? A.docMeta(allDocs[0].type).label : "مفيش") +
+        kpi("آخر حركة", allDocs.length ? A.fmtDateShort(allDocs[0].date) : "—", allDocs.length ? A.docLabel(allDocs[0]) : "مفيش") +
         kpi("المخزن", esc(w.name), esc(w.code)) +
         "</div>";
 
@@ -546,7 +546,7 @@
       var net = A.docNet(d);
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
-        '<div class="grow"><div class="title">' + m.label + " · " + esc(A.docTitle(d)) + "</div>" +
+        '<div class="grow"><div class="title">' + esc(A.docHead(d)) + "</div>" +
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.fmtDate(d.date) + "</span></div>" +
         '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
@@ -714,7 +714,7 @@
       var meta = A.docMeta(m.doc.type);
       var signed = meta.sign * m.qty;
       var row = '<div class="row"><span class="doc-ico ' + meta.tone + '">' + icon(meta.icon) + "</span>" +
-        '<div class="grow"><div class="title">' + meta.label + " · " + esc(A.partyName(m.doc)) + "</div>" +
+        '<div class="grow"><div class="title">' + esc(A.docHead(m.doc)) + "</div>" +
         '<div class="sub"><span class="num">' + A.docNo(m.doc) + "</span><span>·</span><span>" + A.fmtDate(m.doc.date) + "</span></div></div>" +
         '<div class="end"><b class="num" style="color:' + (signed > 0 ? "var(--green)" : "var(--red)") + '">' + (signed > 0 ? "+" : "−") + fmt(m.qty) + "</b>" +
         '<span class="num">الرصيد ' + fmt(run) + "</span></div></div>";

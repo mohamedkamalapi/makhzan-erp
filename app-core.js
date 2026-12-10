@@ -199,6 +199,23 @@
     (S.db.docs || []).forEach(function (d) { if (d.type === type) max = Math.max(max, d.no || 0); });
     return max + 1;
   }
+  /* a document that carries its own name in its note (وارد من التصنيع) shows that name, not the generic type label */
+  var NOTE_LABELS = [["adjust", "وارد من التصنيع", "وارد من التصنيع"]];
+  function docLabel(doc) {
+    if (!doc) return "";
+    var note = String(doc.note || "").trim();
+    for (var i = 0; i < NOTE_LABELS.length; i++) {
+      if (doc.type === NOTE_LABELS[i][0] && note === NOTE_LABELS[i][1]) return NOTE_LABELS[i][2];
+    }
+    return docMeta(doc.type).label;
+  }
+  /* heading for one document: its own name when it has one, otherwise type label plus party/title */
+  function docHead(doc) {
+    var lbl = docLabel(doc), ttl = docTitle(doc);
+    if (!ttl || ttl === "—" || ttl === lbl) return lbl;
+    return lbl + " · " + ttl;
+  }
+
   function docTitle(doc) {
     if (doc.type === "damage") return doc.note || "هوالك";
     return partyName(doc);
@@ -1194,7 +1211,7 @@
     $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
-    uid: uid, nextNo: nextNo, peekNo: peekNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
+    uid: uid, nextNo: nextNo, peekNo: peekNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, docMeta: docMeta, docNo: docNo, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
     docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
