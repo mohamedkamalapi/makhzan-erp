@@ -202,7 +202,8 @@
   function partyLabel(doc) {
     if (doc.type === "purchase" || doc.type === "ret_supplier") return "المورد";
     if (doc.type === "sale" || doc.type === "ret_customer") return "العميل";
-    if (doc.type === "transfer_out" || doc.type === "transfer_in") return "المخزن المستلم";
+    if (doc.type === "transfer_out") return "إلى مخزن";
+    if (doc.type === "transfer_in") return "من مخزن";
     return "المخزن";
   }
 
@@ -266,6 +267,7 @@
 
   function docTitle(doc) {
     if (doc.type === "damage") return doc.note || "هوالك";
+    if (doc.type === "transfer_in") { var tw2 = whById(doc.wh); return tw2 ? tw2.name : partyName(doc); }
     return partyName(doc);
   }
   function docItems(doc) {
