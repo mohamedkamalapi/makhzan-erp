@@ -72,6 +72,30 @@
         var b = loadBlocks(); b[type] = { next: first, left: k }; saveBlocks(b); return first;
       }).catch(function () { return null; });
   }
+  /* the server can reset the numbering (the owner zeroed the warehouse and asked the numbers to start
+     again from 1001): a cached block that sits above the server's next number is stale, so drop it and
+     take a fresh block instead of handing out numbers the server has already gone past. */
+  function syncBlocks(wh) {
+    if (!cfg() || !authTok || navigator.onLine === false) return;
+    var held = DOC_TYPES.filter(function (t) { var e = loadBlocks()[t]; return e && e.left > 0; });
+    if (!held.length) return;
+    fetch(base() + "rpc/doc_seq_peek", { method: "POST", headers: hdr(), body: "{}" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (!rows || !rows.length) return;
+        var srv = {};
+        rows.forEach(function (x) { srv[x.scope] = Number(x.next_no || 0); });
+        var cur = loadBlocks(), dropped = [];
+        held.forEach(function (t) {
+          var s = srv[t];
+          if (s && cur[t] && cur[t].next > s) { delete cur[t]; dropped.push(t); }
+        });
+        if (!dropped.length) return;
+        saveBlocks(cur);
+        dropped.forEach(function (t) { reserveBlock(t, wh, BLOCK_N); });
+        if (rerender) { try { rerender(); } catch (e) {} }
+      }).catch(function () {});
+  }
   function reserveAll(wh, tries) {
     if (!wh || navigator.onLine === false) return;
     if (!authTok) {
@@ -79,6 +103,7 @@
       return;
     }
     loadWhReport();
+    syncBlocks(wh);
     var b = loadBlocks();
     DOC_TYPES.forEach(function (t) { if (!b[t] || !(b[t].left > 0)) reserveBlock(t, wh, BLOCK_N); });
   }
