@@ -1419,10 +1419,10 @@
     return st;
   }
   function tStatusChip(st) {
-    var base = 'class="chip tst" style="font-size:13.5px;padding:7px 16px;font-weight:800;border-radius:999px;display:inline-flex;align-items:center;gap:6px;line-height:1"';
-    if (st === "received" || st === "approved") return "<span " + base + ';background:#E7F6EC;color:#0F7B3F;border:1px solid #B7E3C6">' + icon("check") + " تم الاستلام</span>";
-    if (st === "rejected") return "<span " + base + ';background:#FDECEC;color:#B42318;border:1px solid #F5C2BE">' + icon("x") + " تم الرفض</span>";
-    return "<span " + base + ';background:#FFF4E5;color:#B54708;border:1px solid #FAD7A6">' + icon("clock") + " منتظر</span>";
+    var base = 'class="chip tst" style="font-size:13.5px;padding:7px 16px;font-weight:800;border-radius:999px;display:inline-flex;align-items:center;gap:6px;line-height:1;';
+    if (st === "received" || st === "approved") return "<span " + base + 'background:#E7F6EC;color:#0F7B3F;border:1px solid #B7E3C6">' + icon("check") + " تم الاستلام</span>";
+    if (st === "rejected") return "<span " + base + 'background:#FDECEC;color:#B42318;border:1px solid #F5C2BE">' + icon("x") + " تم الرفض</span>";
+    return "<span " + base + 'background:#FFF4E5;color:#B54708;border:1px solid #FAD7A6">' + icon("clock") + " منتظر</span>";
   }
   function prodStockItems() {
     return A.whItems("wprod").filter(function (i) { return A.itemStock(i) > 0; });
