@@ -24,6 +24,8 @@
     ".inv-table td{padding:8px 6px;border:1px solid #E6EDF7;vertical-align:middle;white-space:nowrap;color:#17395F}",
     ".inv-table td.nm{white-space:normal;font-weight:800;color:#0F3168}",
     ".inv-table tbody tr:nth-child(even) td{background:#FAFCFF}",
+    ".inv-table tr{break-inside:avoid;page-break-inside:avoid}",
+    ".inv-table thead{display:table-header-group}",
     ".c{text-align:center}",
     ".n{font-variant-numeric:tabular-nums}",
     ".b{font-weight:800;color:#0F3168}",

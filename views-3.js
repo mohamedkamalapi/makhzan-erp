@@ -1224,7 +1224,7 @@
       cols: cols, rows: rows, groups: groups, total: fmt(totQty) + " قطعة",
       sign: show("sign") ? ["أمين المخازن", "المراجع", "المستلم"] : [],
       footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.plainWhen(doc) + (doc.by ? " · " + esc(doc.by) : ""),
-      perPage: 18
+      perPage: 8
     };
   };
 
