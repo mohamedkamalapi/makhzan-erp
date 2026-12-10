@@ -70,6 +70,14 @@
       "</div>" +
       '<div class="notice grey" style="margin-top:12px">' + icon("info") + '<div id="conv-preview">الكرتونة = ' + fmt(it.ppb * it.bpc) + " قطعة</div></div></div>";
 
+    html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>وحدة التعبئة في الورق</h2><span class="spacer"></span><span class="small muted">اختياري</span></div>' +
+      '<div class="row-3">' +
+        '<div class="field"><label>اسم الوحدة</label><input class="input" name="uom" value="' + esc(it.uom || "") + '" placeholder="شكارة / كرتونة"></div>' +
+        '<div class="field"><label>الجمع (من ٣ لـ ١٠)</label><input class="input" name="uomPl" value="' + esc(it.uomPl || "") + '" placeholder="شكاير / كراتين"></div>' +
+        '<div class="field"><label>الوحدة = كام قطعة</label><input class="input num" name="ppu" type="number" min="1" value="' + (it.ppu || 1) + '"></div>' +
+      "</div>" +
+      '<div class="notice grey" style="margin-top:12px">' + icon("box") + '<div id="uom-preview"></div></div></div>';
+
     html += '<div class="card pad" style="margin-top:14px"><div class="section-title" style="margin:0 0 12px"><h2>التواريخ والحد الأدنى</h2></div>' +
       '<div class="row-3">' +
         '<div class="field"><label>تاريخ الإنتاج</label>' + A.dateField('name="prod" required', it.prod) + '</div>' +
@@ -103,6 +111,12 @@
       var bpc = Math.max(1, parseInt(f.bpc.value, 10) || 1);
       var pv = document.getElementById("conv-preview");
       if (pv) pv.textContent = "العلبة = " + fmt(ppb) + " قطعة · الكرتونة = " + fmt(bpc) + " علبة = " + fmt(ppb * bpc) + " قطعة";
+      var up = document.getElementById("uom-preview");
+      if (up && f.uom) {
+        var nm = String(f.uom.value || "").trim(), pl = String(f.uomPl.value || "").trim(), pu = Math.max(1, parseInt(f.ppu.value, 10) || 1);
+        if (!nm) up.textContent = "من غير وحدة: الكميات بتتكتب وتتطبع بالقطع";
+        else up.textContent = "مثال: 7 " + nm + " = " + fmt(7 * pu) + " قطعة · 8 " + (pl || nm) + " = " + fmt(8 * pu) + " قطعة";
+      }
       var op = document.getElementById("open-preview");
       if (op && f.oc) {
         var q = (parseInt(f.oc.value, 10) || 0) * ppb * bpc + (parseInt(f.ob.value, 10) || 0) * ppb + (parseInt(f.op.value, 10) || 0);
@@ -139,6 +153,9 @@
       barcode: f.barcode.value.trim(),
       ppb: Math.max(1, parseInt(f.ppb.value, 10) || 1),
       bpc: Math.max(1, parseInt(f.bpc.value, 10) || 1),
+      uom: String(f.uom && f.uom.value || "").trim(),
+      uomPl: String(f.uomPl && f.uomPl.value || "").trim(),
+      ppu: Math.max(1, parseInt(f.ppu && f.ppu.value, 10) || 1),
       prod: f.prod.value,
       exp: f.exp.value,
       min: parseInt(f.min.value, 10) || 0
@@ -172,7 +189,8 @@
   /* ---------------- document lists ---------------- */
   function docsOf(type, whFilter) {
     return S.db.docs.filter(function (d) {
-      return d.type === type && (!whFilter || d.wh === whFilter);
+      var inWh = !whFilter || d.wh === whFilter || (d.lines || []).some(function (l) { return l.wh === whFilter; });
+      return d.type === type && inWh;
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
   function docsTable(docs, emptyMsg) {
@@ -531,7 +549,7 @@
 
     html += '<form data-form="doc-save">';
     html += '<div class="card pad doc-fields"><div class="row-3">' +
-      '<div class="field"><label>المخزن</label><select class="select" name="wh">' + whs.map(function (w) {
+      '<div class="field"><label>المخزن الافتراضي</label><select class="select" name="wh">' + whs.map(function (w) {
         return '<option value="' + w.id + '"' + (w.id === draft.wh ? " selected" : "") + ">" + esc(w.name) + "</option>";
       }).join("") + "</select></div>" +
       (type === "damage"
@@ -558,6 +576,8 @@
   }
 
   function unitText(it, q) {
+    var u0 = A.uomOf(it);
+    if (u0.on) return A.uomText(it, q);
     var p = A.parts(it, q), bits = [];
     if (p.cartons) bits.push(fmt(p.cartons) + " كرتونة");
     if (p.boxes) bits.push(fmt(p.boxes) + " علبة");
@@ -569,16 +589,17 @@
     var it = l.item ? A.itemById(l.item) : null;
     if (!it) return "";
     var out = A.docMeta(draft.type).sign < 0;
-    var avail = A.stockOf(it.id, draft.wh);
-    var others = draft.lines.reduce(function (s, x, k) { return s + (k !== i && x.item === it.id ? (x.qty || 0) : 0); }, 0);
+    var lwh = l.wh || draft.wh;
+    var avail = A.stockOf(it.id, lwh);
+    var others = draft.lines.reduce(function (s, x, k) { return s + (k !== i && x.item === it.id && (x.wh || draft.wh) === lwh ? (x.qty || 0) : 0); }, 0);
     var qty = l.qty || 0;
     var rem = out ? avail - others - qty : avail + others + qty;
     var bad = out && rem < 0;
     var dateChip = "";
     if (out) {
-      var sibs = siblings(it, draft.wh);
+      var sibs = siblings(it, lwh);
       if (sibs.length > 1) {
-        var near = fefoOf(it, draft.wh);
+        var near = fefoOf(it, lwh);
         var isNear = near.id === it.id;
         dateChip = '<span class="avail-chip date' + (isNear ? "" : " far") + '"><span class="ac-lbl">تاريخ السحب</span>' +
           '<b class="num">' + (it.exp ? A.fmtDate(it.exp) : "—") + "</b>" +
@@ -601,7 +622,7 @@
   function batchFieldHTML(l, i, it) {
     var out = A.docMeta(draft.type).sign < 0;
     if (!out || !it) return "";
-    var bts = A.batchInfo(it.id, draft.wh).filter(function (b) { return b.qty > 0; });
+    var bts = A.batchInfo(it.id, l.wh || draft.wh).filter(function (b) { return b.qty > 0; });
     if (!bts.length) return "";
     if (bts.length === 1 && !l.batch) l.batch = bts[0].batch;
     return '<div class="field"><label>الباتش</label><select class="input" data-role="batch" data-i="' + i + '">' +
@@ -612,21 +633,50 @@
       }).join("") + "</select></div>";
   }
 
+  function lineWhs() {
+    if (draft.type === "sale" && draft.wh === "wprod") return [A.whById("wprod")];
+    return A.visibleWarehouses().filter(function (w) { return w.id !== "wprod"; });
+  }
+  function renderLines() {
+    var box = document.getElementById("lines");
+    if (!box) return;
+    box.innerHTML = linesHTML();
+    bindLines();
+    var sum = document.getElementById("doc-summary");
+    if (sum) sum.innerHTML = summaryHTML();
+  }
+  function convHTML(it, l) {
+    if (!it) return '<span class="small muted">اختار الصنف</span>';
+    var u = A.uomOf(it), q = (l && l.qty) || 0;
+    if (u.on) {
+      var n = q / u.ppu;
+      return '<div class="small num" style="font-weight:800">' + esc(fmt(n) + " " + u.label(n)) + "</div>" +
+        '<div class="small muted num">' + fmt(q) + " قطعة</div>";
+    }
+    return A.lineMeta({ it: it, qty: q }) + A.convNote(it);
+  }
   function linesHTML() {
+    var whOpts = lineWhs();
     return draft.lines.map(function (l, i) {
       var it = l.item ? A.itemById(l.item) : null;
+      var u = it ? A.uomOf(it) : null;
       var qty = l.qty || 0;
+      var lwh = l.wh || draft.wh;
+      var shown = (u && u.on) ? (qty / u.ppu) : qty;
       return '<div class="line-edit" data-line="' + i + '">' +
         '<div class="field pick"><label>الصنف بالاسم أو الباركود</label>' +
           '<input class="input" data-role="search" data-i="' + i + '" value="' + esc(l.q || "") + '" placeholder="اكتب الاسم أو امسح الباركود" autocomplete="off">' +
           '<div class="pick-list" data-role="list" data-i="' + i + '"></div></div>' +
-        '<div class="field qty-in"><label>الكمية بالقطع</label>' +
-          '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (qty || "") + '" placeholder="0"></div>' +
-        '<div class="conv" data-role="conv" data-i="' + i + '">' + (it ? A.lineMeta({ it: it, qty: qty }) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>') + "</div>" +
+        '<div class="field qty-in"><label>' + ((u && u.on) ? "الكمية (" + esc(u.name) + ")" : "الكمية بالقطع") + '</label>' +
+          '<input class="input num" type="number" min="0" step="1" data-role="qty" data-i="' + i + '" value="' + (shown || "") + '" placeholder="0"></div>' +
+        '<div class="conv" data-role="conv" data-i="' + i + '">' + convHTML(it, l) + "</div>" +
         batchFieldHTML(l, i, it) +
         '<div class="avail" data-role="avail" data-i="' + i + '">' + availHTML(i) + "</div>" +
         '<button type="button" class="add-mini" data-act="item-quick" data-i="' + i + '">+ \u0635\u0646\u0641 \u062c\u062f\u064a\u062f</button>' +
         '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="\u062d\u0630\u0641">' + icon("trash") + "</button>" +
+        '<div class="field"><label>المخزن</label><select class="input" data-role="line-wh" data-i="' + i + '">' +
+          whOpts.map(function (w) { return '<option value="' + w.id + '"' + (w.id === lwh ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
+        "</select></div>" +
         "</div>";
     }).join("");
   }
@@ -651,12 +701,13 @@
     var t = (term || "").trim().toLowerCase();
     if (!t) { box.innerHTML = ""; box.classList.remove("open"); return; }
     var out = A.docMeta(draft.type).sign < 0;
-    var hits = S.db.items.filter(function (it) { return it.wh === draft.wh; }).filter(function (it) {
+    var lwh = draft.lines[i].wh || draft.wh;
+    var hits = S.db.items.filter(function (it) { return it.wh === lwh; }).filter(function (it) {
       return it.barcode === t || it.code === t || (it.name + " " + it.barcode + " " + it.code).toLowerCase().indexOf(t) > -1;
     }).slice(0, 8);
     box.innerHTML = hits.length ? hits.map(function (it) {
-      var near = out ? fefoOf(it, draft.wh) : it;
-      var many = siblings(it, draft.wh).length > 1;
+      var near = out ? fefoOf(it, lwh) : it;
+      var many = siblings(it, lwh).length > 1;
       return '<button type="button" class="pick-row" data-act="line-pick" data-i="' + i + '" data-id="' + it.id + '">' +
         '<span class="pick-name">' + esc(it.name) +
           (it.exp ? ' <span class="pick-exp num">' + A.fmtDate(it.exp) + "</span>" : "") +
@@ -668,19 +719,17 @@
   function pickItem(i, id) {
     var it = A.itemById(id);
     if (!it) return;
+    var lwh = draft.lines[i].wh || draft.wh;
     var out = A.docMeta(draft.type).sign < 0;
-    var best = out ? fefoOf(it, draft.wh) : it;
+    var best = out ? fefoOf(it, lwh) : it;
     var switched = best.id !== it.id;
     draft.lines[i].item = best.id;
     draft.lines[i].q = best.name;
+    draft.lines[i].wh = lwh;
     draft.lines[i].fromExp = switched ? (it.exp || "") : "";
-    var bts0 = A.batchInfo(best.id, draft.wh).filter(function (b) { return b.qty > 0; });
+    var bts0 = A.batchInfo(best.id, lwh).filter(function (b) { return b.qty > 0; });
     draft.lines[i].batch = (out && bts0.length === 1) ? bts0[0].batch : "";
-    var sEl = document.querySelector('[data-role="search"][data-i="' + i + '"]');
-    if (sEl) sEl.value = best.name;
-    var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
-    if (box) { box.innerHTML = ""; box.classList.remove("open"); }
-    refreshLine(i);
+    renderLines();
     if (switched) A.toast("الصنف له أكتر من تاريخ: السحب من " + A.fmtDate(best.exp) + " (الأقرب انتهاءً) مش من " + A.fmtDate(it.exp), "ok");
     var qEl = document.querySelector('[data-role="qty"][data-i="' + i + '"]');
     if (qEl) qEl.focus();
@@ -692,7 +741,8 @@
         draft.lines[i].q = el.value;
         pickList(i, el.value);
         var v = el.value.trim();
-        var exact = S.db.items.filter(function (it) { return it.wh === draft.wh && (it.barcode === v || it.code === v); })[0];
+        var lwh = draft.lines[i].wh || draft.wh;
+        var exact = S.db.items.filter(function (it) { return it.wh === lwh && (it.barcode === v || it.code === v); })[0];
         if (exact) pickItem(i, exact.id);
       });
       el.addEventListener("blur", function () {
@@ -702,6 +752,14 @@
         }, 200);
       });
     });
+    document.querySelectorAll('[data-role="line-wh"]').forEach(function (el) {
+      var i = parseInt(el.getAttribute("data-i"), 10);
+      el.addEventListener("change", function () {
+        var l = draft.lines[i];
+        l.wh = el.value; l.item = ""; l.qty = 0; l.q = ""; l.batch = ""; l.fromExp = "";
+        renderLines();
+      });
+    });
     document.querySelectorAll('[data-role="batch"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
       el.addEventListener("change", function () { draft.lines[i].batch = el.value; });
@@ -709,7 +767,11 @@
     document.querySelectorAll('[data-role="qty"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
       el.addEventListener("input", function () {
-        draft.lines[i].qty = Math.max(0, parseInt(el.value, 10) || 0);
+        var l = draft.lines[i];
+        var it = l.item ? A.itemById(l.item) : null;
+        var u = it ? A.uomOf(it) : null;
+        var v = Math.max(0, parseInt(el.value, 10) || 0);
+        l.qty = (u && u.on) ? v * u.ppu : v;
         refreshLine(i);
       });
     });
@@ -809,13 +871,14 @@
     var l = draft.lines[i];
     var it = l.item ? A.itemById(l.item) : null;
     var conv = document.querySelector('[data-role="conv"][data-i="' + i + '"]');
-    if (conv) conv.innerHTML = it ? A.lineMeta({ it: it, qty: l.qty || 0 }) + A.convNote(it) : '<span class="small muted">اختار الصنف</span>';
+    if (conv) conv.innerHTML = convHTML(it, l);
     refreshAvail();
     var sum = document.getElementById("doc-summary");
     if (sum) sum.innerHTML = summaryHTML();
   }
   ACT["line-add"] = function () {
-    draft.lines.push({ item: "", qty: 0, q: "" });
+    var last = draft.lines[draft.lines.length - 1] || {};
+    draft.lines.push({ item: "", qty: 0, q: "", wh: last.wh || draft.wh });
     document.getElementById("lines").innerHTML = linesHTML();
     bindLines();
   };
@@ -848,11 +911,8 @@
     if (!f) return;
     f.wh.addEventListener("change", function () {
       draft.wh = f.wh.value;
-      draft.lines.forEach(function (l) { l.item = ""; l.qty = 0; l.q = ""; });
-      document.getElementById("lines").innerHTML = linesHTML();
-      bindLines();
-      var sum = document.getElementById("doc-summary");
-      if (sum) sum.innerHTML = summaryHTML();
+      draft.lines.forEach(function (l) { l.wh = draft.wh; l.item = ""; l.qty = 0; l.q = ""; l.batch = ""; });
+      renderLines();
     });
     bindParty();
     var dsel = f.querySelector("[data-role='dest']");
@@ -872,8 +932,11 @@
       var it = l.item ? A.itemById(l.item) : null;
       return it && (l.qty || 0) > 0;
     }).map(function (l) {
-      var row = { item: l.item, qty: l.qty || 0 };
+      var row = { item: l.item, qty: l.qty || 0, wh: l.wh || draft.wh };
       if (l.batch) row.batch = l.batch;
+      var lIt = A.itemById(l.item);
+      var lU = lIt ? A.uomOf(lIt) : null;
+      if (lU && lU.on) { row.uq = Math.round((l.qty || 0) / lU.ppu); row.unit = lU.name; }
       return row;
     });
     if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
@@ -882,24 +945,26 @@
     if (A.docMeta(draft.type).sign < 0) {
       var needBatch = draft.lines.filter(function (l) {
         if (!l.item || !(l.qty > 0)) return false;
-        var bb = A.batchInfo(l.item, draft.wh).filter(function (b) { return b.qty > 0; });
+        var bb = A.batchInfo(l.item, l.wh || draft.wh).filter(function (b) { return b.qty > 0; });
         return bb.length > 1 && !l.batch;
       })[0];
       if (needBatch) { A.toast("اختار الباتش اللي هتخرج منه " + (A.itemById(needBatch.item) || {}).name, "err"); return; }
       var overBatch = draft.lines.filter(function (l) {
         if (!l.item || !(l.qty > 0) || !l.batch) return false;
-        return (l.qty || 0) > A.batchQty(l.item, draft.wh, l.batch);
+        return (l.qty || 0) > A.batchQty(l.item, l.wh || draft.wh, l.batch);
       })[0];
       if (overBatch) {
         A.toast("الكمية في الباتش " + overBatch.batch + " هي " + fmt(A.batchQty(overBatch.item, draft.wh, overBatch.batch)) + " قطعة", "err");
         return;
       }
       var need = {};
-      lines.forEach(function (l) { need[l.item] = (need[l.item] || 0) + l.qty; });
-      var bad = Object.keys(need).filter(function (id) { return need[id] > A.stockOf(id, draft.wh); })[0];
+      lines.forEach(function (l) { var k = l.item + "|" + (l.wh || draft.wh); need[k] = (need[k] || 0) + l.qty; });
+      var bad = Object.keys(need).filter(function (k) { var pp = k.split("|"); return need[k] > A.stockOf(pp[0], pp[1]); })[0];
       if (bad) {
-        var it = A.itemById(bad);
-        A.toast("الكمية المتاحة من " + it.name + " هي " + fmt(A.stockOf(bad, draft.wh)) + " قطعة", "err");
+        var pp = bad.split("|");
+        var it = A.itemById(pp[0]);
+        var wnm = (A.whById(pp[1]) || {}).name || "";
+        A.toast("الكمية المتاحة من " + it.name + " في " + wnm + " هي " + fmt(A.stockOf(pp[0], pp[1])) + " قطعة", "err");
         return;
       }
     }

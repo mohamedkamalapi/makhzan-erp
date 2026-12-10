@@ -314,7 +314,7 @@
     var sign = docMeta(doc.type).sign;
     doc.lines.forEach(function (l) {
       var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
-      var k = balKey(l.item, doc.wh, l.batch);
+      var k = balKey(l.item, (l.wh || doc.wh), l.batch);
       m[k] = (m[k] || 0) + sg * l.qty;
     });
     return m;
@@ -357,9 +357,9 @@
   function batchInfo(itemId, whId) {
     var list = balBatches(itemId, whId), it = itemById(itemId) || {}, meta = {};
     (S.db.docs || []).forEach(function (d) {
-      if (d.wh !== whId) return;
       (d.lines || []).forEach(function (l) {
         if (l.item !== itemId || !l.batch) return;
+        if ((l.wh || d.wh) !== whId) return;
         var m = meta[l.batch] || (meta[l.batch] = {});
         if (l.pdate) m.pdate = l.pdate;
         if (l.pexp) m.pexp = l.pexp;
@@ -444,6 +444,28 @@
     var pieces = rest % item.ppb;
     return { cartons: cartons, boxes: boxes, pieces: pieces, perCarton: perCarton };
   }
+  /* a named packing unit on an item (شكارة / كرتونة ...) and how many pieces it holds */
+  function uomOf(it) {
+    it = it || {};
+    var ppu = Math.max(1, parseInt(it.ppu, 10) || 1);
+    var name = String(it.uom || "").trim();
+    var pl = String(it.uomPl || "").trim();
+    return {
+      on: !!name, ppu: ppu, name: name, plural: pl,
+      label: function (n) { return (name && n >= 3 && n <= 10 && pl) ? pl : (name || "قطعة"); }
+    };
+  }
+  function uomQty(it, pieces) {
+    var u = uomOf(it), q = Number(pieces || 0);
+    if (!u.on) return { n: q, label: "قطعة", units: q, pieces: q, on: false };
+    return { n: q / u.ppu, label: u.label(q / u.ppu), units: q / u.ppu, pieces: q, on: true };
+  }
+  function uomText(it, pieces) {
+    var q = uomQty(it, pieces);
+    return fmt(q.n) + " " + q.label;
+  }
+  /* which warehouse a document line moves: the line's own, or the document's */
+  function lineWh(doc, l) { return (l && l.wh) || (doc && doc.wh) || ""; }
   /* quantity as an icon equation: [carton] 1 [box] 2 [piece] 1 */
   function qtyEq(item, qty) {
     var p = parts(item, qty);
@@ -1262,7 +1284,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     uid: uid, assignNo: assignNo, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, filterBar: filterBar, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,

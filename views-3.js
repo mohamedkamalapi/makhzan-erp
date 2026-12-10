@@ -1165,6 +1165,11 @@
     var dwh = A.whById(doc.wh);
     var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
     var blocks = [];
+    var whIds = [];
+    doc.lines.forEach(function (l) { var w0 = A.lineWh(doc, l); if (whIds.indexOf(w0) === -1) whIds.push(w0); });
+    var multiWh = whIds.length > 1;
+    var whNames = whIds.map(function (id) { return (A.whById(id) || {}).name || "\u2014"; }).join(" \u00b7 ");
+    var anyUom = doc.lines.some(function (l) { var i0 = A.itemById(l.item); return !!(i0 && A.uomOf(i0).on); });
     if (doc.type === "transfer_out" || doc.type === "transfer_in") {
       /* a transfer always names both sides the same way: من مخزن / إلى مخزن */
       var srcWh = doc.type === "transfer_out" ? doc.wh : doc.party;
@@ -1173,7 +1178,7 @@
       blocks.push(["\u0645\u0646 \u0645\u062e\u0632\u0646", nm(srcWh)]);
       blocks.push(["\u0625\u0644\u0649 \u0645\u062e\u0632\u0646", nm(dstWh)]);
     } else {
-      if (show("wh")) blocks.push(["\u0627\u0644\u0645\u062e\u0632\u0646", dwh ? dwh.name : "\u2014"]);
+      if (show("wh")) blocks.push([multiWh ? "\u0627\u0644\u0645\u062e\u0627\u0632\u0646" : "\u0627\u0644\u0645\u062e\u0632\u0646", multiWh ? whNames : (dwh ? dwh.name : "\u2014")]);
       if (A.docHasParty(doc) && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
     }
     if (show("date")) blocks.push(["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(doc.date)]);
@@ -1185,8 +1190,14 @@
     if (show("code")) cols.push("\u0627\u0644\u0643\u0648\u062f");
     if (show("barcode")) cols.push("\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f");
     if (show("dates")) cols.push("\u0627\u0644\u0625\u0646\u062a\u0627\u062c", "\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621");
-    if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629 (\u0642\u0637\u0639\u0629)");
-    if (show("units")) cols.push("\u0643\u0631\u062a\u0648\u0646\u0629", "\u0639\u0644\u0628\u0629", "\u0642\u0637\u0639\u0629");
+    if (multiWh && show("wh")) cols.push("\u0627\u0644\u0645\u062e\u0632\u0646");
+    if (anyUom) {
+      if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629");
+      cols.push("\u0627\u0644\u0648\u062d\u062f\u0629");
+    } else {
+      if (show("qty")) cols.push("\u0627\u0644\u0643\u0645\u064a\u0629 (\u0642\u0637\u0639\u0629)");
+      if (show("units")) cols.push("\u0643\u0631\u062a\u0648\u0646\u0629", "\u0639\u0644\u0628\u0629", "\u0642\u0637\u0639\u0629");
+    }
 
     var anyBatch = doc.lines.some(function (l) { var it0 = A.itemById(l.item); return !!((l.batch || (it0 && it0.batch))); });
     if (anyBatch) cols.push("\u0627\u0644\u0628\u0627\u062a\u0634");
@@ -1198,10 +1209,18 @@
       if (show("code")) cells.push("<td class='c n'>" + esc(it ? it.code : "") + "</td>");
       if (show("barcode")) cells.push("<td class='c n'>" + esc(it ? it.barcode : "") + "</td>");
       if (show("dates")) cells.push("<td class='c'>" + A.fmtDate(l.pdate || (it ? it.prod : "")) + "</td><td class='c'>" + (it ? A.fmtDate(it.exp) : "") + "</td>");
-      if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
-      if (show("units")) {
-        var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
-        cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
+      if (multiWh && show("wh")) cells.push("<td class='c'>" + esc((A.whById(A.lineWh(doc, l)) || {}).name || "\u2014") + "</td>");
+      if (anyUom) {
+        var uu = it ? A.uomOf(it) : { on: false, ppu: 1, label: function () { return "\u0642\u0637\u0639\u0629"; } };
+        var uq = uu.on ? (l.uq != null ? l.uq : l.qty / uu.ppu) : l.qty;
+        if (show("qty")) cells.push("<td class='c b n'>" + fmt(uq) + "</td>");
+        cells.push("<td class='c'>" + esc(uu.label(uq)) + "</td>");
+      } else {
+        if (show("qty")) cells.push("<td class='c b'>" + fmt(l.qty) + "</td>");
+        if (show("units")) {
+          var pr = it ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: 0 };
+          cells.push("<td class='c'>" + fmt(pr.cartons) + "</td><td class='c'>" + fmt(pr.boxes) + "</td><td class='c'>" + fmt(pr.pieces) + "</td>");
+        }
       }
       if (anyBatch) cells.push("<td class='c n'>" + esc(l.batch || (it && it.batch) || "") + "</td>");
       return "<tr>" + cells.join("") + "</tr>";

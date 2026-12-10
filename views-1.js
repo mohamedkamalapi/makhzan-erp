@@ -79,10 +79,12 @@
   function docModal(doc) {
     var m = A.docMeta(doc.type);
     var w = A.whById(doc.wh);
+    var multiWh = doc.lines.some(function (x) { return (x.wh || doc.wh) !== doc.wh; });
     var rows = doc.lines.map(function (l) {
       var it = A.itemById(l.item);
-      return '<div class="kv-row"><span class="k" style="min-width:0;flex:1;color:var(--ink)">' + esc(it ? it.name : "—") + "</span>" +
-        '<span class="v num">' + fmt(l.qty) + " قطعة</span>" +
+      var lw = A.whById(A.lineWh(doc, l));
+      return '<div class="kv-row"><span class="k" style="min-width:0;flex:1;color:var(--ink)">' + esc(it ? it.name : "—") + (multiWh ? ' <span class="faint small">· ' + esc(lw ? lw.name : "") + "</span>" : "") + "</span>" +
+        '<span class="v num">' + (it && A.uomOf(it).on ? A.uomText(it, l.qty) : fmt(l.qty) + " قطعة") + "</span>" +
         '<span class="faint small num" style="min-width:104px;text-align:end">' + (it ? A.qtyWords(it, l.qty) : "") + "</span></div>";
     }).join("");
     A.openModal({
@@ -492,7 +494,10 @@
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = tf === "transfer" ? ["transfer_in", "transfer_out"] : [tf];
       /* كل حركات المخزن مهما كان نوعها: الكروت فوق بتتحسب من كل الحركات مش من النوع المفلتر */
-      var allDocs = S.db.docs.filter(function (d) { return d.wh === w.id && A.docPass(d); })
+      var allDocs = S.db.docs.filter(function (d) {
+        var touch = d.wh === w.id || (d.lines || []).some(function (l) { return l.wh === w.id; });
+        return touch && A.docPass(d);
+      })
         .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
       var docs = allDocs.filter(function (d) {
         if (isProdWh) {
@@ -503,7 +508,7 @@
         }
         return types.indexOf(d.type) > -1;
       })
-      var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+      var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + ((l.wh || d.wh) === w.id ? l.qty : 0); }, 0); }, 0);
 
       var titles = isProdWh
         ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج", damages: "هوالك الإنتاج" }
@@ -685,6 +690,7 @@
       '<div class="card-body"><div class="dl">' +
         "<dt>العلبة</dt><dd class=\"num\">" + fmt(it.ppb) + " قطعة</dd>" +
         "<dt>الكرتونة</dt><dd class=\"num\">" + fmt(it.bpc) + " علبة = " + fmt(it.ppb * it.bpc) + " قطعة</dd>" +
+        (it.uom ? "<dt>الوحدة في الورق</dt><dd>" + esc(it.uom) + (it.uomPl ? " / " + esc(it.uomPl) : "") + " = " + fmt(it.ppu || 1) + " قطعة</dd>" : "") +
         "<dt>الكمية الحالية</dt><dd class=\"num\">" + A.qtyWords(it, qty) + "</dd>" +
         "<dt>حد الطلب</dt><dd class=\"num\">" + fmt(it.min) + " قطعة</dd>" +
       "</div>" +
