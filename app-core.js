@@ -18,6 +18,24 @@
       else if (v && typeof v === "object") fixNames(v);
     });
   }
+  /* a saved copy can arrive incomplete (an older release, a write cut short, a row the browser dropped).
+     Fill what is missing instead of trusting it: every list is an array, every map is an object,
+     so no page dies on a list that is not there. Whatever the server has replaces these on the first sync. */
+  var DB_LISTS = ["warehouses", "users", "categories", "items", "docs", "counts", "transfers", "pwreq", "suppliers", "customers"];
+  function ensureShape(db) {
+    if (!db || typeof db !== "object") return db;
+    DB_LISTS.forEach(function (k) { if (!Array.isArray(db[k])) db[k] = []; });
+    if (!db.bal || typeof db.bal !== "object" || Array.isArray(db.bal)) db.bal = {};
+    if (!db.settings || typeof db.settings !== "object" || Array.isArray(db.settings)) db.settings = {};
+    if (!db.org || typeof db.org !== "object" || Array.isArray(db.org)) db.org = {};
+    if (typeof db.org.name !== "string") db.org.name = "جلاسبي فارما";
+    if (typeof db.org.sub !== "string") db.org.sub = "نظام المخازن والحسابات";
+    /* a document with no lines is shown empty instead of breaking the list around it */
+    (db.docs || []).forEach(function (d) { if (!d || typeof d !== "object") return; if (!Array.isArray(d.lines)) d.lines = []; });
+    (db.users || []).forEach(function (u) { if (!u || typeof u !== "object") return; if (!Array.isArray(u.perms)) u.perms = []; });
+    return db;
+  }
+
   function load() {
     var raw = null;
     try { raw = localStorage.getItem(DB_KEY); } catch (e) { raw = null; }
@@ -26,6 +44,7 @@
     }
     if (S.db && S.db.org && /صناع السعادة/.test(S.db.org.name || "")) { S.db.org.name = "جلاسبي فارما"; }
     if (S.db) fixNames(S.db);
+    if (S.db) ensureShape(S.db);
     if (S.db) {
       if (S.db.users) S.db.users = S.db.users.filter(function (u) { return u.role !== "branch"; });
       if (S.db.branches) delete S.db.branches;
@@ -84,7 +103,7 @@
     upgradePasswords();
     var uid = null;
     try { uid = localStorage.getItem(SESSION_KEY); } catch (e) {}
-    if (uid) S.user = S.db.users.filter(function (u) { return u.id === uid; })[0] || null;
+    if (uid) S.user = (S.db.users || []).filter(function (u) { return u.id === uid; })[0] || null;
   }
   function save() {
     try { localStorage.setItem(DB_KEY, JSON.stringify(S.db)); } catch (e) {}
@@ -139,16 +158,16 @@
     return fmtDateShort(dateStr);
   }
 
-  function whById(id) { return S.db.warehouses.filter(function (w) { return w.id === id; })[0]; }
-  function itemById(id) { return S.db.items.filter(function (i) { return i.id === id; })[0]; }
-  function userById(id) { return S.db.users.filter(function (u) { return u.id === id; })[0]; }
+  function whById(id) { return (S.db.warehouses || []).filter(function (w) { return w.id === id; })[0]; }
+  function itemById(id) { return (S.db.items || []).filter(function (i) { return i.id === id; })[0]; }
+  function userById(id) { return (S.db.users || []).filter(function (u) { return u.id === id; })[0]; }
   function partyName(doc) {
     if (doc.type === "purchase" || doc.type === "ret_supplier") {
-      var s = S.db.suppliers.filter(function (x) { return x.id === doc.party; })[0];
+      var s = (S.db.suppliers || []).filter(function (x) { return x.id === doc.party; })[0];
       return s ? s.name : "—";
     }
     if (doc.type === "sale" || doc.type === "ret_customer") {
-      var c = S.db.customers.filter(function (x) { return x.id === doc.party; })[0];
+      var c = (S.db.customers || []).filter(function (x) { return x.id === doc.party; })[0];
       return c ? c.name : "—";
     }
     if (doc.type === "transfer_out" || doc.type === "transfer_in") {
@@ -225,7 +244,7 @@
     return partyName(doc);
   }
   function docItems(doc) {
-    var names = doc.lines.map(function (l) { var it = itemById(l.item); return it ? it.name : ""; }).filter(Boolean);
+    var names = (doc.lines || []).map(function (l) { var it = itemById(l.item); return it ? it.name : ""; }).filter(Boolean);
     if (doc.type === "damage" && names.length) return names[0] + (names.length > 1 ? " +" + (names.length - 1) : "");
     return names.slice(0, 2).join(" · ") + (names.length > 2 ? " +" + (names.length - 2) : "");
   }
@@ -1252,7 +1271,8 @@
   function boot() {
     load();
     if (!location.hash) location.hash = S.user ? "#/" : "#/login";
-    render();
+    /* a render error must never stop the sync: the server copy is what repairs an incomplete local one */
+    try { render(); } catch (e) { if (window.console) console.warn("render failed", e && e.message); }
     /* nothing is pulled from the server before sign-in: the data is per user now */
     var _hasAuth = false;
     try { _hasAuth = !!localStorage.getItem("makhzan_auth"); } catch (e) {}
