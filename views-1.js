@@ -488,7 +488,7 @@
       }
       /* كل الأنواع اللي بتأثر على المخزن: شراء وبيع ومرتجعات وهوالك وتسويات وتحويلات المخازن */
       var MOVES_TYPES = ["purchase", "sale", "ret_supplier", "ret_customer", "damage", "adjust", "transfer_out", "transfer_in"];
-      var types = tab === "in" ? ["purchase", "transfer_in"] : tab === "out" ? ["sale"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : MOVES_TYPES;
+      var types = tab === "in" ? ["purchase", "transfer_in"] : tab === "out" ? ["sale", "transfer_out"] : tab === "ret" ? ["ret_supplier", "ret_customer"] : tab === "damages" ? ["damage"] : MOVES_TYPES;
       var tf = r.q.t || "";
       if (tab === "moves" && tf) types = tf === "transfer" ? ["transfer_in", "transfer_out"] : [tf];
       /* كل حركات المخزن مهما كان نوعها: الكروت فوق بتتحسب من كل الحركات مش من النوع المفلتر */
@@ -507,7 +507,7 @@
 
       var titles = isProdWh
         ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج", damages: "هوالك الإنتاج" }
-        : { in: "مشتريات المخزن", out: "مبيعات المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
+        : { in: "وارد المخزن", out: "صادر المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
       var adds = isProdWh
         ? { damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] }
         : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
