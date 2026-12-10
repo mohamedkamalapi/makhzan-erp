@@ -1476,10 +1476,17 @@
     }
     if (act === "logout") {
       if (e && e.preventDefault) e.preventDefault();
-      confirmDialog({ title: "تسجيل الخروج", text: "متأكد إنك عايز تسجل الخروج من <b>" + esc(S.user ? S.user.name : "") + "</b>؟", ok: "تسجيل الخروج" }).then(function (ok) {
+      var pendOut = 0;
+      try { pendOut = (window.CloudSync && CloudSync.pending) ? CloudSync.pending() : 0; } catch (e8) { pendOut = 0; }
+      var outTxt = pendOut
+        ? " وفي <b>" + pendOut + " حركة</b> لسه ماوصلتش للسيرفر. هتتحفط على الجهاز وترجع تترفع أول ما تدخل تاني بنفس الحساب."
+        : "";
+      confirmDialog({ title: "تسجيل الخروج", text: "متأكد إنك عايز تسجل الخروج من <b>" + esc(S.user ? S.user.name : "") + "</b>؟" + outTxt, ok: "تسجيل الخروج" }).then(function (ok) {
         if (!ok) return;
         /* keep the account list before the local copy goes: it is what the login screen reads */
         try { if (S.db && S.db.users && S.db.users.length) localStorage.setItem(USERS_KEY, JSON.stringify(S.db.users)); } catch (e7) {}
+        /* anything not yet delivered is kept, not thrown away with the local copy */
+        try { if (window.CloudSync && CloudSync.parkOutbox) CloudSync.parkOutbox(); } catch (e9) {}
         setSession(null);
         S.user = null;
         /* cloud is the only source on load: drop the local copy, the queue and the server session, then boot fresh */
@@ -1586,6 +1593,28 @@
   };
 
   /* ---------- boot ---------- */
+  /* A device can keep an old release for days (an installed app that never reloads), and then every fix
+     looks like it never arrived. One quiet check of the live index.html at boot, and a single reload when
+     the server is serving a newer release. */
+  function checkRelease() {
+    try {
+      if (sessionStorage.getItem("makhzan_rel_checked") === "1") return;
+      sessionStorage.setItem("makhzan_rel_checked", "1");
+    } catch (e) { return; }
+    var mine = Number((appVersion() || "").replace(/^v/, ""));
+    if (!mine) return;
+    fetch("./index.html?rel=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var m = /app-core\.js\?v=(\d+)/.exec(t || "");
+        if (!m) return;
+        if (Number(m[1]) > mine) {
+          setTimeout(function () { location.replace(location.pathname + "?u=" + Date.now() + (location.hash || "")); }, 300);
+        }
+      })
+      .catch(function () {});
+  }
+
   function boot() {
     load();
     if (!location.hash) location.hash = S.user ? "#/" : "#/login";
@@ -1595,6 +1624,7 @@
     var _hasAuth = false;
     try { _hasAuth = !!localStorage.getItem("makhzan_auth"); } catch (e) {}
     if (window.CloudSync && _hasAuth) window.CloudSync.start(S, render);
+    checkRelease();
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       /* the worker's URL carries the release, so a new release is a new script:
          the browser installs it at once instead of waiting on its 24h check */

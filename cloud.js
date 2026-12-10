@@ -5,6 +5,7 @@
   var snap = {}, revs = {}, outbox = {}, ready = false;
   var flushing = false, pushTimer = null, pollTimer = null, pendingRender = false;
   var OB_KEY = "makhzan_outbox_v2";
+  var PARK_KEY = "makhzan_parked_v1";   /* movements a device had not delivered when it signed out */
   var POLL_MS = 3000;
   var lastVer = 0;          /* global change counter: polling checks this one small row */
   var lastAt = "";          /* newest row timestamp we already hold: refreshes read only rows newer than this */
@@ -31,8 +32,12 @@
     status = s;
     var el = document.getElementById("sync-chip");
     if (!el) return;
+    var pend = 0;
+    try { pend = Object.keys(outbox).length; } catch (e) { pend = 0; }
     el.className = "sync-chip " + s;
-    el.textContent = s === "offline" ? "غير متصل · شغال محلي" : (s === "syncing" ? "بيزامن…" : "متزامن");
+    if (s === "auth") el.textContent = "انتهت الجلسة · سجّل دخول";
+    else if (s === "offline") el.textContent = "غير متصل · شغال محلي" + (pend ? " · " + pend + " حركة لسه" : "");
+    else el.textContent = s === "syncing" ? "بيزامن…" : "متزامن";
   }
 
   /* ---------- document numbers: one at a time, from the server ---------- */
@@ -701,10 +706,44 @@
     pushTimer = setTimeout(function () { pushTimer = null; sync(); }, 500);
   }
 
+  /* Movements that were still on the device when someone signed out are kept here instead of being
+     thrown away with the local copy, and go back into the queue on the next sign-in of the same account. */
+  function parkOutbox() {
+    var n = 0;
+    try {
+      var keys = Object.keys(outbox);
+      n = keys.length;
+      if (!n) return 0;
+      localStorage.setItem(PARK_KEY, JSON.stringify({ u: authUid || "", at: Date.now(), jobs: outbox }));
+    } catch (e) { return 0; }
+    return n;
+  }
+  function restoreParked() {
+    try {
+      var raw = localStorage.getItem(PARK_KEY);
+      if (!raw) return 0;
+      var p = JSON.parse(raw);
+      if (!p || !p.jobs) { localStorage.removeItem(PARK_KEY); return 0; }
+      if (p.u && authUid && p.u !== authUid) return 0;   /* another account's movements: leave them alone */
+      var n = 0;
+      Object.keys(p.jobs).forEach(function (k) {
+        if (outbox[k]) return;
+        var job = p.jobs[k];
+        if (!job) return;
+        job.needsBase = true;      /* read the server copy first, so nothing is counted twice */
+        outbox[k] = job;
+        n++;
+      });
+      localStorage.removeItem(PARK_KEY);
+      if (n) saveOB();
+      return n;
+    } catch (e) { return 0; }
+  }
   var started = false;
   function start(state, rerenderFn) {
     S = state; rerender = rerenderFn;
     loadOB();
+    restoreParked();
     if (!cfg() || started) return;
     started = true;
     var fromISO = windowFrom(DOCS_DAYS);
@@ -828,11 +867,43 @@
   function ensureToken() {
     if (!authTok) loadAuth();
     if (!authTok) return Promise.resolve(null);
-    if (!authExp || Date.now() < authExp - 120000) return Promise.resolve(authTok);
+    if (authExp && Date.now() < authExp - 120000) return Promise.resolve(authTok);
     return refreshToken();
   }
   loadAuth();
   setInterval(function () { ensureToken(); }, 600000);
+
+  /* A session that expired used to leave the device on "غير متصل" for ever: the first read failed, the
+     device never became ready, and every movement after that stayed on the device. One 401 now refreshes
+     the session and repeats the same call once; if the session cannot be refreshed the chip says so
+     instead of pretending the network is down. */
+  var rawFetch = window.fetch ? window.fetch.bind(window) : null;
+  var refreshing = null;
+  function refreshOnce() {
+    if (!refreshing) {
+      refreshing = refreshToken().then(function (t) { refreshing = null; return t; },
+                                       function () { refreshing = null; return null; });
+    }
+    return refreshing;
+  }
+  if (rawFetch) {
+    window.fetch = function (url, opts) {
+      var mine = false;
+      try { mine = !!base() && String(url).indexOf(base()) === 0; } catch (e) { mine = false; }
+      if (!mine) return rawFetch(url, opts);
+      return rawFetch(url, opts).then(function (r) {
+        if (r.status !== 401) return r;
+        return refreshOnce().then(function (t) {
+          if (!t) { setStatus("auth"); return r; }
+          var o = {};
+          for (var k in (opts || {})) o[k] = opts[k];
+          o.headers = hdr(o.headers);
+          setTimeout(function () { try { flush(); } catch (e) {} }, 60);
+          return rawFetch(url, o);
+        });
+      });
+    };
+  }
   function profile() {
     if (!authTok || !authUid) return Promise.resolve(null);
     return fetch(base() + "profiles?select=username,name,role,home_wh,edit_whs,view_whs&id=eq." + authUid, { headers: hdr(authHeader()) })
@@ -971,6 +1042,7 @@
     docsFrom: function () { return docsFrom; },
     docsWindowDays: function () { return DOCS_DAYS; },
     login: login, profile: profile, signOut: signOut, ensureToken: ensureToken,
+    parkOutbox: parkOutbox, restoreParked: restoreParked,
     transferReceive: function (id) { return rpcCall("transfer_receive", { p_id: id }); },
     addParty: addParty, updateParty: updateParty, deleteParty: deleteParty, auditFeed: auditFeed, auditUsers: auditUsers,
     _slices: slices, _assemble: assemble

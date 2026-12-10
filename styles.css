@@ -294,7 +294,7 @@ button{font-family:inherit;font-size:inherit}
 .x-btn svg{width:15px;height:15px}
 
 /* toast */
-.toast-wrap{position:fixed;inset-inline:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:120;pointer-events:none}
+.toast-wrap{position:fixed;left:0;right:0;inset-inline:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:120;pointer-events:none}
 .toast{
   background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:12.5px;font-weight:700;
   box-shadow:0 12px 30px rgba(12,21,38,.24);animation:toastIn .2s ease;max-width:88vw;
@@ -376,14 +376,17 @@ button{font-family:inherit;font-size:inherit}
      what showed up as a dark flash). it always takes the whole screen height and keeps
      clear of the notch and the home bar. */
   .sidebar{
-    position:fixed;top:0;bottom:0;inset-inline-start:0;width:290px;
+    position:fixed;top:0;bottom:0;right:0;left:auto;inset-inline-start:0;width:290px;
     height:100%;height:100dvh;
     padding-top:calc(18px + env(safe-area-inset-top));
     padding-bottom:calc(14px + env(safe-area-inset-bottom));
     transform:translateX(100%);transition:none;border:0;box-shadow:none;
     -webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform;
+    /* a closed menu is not painted and cannot receive a tap: the menu button under it
+       always gets the press, whatever the phone thinks about the panel's position */
+    visibility:hidden;pointer-events:none;
   }
-  .sidebar.open{transform:translateX(0)}
+  .sidebar.open{transform:translateX(0);visibility:visible;pointer-events:auto}
   /* no dark layer behind the menu at all: a tap anywhere outside closes it, and nothing
      is painted over the page */
   .scrim{display:none!important}
@@ -397,7 +400,7 @@ button{font-family:inherit;font-size:inherit}
   .wh-grid{grid-template-columns:1fr}
   .row-2,.row-3{grid-template-columns:1fr}
   .mobile-nav{
-    display:flex;position:fixed;inset-inline:0;bottom:0;z-index:35;background:rgba(255,255,255,.94);
+    display:flex;position:fixed;left:0;right:0;inset-inline:0;bottom:0;z-index:35;background:rgba(255,255,255,.94);
     backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom));
   }
   .mobile-nav a{
@@ -622,7 +625,7 @@ button{font-family:inherit;font-size:inherit}
 .topbar .lang-btn{font-size:12px;font-weight:800;letter-spacing:.3px;min-width:40px;color:var(--brand-ink)}
 .topbar-actions{display:flex;align-items:center;gap:6px}
 @media (max-width:920px){
-  html[dir="ltr"] .sidebar{transform:translateX(-100%)}
+  html[dir="ltr"] .sidebar{left:0;right:auto;transform:translateX(-100%)}
   html[dir="ltr"] .sidebar.open{transform:none}
 }
 html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
@@ -1428,4 +1431,11 @@ a.row{text-decoration:none;color:inherit}
   }
   .page-actions{order:9;flex:1 1 100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .page-actions .btn{flex:0 1 auto;min-width:0}
+}
+
+/* ============ phone: keep the header clear of the notch and the bar clear of the home indicator ============ */
+@media (max-width:920px){
+  .topbar{padding-top:calc(12px + env(safe-area-inset-top))}
+  .content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .mobile-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
 }
