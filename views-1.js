@@ -246,7 +246,9 @@
         done();
         return;
       }
-      if (res && res.badCredentials) { fail(); return; }
+      /* the sign-in account may not exist on the auth server while the app's own user list does:
+         a rejected auth attempt falls back to the user list that was just read from the server */
+      if (res && res.badCredentials) { localCheck(); return; }
       localCheck();
     }).catch(function () { localCheck(); });
   };

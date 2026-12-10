@@ -458,8 +458,31 @@
     step();
   }
 
+  /* a device holding an empty copy must never push it over real data on the server */
+  function serverHasData() {
+    for (var k in snap) { if (k.indexOf("it/") === 0 || k.indexOf("doc/") === 0) return true; }
+    try {
+      var meta = snap["state/meta"] ? JSON.parse(snap["state/meta"]) : null;
+      if (meta && (meta.users || []).length) return true;
+    } catch (e) {}
+    return false;
+  }
+  function localIsEmpty() {
+    var d = (S && S.db) ? S.db : {};
+    return !(d.items || []).length && !(d.users || []).length;
+  }
+  var emptyRefusedAt = 0;
+
   function sync() {
     if (!cfg() || !ready) return;
+    if (localIsEmpty() && serverHasData()) {
+      if (Date.now() - emptyRefusedAt > 60000) {
+        emptyRefusedAt = Date.now();
+        toast("النسخة اللي على الجهاز ده فاضية — اترفض رفعها فوق بيانات السيرفر، وتم التحديث من السيرفر");
+        pullAll();
+      }
+      return;
+    }
     var now = slices(S.db);
     var dirty = false;
     Object.keys(now).forEach(function (k) {
