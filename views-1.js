@@ -68,11 +68,14 @@
     opts = opts || {};
     var m = A.docMeta(doc.type);
     var w = A.whById(doc.wh);
+    var wids = [];
+    (doc.lines || []).forEach(function (l) { var id = l.wh || doc.wh; if (wids.indexOf(id) === -1) wids.push(id); });
+    var wLabel = wids.length > 1 ? wids.length + " \u0645\u062e\u0627\u0632\u0646" : (w ? w.name : "");
     var qty = doc.lines.reduce(function (s, l) { return s + l.qty; }, 0);
     return '<div class="row" data-act="doc-open" data-id="' + doc.id + '">' +
       '<span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
       '<div class="grow"><div class="title">' + esc(A.docHead(doc)) + "</div>" +
-        '<div class="sub"><span class="num">' + A.docNo(doc) + "</span>" + (doc.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "<span>·</span>" + (A.docHasParty(doc) ? "<span>" + esc(A.partyName(doc)) + "</span><span>·</span>" : "") + "<span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
+        '<div class="sub"><span class="num">' + A.docNo(doc) + "</span>" + (doc.cancelled ? ' <span class="chip red">\u0645\u0644\u063a\u064a</span>' : "") + "<span>·</span>" + (A.docHasParty(doc) ? "<span>" + esc(A.partyName(doc)) + "</span><span>·</span>" : "") + "<span>" + esc(wLabel) + "</span><span>·</span><span>" + A.relDays(doc.date) + "</span></div></div>" +
       '<div class="end"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div>' +
       "</div>";
   }
@@ -90,7 +93,7 @@
     A.openModal({
       title: A.docLabel(doc) + " · " + A.docNo(doc),
       body:
-        '<div class="dl" style="margin-bottom:14px"><dt>المخزن</dt><dd>' + esc(w ? w.name : "") + "</dd>" +
+        '<div class="dl" style="margin-bottom:14px"><dt>' + (multiWh ? "المخازن" : "المخزن") + "</dt><dd>" + esc(multiWh ? doc.lines.map(function (l) { return (A.whById(A.lineWh(doc, l)) || {}).name || ""; }).filter(function (x, k, a) { return a.indexOf(x) === k; }).join(" · ") : (w ? w.name : "")) + "</dd>" +
         "<dt>" + A.partyLabel(doc) + "</dt><dd>" + esc(A.partyName(doc)) + "</dd>" +
         "<dt>التاريخ</dt><dd>" + A.fmtDate(doc.date) + "</dd>" +
         "<dt>الملاحظة</dt><dd>" + esc(doc.note || "—") + "</dd>" +
