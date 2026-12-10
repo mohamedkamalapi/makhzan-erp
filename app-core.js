@@ -696,13 +696,16 @@
   function secLevel(u, key) {
     if (!u) return "none";
     if (u.role === "owner") return "edit";
+    var lvl = "none";
     if (u.sections) {
       var v = u.sections[key];
-      if (v === "edit") return "edit";
-      if (v === "view") return "view";
-      return "none";
+      lvl = v === "edit" ? "edit" : (v === "view" ? "view" : "none");
+    } else {
+      lvl = (u.perms || []).indexOf(key) > -1 ? "edit" : "none";
     }
-    return (u.perms || []).indexOf(key) > -1 ? "edit" : "none";
+    /* المحاسب عرض بس: مايقدرش يعدل ولا يضيف، بيفتح ويقرأ */
+    if (u.role === "accountant" && lvl === "edit") return "view";
+    return lvl;
   }
   function can(perm) { return secLevel(S.user, perm) !== "none"; }
   /* التقارير: المالك والمحاسب والإنتاج (قرار أستاذ محمد) — أمين المخزن مايشوفهاش */
