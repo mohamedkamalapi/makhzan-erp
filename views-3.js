@@ -1174,7 +1174,7 @@
       blocks.push(["\u0625\u0644\u0649 \u0645\u062e\u0632\u0646", nm(dstWh)]);
     } else {
       if (show("wh")) blocks.push(["\u0627\u0644\u0645\u062e\u0632\u0646", dwh ? dwh.name : "\u2014"]);
-      if (doc.type !== "damage" && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
+      if (A.docHasParty(doc) && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
     }
     if (show("date")) blocks.push(["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(doc.date)]);
     blocks.push(["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(doc.lines.length) + " \u0635\u0646\u0641"]);
