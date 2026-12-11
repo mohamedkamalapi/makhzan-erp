@@ -3,6 +3,7 @@
 (function () {
   var S = null, rerender = null;
   var snap = {}, revs = {}, outbox = {}, ready = false;
+  var bootItems = {};   /* item ids this device already held when it opened: never push them as new */
   var flushing = false, pushTimer = null, pollTimer = null, pendingRender = false;
   var OB_KEY = "makhzan_outbox_v2";
   var PARK_KEY = "makhzan_parked_v1";   /* movements a device had not delivered when it signed out */
@@ -515,6 +516,9 @@
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
       var job = { v: now[k], base: snap[k] ? JSON.parse(snap[k]) : null };
+      /* an item row the server never had, that this device already held when it opened, is a stale or
+         demo copy: pushing it put demo items into the real data. Only items created on this device go up. */
+      if (k.indexOf("it/") === 0 && revs[k] === undefined && bootItems[k.slice(3)]) return;
       if (k.indexOf("doc/") === 0 && window.App && App.balDelta) {
         if (job.base) { job.inc = App.balDelta(job.base, now[k]); applyBalInc(job.inc); }
         /* a document we never read from the server: never send its movement blind. A device holding an old
@@ -745,6 +749,7 @@
   var started = false;
   function start(state, rerenderFn) {
     S = state; rerender = rerenderFn;
+    try { ((state && state.db && state.db.items) || []).forEach(function (it) { if (it && it.id) bootItems[it.id] = 1; }); } catch (eB) {}
     loadOB();
     restoreParked();
     if (!cfg() || started) return;
