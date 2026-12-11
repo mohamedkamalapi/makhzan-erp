@@ -423,7 +423,7 @@
   }
 
   function flush() {
-    if (flushing || !cfg()) return;
+    if (flushing || !cfg() || !authTok) return;
     var keys = Object.keys(outbox);
     if (!keys.length) { setStatus("ok"); return; }
     if (navigator.onLine === false) { setStatus("offline"); return; }
@@ -487,7 +487,9 @@
   var emptyRefusedAt = 0;
 
   function sync() {
-    if (!cfg() || !ready) return;
+    /* never write without a signed-in session: a device that is not signed in holds the demo seed,
+       and pushing it put demo items into the real data (the server accepts new rows, not updates) */
+    if (!cfg() || !ready || !authTok) return;
     if (localIsEmpty() && serverHasData()) {
       if (Date.now() - emptyRefusedAt > 60000) {
         emptyRefusedAt = Date.now();
