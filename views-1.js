@@ -684,7 +684,7 @@
         }).join("");
     }).join("");
 
-    var cards = '<div class="mobile-cards' + (cardMode ? " items-cards" : "") + '">' + groups.map(function (g) {
+    var cards = '<div class="mobile-cards mc-grid' + (cardMode ? " items-cards" : "") + '">' + groups.map(function (g) {
       return '<div class="cat-head"><span class="bar"></span>' + esc(g.name) + '<span class="ccount">' + g.items.length + "</span></div>" +
         g.items.map(function (i) {
           var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);

@@ -1669,3 +1669,14 @@ html{--mz-zoom:1}
 /* a filter must never hide items silently */
 .hid-chip{font:inherit;font-size:11px;font-weight:800;color:#8A5B00;background:#FFF4D6;border:1px solid #F2D48A;border-radius:999px;padding:3px 10px;cursor:pointer}
 .hid-chip:hover{background:#FFE9B0}
+
+/* ---------- cards always sit side by side across the width, never one long column ---------- */
+.mobile-cards.items-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:9px}
+@media (max-width:920px){
+  .mobile-cards.mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px}
+}
+@media (max-width:520px){
+  .mobile-cards.mc-grid,.mobile-cards.items-cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+.count-rows.cards{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+@media (max-width:700px){.count-rows.cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}

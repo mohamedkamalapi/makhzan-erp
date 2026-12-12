@@ -1548,11 +1548,11 @@
     window.PS.print({
       org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: window.PS ? window.PS.logoImg() : "",
       title: "جرد رقم " + c.no, codeLabel: "المخزن", code: esc(w ? w.name : ""),
-      blocks: [["المخزن", esc(w ? w.name : "")], ["التاريخ", A.fmtDate(c.date)], ["عدد الأصناف", fmt(lines.length) + " صنف"],
+      blocks: [["المخزن", esc(w ? w.name : "")], ["التاريخ", A.fmtDate(c.date) + " · " + A.fmtClock()], ["عدد الأصناف", fmt(lines.length) + " صنف"],
         ["زيادة", fmt(st.plus) + " قطعة"], ["عجز", fmt(st.minus) + " قطعة"], ["صافي الفرق", diffText(st.net) + " قطعة"]],
       cols: ["#", "الصنف", "الكود", "الباركود", "الإنتاج", "الانتهاء", "النظام", "الفعلي", "الفرق", "كرتونة", "علبة", "قطعة"],
       rows: rows, total: "صافي الفرق " + diffText(st.net) + " قطعة",
-      footLine: esc(S.db.org.name) + " · جرد رقم " + c.no + " · " + A.fmtDate(c.date),
+      footLine: esc(S.db.org.name) + " · جرد رقم " + c.no + " · " + A.fmtDate(c.date) + " · " + A.fmtClock(),
       landscape: true, perPage: 18
     });
   };
