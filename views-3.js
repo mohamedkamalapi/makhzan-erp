@@ -137,14 +137,16 @@
   function countById(id) { return (S.db.counts || []).filter(function (c) { return c.id === id; })[0]; }
   function countDiff(l) { return l.act === null || l.act === undefined ? null : (l.act - l.sys); }
   function countStats(c) {
-    var done = 0, plus = 0, minus = 0;
+    var done = 0, plus = 0, minus = 0, marked = 0;
     (c.lines || []).forEach(function (l) {
       var d = countDiff(l);
+      /* «اتجرد» يعني الصنف اتعلّم أو اتكتب فيه رقم - ده اللي بيقارنه بورقته */
+      if (l.mk || d !== null) marked++;
       if (d === null) return;
       done++;
       if (d > 0) plus += d; else if (d < 0) minus += -d;
     });
-    return { done: done, plus: plus, minus: minus, total: (c.lines || []).length, net: plus - minus };
+    return { done: marked, counted: done, marked: marked, plus: plus, minus: minus, total: (c.lines || []).length, net: plus - minus };
   }
   A.countStats = countStats;
   function diffText(d) { return d === null ? "—" : d > 0 ? "+" + fmt(d) : d < 0 ? "−" + fmt(-d) : "0"; }
@@ -222,7 +224,8 @@
         "</div></div>";
 
     html += '<div class="kpis compact4">' +
-      '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div></div>' +
+      '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div>' +
+        '<div class="ck-prog"><i id="k-prog" style="width:' + (st.total ? Math.round(st.done * 100 / st.total) : 0) + '%"></i></div></div>' +
       '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "plus") + "</div>" +
       '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "minus") + "</div>" +
       '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net" style="color:var(--brand)">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net", st.net) + "</div>" +
@@ -250,7 +253,9 @@
       (lines.length ? lines.map(function (l) {
         var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
         var d = countDiff(l);
-        return '<div class="count-row" data-item="' + l.item + '">' +
+        var mk = !!(l.mk || (l.act !== null && l.act !== undefined));
+        return '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
+          '<button type="button" class="ck' + (mk ? " on" : "") + '" data-act="count-mark" data-id="' + c.id + '" data-item="' + l.item + '" title="تم جرده" aria-pressed="' + (mk ? "true" : "false") + '">' + icon("check") + "</button>" +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
           '<div class="cr-dates">' +
             '<span class="d' + (it.prod ? "" : " none") + '"><i>إنتاج</i><b class="num">' + (it.prod ? A.fmtDateShort(it.prod) : "غير مسجل") + "</b></span>" +
@@ -296,7 +301,15 @@
           if (!line) return;
           var raw = this.value.replace(/[^\d]/g, "");
           line.act = raw === "" ? null : parseInt(raw, 10);
+          if (raw !== "") line.mk = true;
           var row = this.parentNode.parentNode;
+          var ckb = row ? row.querySelector(".ck") : null;
+          if (ckb) {
+            var on = !!(line.mk || line.act !== null);
+            ckb.className = "ck" + (on ? " on" : "");
+            ckb.setAttribute("aria-pressed", on ? "true" : "false");
+            row.className = "count-row" + (on ? " ckd" : "");
+          }
           var eqEl = this.parentNode.querySelector(".cr-eq");
           if (eqEl) eqEl.textContent = raw === "" ? "—" : countEq(A.itemById(line.item) || {}, parseInt(raw, 10) || 0);
           var dEl = row.querySelector(".count-diff");
@@ -306,6 +319,8 @@
           var s2 = countStats(c);
           var set = function (id, v) { var e2 = document.getElementById(id); if (e2) e2.textContent = v; };
           set("k-done", fmt(s2.done));
+          var pb = document.getElementById("k-prog");
+          if (pb) pb.style.width = (s2.total ? Math.round(s2.done * 100 / s2.total) : 0) + "%";
           set("k-plus", fmt(s2.plus));
           set("k-minus", fmt(s2.minus));
           set("k-net", (s2.net > 0 ? "+" : s2.net < 0 ? "−" : "") + fmt(Math.abs(s2.net)));
@@ -314,6 +329,18 @@
       }
     };
     return { html: A.shell("", esc(w.name), html), after: after };
+  };
+
+  /* علامة «تم جرده» على الصنف: بتتحفظ مع المسودة وتظهر على الموبايل والديسكتوب */
+  ACT["count-mark"] = function (el) {
+    var c = countById(el.getAttribute("data-id"));
+    if (!c || c.status !== "draft") return;
+    var itemId = el.getAttribute("data-item");
+    var line = (c.lines || []).filter(function (x) { return x.item === itemId; })[0];
+    if (!line) return;
+    line.mk = !line.mk;
+    A.save();
+    cReRender();
   };
 
   ACT["count-item-quick"] = function (el) {

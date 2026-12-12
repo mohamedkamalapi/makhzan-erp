@@ -1636,3 +1636,16 @@ html{--mz-zoom:1}
 .ps-pages .sheet:last-child{margin-bottom:0}
 @media (max-width:860px){.ps-pages{padding:10px 6px 30px}.ps-pages .sheet{width:100%}}
 @media print{.ps-preview{display:none!important}}
+
+/* ---------- the count screen: a tick on every item, and a progress bar ---------- */
+.count-rows .ck{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--faint);display:grid;place-items:center;padding:0;cursor:pointer;flex:0 0 auto}
+.count-rows .ck svg{width:15px;height:15px}
+.count-rows .ck:hover{border-color:var(--green);color:var(--green)}
+.count-rows .ck.on{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 3px 10px rgba(15,157,88,.35)}
+.count-rows.rows .count-row{grid-template-columns:34px minmax(0,430px) 74px 104px 52px}
+.count-rows.cards .count-row{grid-template-columns:34px 1fr 74px 46px}
+.count-rows.cards .cr-main{grid-column:2/-1}
+.count-rows .count-row.ckd{background:var(--green-soft);border-color:#CBEBD9}
+.ck-prog{height:6px;border-radius:999px;background:var(--soft);margin-top:7px;overflow:hidden}
+.ck-prog i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .2s ease}
+@media (max-width:700px){.count-rows.rows .count-row{grid-template-columns:30px minmax(0,1fr) 68px 88px 46px}}
