@@ -1015,6 +1015,10 @@ a.row{text-decoration:none;color:inherit}
 .count-diff{width:46px;flex:0 0 auto;text-align:center;font-weight:800;font-size:12px;border-radius:8px;padding:5px 0;background:var(--soft);color:var(--muted)}
 .count-diff.plus{background:var(--green-soft);color:var(--green)}
 .count-diff.minus{background:var(--red-soft);color:var(--red)}
+.cr-eq{font-size:9.5px;color:var(--muted);margin-top:2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-in-wrap{flex:0 0 auto;display:flex;flex-direction:column;align-items:center}
+.cr-in-wrap .cr-eq{max-width:96px;text-align:center;white-space:normal}
+.count-rows.cards .cr-in-wrap{justify-self:end}
 @media (max-width:520px){
   .seg.wh-seg a{padding:9px 3px;font-size:10.5px;line-height:1.15}
 }

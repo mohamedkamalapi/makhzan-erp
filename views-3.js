@@ -147,6 +147,11 @@
   }
   A.countStats = countStats;
   function diffText(d) { return d === null ? "—" : d > 0 ? "+" + fmt(d) : d < 0 ? "−" + fmt(-d) : "0"; }
+  /* a count line reads in cartons, boxes and pieces, like the items screen */
+  function countEq(it, qty) {
+    var p = A.parts(it, Number(qty) || 0);
+    return fmt(p.cartons) + " كرتونة · " + fmt(p.boxes) + " علبة · " + fmt(p.pieces) + " قطعة";
+  }
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
 
   V.count = function (r) {
@@ -212,11 +217,14 @@
         var d = countDiff(l);
         return '<div class="count-row" data-item="' + l.item + '">' +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
-          '<div class="cr-sub num">' + esc(it.barcode || "") + (it.code ? " · " + esc(it.code) : "") + (it.exp ? " · " + A.expDate(it) : "") + "</div></div>" +
+          '<div class="cr-sub num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + (it.exp ? " · " + A.expDate(it) : "") + "</div>" +
+          '<div class="cr-eq num">النظام: ' + fmt(l.sys) + " = " + countEq(it, l.sys) + "</div></div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit
-            ? '<input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">'
-            : '<div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>") +
+            ? '<div class="cr-in-wrap"><input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">' +
+              '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>"
+            : '<div class="cr-in-wrap"><div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>" +
+              '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>") +
           '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div>";
       }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div></div>";
 
@@ -239,7 +247,9 @@
           if (!line) return;
           var raw = this.value.replace(/[^\d]/g, "");
           line.act = raw === "" ? null : parseInt(raw, 10);
-          var row = this.parentNode;
+          var row = this.parentNode.parentNode;
+          var eqEl = this.parentNode.querySelector(".cr-eq");
+          if (eqEl) eqEl.textContent = raw === "" ? "—" : countEq(A.itemById(line.item) || {}, parseInt(raw, 10) || 0);
           var dEl = row.querySelector(".count-diff");
           var d = countDiff(line);
           dEl.className = "count-diff " + diffCls(d);
