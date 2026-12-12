@@ -1551,6 +1551,21 @@
       return m ? Number(m[1]) : 0;
     } catch (e) { return 0; }
   }
+  /* anything the user is in the middle of typing: a new version must never throw it away */
+  var __dirty = false;
+  function markDirty(v) { __dirty = v !== false; }
+  function isEditing() {
+    try { if (__dirty) return true; var r = route(); return r && (r.name === "count" || r.name === "item-new" || r.name === "new-doc"); } catch (e) { return __dirty; }
+  }
+  function showVersionBanner(v) {
+    if (document.getElementById("ver-banner")) return;
+    var d = document.createElement("div");
+    d.id = "ver-banner";
+    d.className = "ver-banner no-print";
+    d.innerHTML = '<span>في نسخة جديدة من البرنامج (' + esc(String(v)) + ') — التحديث دلوقتي هيقفل الشاشة اللي بتشتغل فيها.</span>' +
+      '<button type="button" class="btn sm primary" data-act="ver-reload">تحديث الآن</button>';
+    document.body.appendChild(d);
+  }
   var _verBusy = false;
   function checkNewVersion() {
     if (_verBusy || document.hidden) return;
@@ -1563,11 +1578,15 @@
         if (!t) return;
         var m = t.match(/app-core\.js\?v=(\d+)/);
         if (!m) return;
-        if (Number(m[1]) > cur) { location.reload(); }
+        if (Number(m[1]) <= cur) return;
+        /* مش بنعمل reload لوحده وهو بيكتب في الجرد: بنعرض شريط ونستنى هو يختار */
+        if (isEditing()) { showVersionBanner(m[1]); return; }
+        location.reload();
       })
       .catch(function () {})
       .then(function () { _verBusy = false; });
   }
+  ACTIONS["ver-reload"] = function () { location.reload(); };
   setInterval(checkNewVersion, 45000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) checkNewVersion(); });
   setTimeout(checkNewVersion, 8000);
@@ -1783,7 +1802,7 @@
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,
     expState: expState, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses, defaultWh: defaultWh,
-    icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog,
+    icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog, markDirty: markDirty, isEditing: isEditing,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
     roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, canReports: canReports, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };

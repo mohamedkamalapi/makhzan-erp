@@ -135,6 +135,40 @@
   var cScrollY = 0, cRestore = false;
   function cReRender() { cScrollY = window.scrollY; cRestore = true; A.render(); }
   function countById(id) { return (S.db.counts || []).filter(function (c) { return c.id === id; })[0]; }
+  /* نسخة أمان محلية من اللي بيكتبه: لو الصفحة اتقفلت أو اتحدّثت، اللي كتبه يرجع بدل ما يضيع */
+  function rescueKey(id) { return "makhzan_count_rescue_" + id; }
+  function saveRescue(c) {
+    try {
+      var v = {}, m = {};
+      (c.lines || []).forEach(function (l) {
+        if (l.act !== null && l.act !== undefined) v[l.item] = l.act;
+        if (l.mk) m[l.item] = 1;
+      });
+      localStorage.setItem(rescueKey(c.id), JSON.stringify({ ts: Date.now(), v: v, m: m }));
+    } catch (e) {}
+  }
+  function clearRescue(id) { try { localStorage.removeItem(rescueKey(id)); } catch (e) {} }
+  function restoreRescue(c) {
+    var raw = null;
+    try { raw = localStorage.getItem(rescueKey(c.id)); } catch (e) {}
+    if (!raw) return 0;
+    var o = null;
+    try { o = JSON.parse(raw); } catch (e) { return 0; }
+    if (!o || !o.v) return 0;
+    var back = 0;
+    (c.lines || []).forEach(function (l) {
+      if ((l.act === null || l.act === undefined) && o.v[l.item] !== undefined && o.v[l.item] !== null) {
+        l.act = o.v[l.item];
+        l.mk = true;
+        back++;
+      } else if (o.m && o.m[l.item] && !l.mk && (l.act === null || l.act === undefined)) {
+        l.mk = true;
+      }
+    });
+    if (back) { try { A.save(); } catch (e) {} }
+    return back;
+  }
+
   function countDiff(l) { return l.act === null || l.act === undefined ? null : (l.act - l.sys); }
   function countStats(c) {
     var done = 0, plus = 0, minus = 0, marked = 0;
@@ -192,6 +226,10 @@
     }
     var w = A.whById(c.wh);
     var draft = c.status === "draft";
+    if (draft) {
+      var back = restoreRescue(c);
+      if (back) setTimeout(function () { A.toast("اترجعت " + back + " صنف كنت كتبتهم قبل تحديث الصفحة", "ok"); }, 400);
+    }
     var canEdit = A.canEditWh(c.wh) && draft;
     /* the box keeps exactly what he typed (spaces too); trimming and word-splitting happen only for matching */
     var qRaw = String(cQ || "");
@@ -318,6 +356,8 @@
           dEl.textContent = diffText(d);
           var s2 = countStats(c);
           var set = function (id, v) { var e2 = document.getElementById(id); if (e2) e2.textContent = v; };
+          A.markDirty(true);
+          saveRescue(c);
           set("k-done", fmt(s2.done));
           var pb = document.getElementById("k-prog");
           if (pb) pb.style.width = (s2.total ? Math.round(s2.done * 100 / s2.total) : 0) + "%";
@@ -339,6 +379,8 @@
     var line = (c.lines || []).filter(function (x) { return x.item === itemId; })[0];
     if (!line) return;
     line.mk = !line.mk;
+    A.markDirty(true);
+    saveRescue(c);
     A.save();
     cReRender();
   };
@@ -378,6 +420,8 @@
     var c = countById(el.getAttribute("data-id"));
     if (!c) return;
     A.save();
+    A.markDirty(false);
+    clearRescue(c.id);
     A.toast("اتحفظ الجرد كمسودة", "ok");
     A.go("#/wh/" + c.wh + "?tab=count");
   };
@@ -398,6 +442,8 @@
     };
     S.db.docs.push(doc);
     c.status = "settled"; c.docId = doc.id;
+    A.markDirty(false);
+    clearRescue(c.id);
     A.save(); A.invalidate();
     A.toast("اتعملت التسوية " + A.docNo(doc), "ok");
     A.go("#/wh/" + c.wh + "?tab=count");
