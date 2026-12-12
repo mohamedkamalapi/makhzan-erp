@@ -500,6 +500,23 @@
       return;
     }
     var now = slices(S.db);
+    /* a device holding an older account list must never wipe a password the server already has */
+    try {
+      var localMeta = now["state/meta"], snapMeta = snap["state/meta"] ? JSON.parse(snap["state/meta"]) : null;
+      if (localMeta && snapMeta && localMeta.users && snapMeta.users) {
+        var byName = {};
+        snapMeta.users.forEach(function (u) { if (u && u.username) byName[String(u.username).toLowerCase()] = u; });
+        localMeta.users = localMeta.users.map(function (u) {
+          var sv = u && u.username ? byName[String(u.username).toLowerCase()] : null;
+          if (sv && sv.pwHash && !u.pwHash) {
+            var cp = JSON.parse(JSON.stringify(u));
+            cp.pwHash = sv.pwHash; cp.pwSalt = sv.pwSalt; cp.pwAlgo = sv.pwAlgo;
+            return cp;
+          }
+          return u;
+        });
+      }
+    } catch (eU) {}
     var dirty = false;
     Object.keys(now).forEach(function (k) {
       if (k === "state/meta") return;
