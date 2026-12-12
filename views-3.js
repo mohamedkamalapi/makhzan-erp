@@ -1718,7 +1718,13 @@
     if (tdoc) {
       tdoc.trStatus = "received";
       tdoc.receivedAt = A.nowStamp();
-      tdoc.lines = tdoc.lines.map(function (l, k) { return { item: l.item, dst: mapped[k] || l.item, qty: l.qty, batch: l.batch || "" }; });
+      /* the batch travels with its own production and expiry dates, not the destination item's */
+      tdoc.lines = tdoc.lines.map(function (l, k) {
+        var row = { item: l.item, dst: mapped[k] || l.item, qty: l.qty, batch: l.batch || "" };
+        if (l.pdate) row.pdate = l.pdate;
+        if (l.pexp) row.pexp = l.pexp;
+        return row;
+      });
     }
     t.status = "received"; t.by2 = S.user.name; t.actAt = A.todayISO(); t.actTime = A.nowStamp();
     A.save(); if (A.invalidate) A.invalidate();

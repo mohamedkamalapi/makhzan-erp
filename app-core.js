@@ -450,9 +450,14 @@
   function batchInfo(itemId, whId) {
     var list = balBatches(itemId, whId), it = itemById(itemId) || {}, meta = {};
     (S.db.docs || []).forEach(function (d) {
+      var isTr = d.type === "transfer" && d.trStatus === "received";
       (d.lines || []).forEach(function (l) {
-        if (l.item !== itemId || !l.batch) return;
-        if ((l.wh || d.wh) !== whId) return;
+        if (!l.batch) return;
+        /* the source side of a movement, and the receiving side of a transfer:
+           a batch keeps its production and expiry dates in the warehouse it moved to */
+        var mine = (l.item === itemId && (l.wh || d.wh) === whId) ||
+                   (isTr && l.dst && l.dst === itemId && d.party === whId);
+        if (!mine) return;
         var m = meta[l.batch] || (meta[l.batch] = {});
         if (l.pdate) m.pdate = l.pdate;
         if (l.pexp) m.pexp = l.pexp;
