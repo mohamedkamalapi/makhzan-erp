@@ -635,6 +635,8 @@
     return /^#[0-9A-Fa-f]{6}$/.test(c || "") ? c : "#C0313A";
   }
   function expState(item) {
+    /* صنف من غير تاريخ انتهاء: حالة عربية واضحة، مش NaN */
+    if (!item || !item.exp) return { tone: "muted", label: "بدون تاريخ انتهاء", cls: "line", days: null };
     var d = daysLeft(item.exp);
     var T = expiryLimits();
     var W = expiryWarnDays();

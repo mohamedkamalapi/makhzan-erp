@@ -366,7 +366,7 @@
             '<span class="small muted num" style="display:block;font-weight:600">' + esc(i.code || "") + "</span></span>" +
           '<span class="small num" style="min-width:86px;text-align:center">' + fmt(q) + " قطعة</span>" +
           '<span class="small muted num" style="min-width:92px;text-align:center">' + A.expDate(i) + "</span>" +
-          '<span class="chip ' + ex.cls + '">' + (ex.days < 0 ? "منتهي" : "باقي " + fmt(ex.days) + " يوم") + "</span></a>";
+          '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span></a>";
       }).join("") + "</div>" : "") + "</div></div>";
 
     html += '<div class="section-title"><h2>المخازن</h2><span class="spacer"></span><span class="small muted">' + whs.length + " مخازن</span></div>";
