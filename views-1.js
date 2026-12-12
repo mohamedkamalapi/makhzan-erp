@@ -454,6 +454,7 @@
       ? '<div class="xl-mini">' +
           '<button class="btn sm ghost" data-act="items-view" title="تبديل العرض">' + icon("layers") + (A.itemsView() === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
           '<button class="btn sm primary" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة</button>" +
+          '<button class="btn sm" data-act="xl-items-pdf-file" data-wh="' + w.id + '">' + icon("download") + "PDF</button>" +
           '<button class="btn sm ghost" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "إكسل</button>" +
         "</div>"
       : "";

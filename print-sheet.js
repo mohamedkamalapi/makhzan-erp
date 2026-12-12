@@ -47,8 +47,29 @@
     return "@page{size:A4" + (landscape ? " landscape" : "") + ";margin:9mm}" + BASE;
   }
 
+  /* اللوجو بيتحول مرة واحدة لـdata URI ويتحط جوه الورقة نفسها:
+     كده بيطلع في الطباعة وفي الـPDF مهما كان النت أو المسار */
+  var LOGO_URI = "";
+  function primeLogo() {
+    if (LOGO_URI) return Promise.resolve(LOGO_URI);
+    return fetch("logo-mark.png", { cache: "force-cache" })
+      .then(function (r) { if (!r.ok) throw new Error("logo " + r.status); return r.blob(); })
+      .then(function (b) {
+        return new Promise(function (res) {
+          var f = new FileReader();
+          f.onload = function () { LOGO_URI = String(f.result || ""); res(LOGO_URI); };
+          f.onerror = function () { res(""); };
+          f.readAsDataURL(b);
+        });
+      })
+      .catch(function () { return ""; });
+  }
+  function logoImg() {
+    return '<img class="inv-logo-img" src="' + (LOGO_URI || "logo-mark.png") + '" width="42" height="42" alt="" ' +
+      'style="width:42px;height:42px;object-fit:contain;display:block">';
+  }
   function head(o) {
-    return '<div class="inv-top"><div class="inv-brand"><div class="inv-logo">' + (o.logo || "") + "</div>" +
+    return '<div class="inv-top"><div class="inv-brand"><div class="inv-logo">' + (o.logo || logoImg()) + "</div>" +
       "<div><b>" + (o.org || "") + "</b><span>" + (o.sub || "") + "</span></div></div>" +
       '<div class="inv-title"><h2>' + (o.title || "") + "</h2>" +
       (o.code ? '<div class="inv-code"><span>' + (o.codeLabel || "كود") + "</span><b>" + o.code + "</b></div>" : "") +
@@ -103,6 +124,47 @@
     }).join("");
   }
 
+  /* الطباعة الحقيقية: بنطبع الورقة لوحدها في إطار مخفي، من غير أي حاجة من الشاشة */
+  function realPrint(o) {
+    var html = window.PS.html(o);
+    var fr = document.createElement("iframe");
+    fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
+    document.body.appendChild(fr);
+    fr.onload = function () {
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {}
+      setTimeout(function () { fr.remove(); }, 60000);
+    };
+    var d = fr.contentWindow.document;
+    d.open(); d.write(html); d.close();
+  }
+
+  /* معاينة الطباعة: الورقة زي ما هي هتطلع، صفحة صفحة، وبعدها بس يدوس «طباعة» */
+  function preview(o) {
+    var old = document.getElementById("ps-preview");
+    if (old) old.remove();
+    var wrap = document.createElement("div");
+    wrap.id = "ps-preview";
+    wrap.className = "ps-preview";
+    wrap.innerHTML =
+      '<div class="ps-bar">' +
+        '<div class="ps-bar-ttl"><b>معاينة الطباعة</b><span>دي الورقة اللي هتطلع بالظبط · ' + (o.title || "") + "</span></div>" +
+        '<span class="ps-bar-sp"></span>' +
+        '<button type="button" class="ps-btn primary" data-ps="do">طباعة</button>' +
+        '<button type="button" class="ps-btn ghost" data-ps="close">رجوع</button>' +
+      "</div>" +
+      '<div class="ps-pages"><style>' + css(o.landscape) + "</style>" + build(o) + "</div>";
+    document.body.appendChild(wrap);
+    document.documentElement.style.overflow = "hidden";
+    function close() { wrap.remove(); document.documentElement.style.overflow = ""; }
+    wrap.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-ps]") : null;
+      if (!t) return;
+      var a = t.getAttribute("data-ps");
+      if (a === "do") { realPrint(o); }
+      else if (a === "close") { close(); }
+    });
+  }
+
   window.PS = {
     css: css,
     body: build,
@@ -110,17 +172,11 @@
       return "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>" + (o.docTitle || o.title || "") +
         "</title><style>" + css(o.landscape) + "</style></head><body>" + build(o) + "</body></html>";
     },
-    print: function (o) {
-      var html = window.PS.html(o);
-      var fr = document.createElement("iframe");
-      fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
-      document.body.appendChild(fr);
-      fr.onload = function () {
-        try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {}
-        setTimeout(function () { fr.remove(); }, 60000);
-      };
-      var d = fr.contentWindow.document;
-      d.open(); d.write(html); d.close();
-    }
+    print: function (o) { preview(o); },
+    preview: preview,
+    printNow: realPrint,
+    logoImg: logoImg,
+    logo: function () { return LOGO_URI || logoImg(); }
   };
+  try { primeLogo(); } catch (e) {}
 })();

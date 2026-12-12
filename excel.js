@@ -337,10 +337,10 @@
   window.__xlItemsExport = exportItems;
   ACT["xl-items-export"] = function (el) { exportItems(el.getAttribute("data-wh")); };
 
-  ACT["xl-items-pdf"] = function (el) {
-    var wh = A.whById(el.getAttribute("data-wh")); if (!wh) return;
+  /* one place builds the sheet of the items list, so the paper, the preview and the PDF are identical */
+  function itemsSheet(wh) {
     var f = filtered(wh.id);
-    if (!f.list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
+    if (!f.list.length) { A.toast("\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647", "err"); return null; }
     var cfg = (window.__display ? window.__display().list : {});
     function on(k) { return cfg[k] !== false; }
 
@@ -373,8 +373,8 @@
       (on("units") ? "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td>" : "") +
       "</tr>";
 
-    window.PS.print({
-      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: window.icon ? window.icon("layers") : "",
+    var opts = {
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: window.PS ? window.PS.logoImg() : "",
       title: esc(wh.name) + " \u00b7 " + (f.kind === "raw" ? "\u0645\u0648\u0627\u062f \u062e\u0627\u0645" : "\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a"),
       codeLabel: "\u0643\u0648\u062f \u0627\u0644\u0645\u062e\u0632\u0646", code: esc(wh.code || wh.short || wh.name),
       blocks: [["\u0627\u0644\u0645\u062e\u0632\u0646", esc(wh.name)],
@@ -386,7 +386,70 @@
       sign: ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639"],
       footLine: esc(S.db.org.name) + " \u00b7 " + esc(wh.name) + " \u00b7 " + A.fmtDate(A.todayISO()),
       perPage: 20
+    };
+    return opts;
+  }
+  ACT["xl-items-pdf"] = function (el) {
+    var wh = A.whById(el.getAttribute("data-wh")); if (!wh) return;
+    var o = itemsSheet(wh); if (!o) return;
+    window.PS.print(o);
+  };
+
+  /* PDF: the same sheet saved as a file he opens and prints from */
+  function loadPdfLib() {
+    if (window.html2canvas && window.jspdf) return Promise.resolve();
+    if (window.__pdfLib) return window.__pdfLib;
+    window.__pdfLib = new Promise(function (res, rej) {
+      var s = document.createElement("script");
+      s.src = "html2pdf.bundle.min.js";
+      s.onload = function () { res(); };
+      s.onerror = function () { rej(new Error("pdf lib")); };
+      document.head.appendChild(s);
     });
+    return window.__pdfLib;
+  }
+  function sheetFileName(wh) {
+    var nm = String(wh.name || wh.short || "\u0627\u0644\u0645\u062e\u0632\u0646").replace(/\s+/g, "-");
+    return "\u062c\u0631\u062f-" + nm + "-" + A.todayISO() + ".pdf";
+  }
+  function saveSheetPdf(o, filename) {
+    A.toast("\u0628\u0646\u062c\u0647\u0632 \u0627\u0644\u0640PDF...", "ok");
+    loadPdfLib().then(function () {
+      var html = window.PS.html(o);
+      var body = html.replace(/^[\s\S]*<body>/i, "").replace(/<\/body>[\s\S]*$/i, "");
+      var host = document.createElement("div");
+      host.style.cssText = "position:fixed;top:0;left:-99999px;width:794px;background:#fff";
+      host.innerHTML = "<style>" + window.PS.css(o.landscape) + "</style>" + body;
+      document.body.appendChild(host);
+      var sheets = Array.prototype.slice.call(host.querySelectorAll(".sheet"));
+      if (!sheets.length) sheets = [host];
+      var land = !!o.landscape;
+      var pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: land ? "l" : "p" });
+      var pw = land ? 297 : 210, ph = land ? 210 : 297;
+      var chain = Promise.resolve();
+      sheets.forEach(function (sh, i) {
+        chain = chain.then(function () {
+          return window.html2canvas(sh, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
+            .then(function (cv) {
+              var img = cv.toDataURL("image/jpeg", 0.96);
+              if (i) pdf.addPage();
+              var w = pw, h = cv.height * pw / cv.width;
+              if (h > ph) { h = ph; w = cv.width * ph / cv.height; }
+              pdf.addImage(img, "JPEG", (pw - w) / 2, 0, w, h);
+            });
+        });
+      });
+      return chain.then(function () {
+        host.remove();
+        pdf.save(filename);
+        A.toast("\u0627\u062a\u0646\u0632\u0644 \u0627\u0644\u0640PDF", "ok");
+      });
+    }).catch(function () { A.toast("\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0640PDF", "err"); });
+  }
+  ACT["xl-items-pdf-file"] = function (el) {
+    var wh = A.whById(el.getAttribute("data-wh")); if (!wh) return;
+    var o = itemsSheet(wh); if (!o) return;
+    saveSheetPdf(o, sheetFileName(wh));
   };
 })();
 

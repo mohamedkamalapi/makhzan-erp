@@ -1441,7 +1441,7 @@
     else if (cStock === "zero") filt.push("الرصيد: بدون رصيد");
     if (q) filt.push("بحث: " + q);
     window.PS.print({
-      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="logo-mark.png" alt="">',
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: window.PS ? window.PS.logoImg() : "",
       title: "جرد رقم " + c.no, codeLabel: "المخزن", code: esc(w ? w.name : ""),
       blocks: [["المخزن", esc(w ? w.name : "")], ["التاريخ", A.fmtDate(c.date)], ["عدد الأصناف", fmt(lines.length) + " صنف"],
         ["زيادة", fmt(st.plus) + " قطعة"], ["عجز", fmt(st.minus) + " قطعة"], ["صافي الفرق", diffText(st.net) + " قطعة"]],
