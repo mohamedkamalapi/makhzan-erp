@@ -252,7 +252,8 @@
         return '<div class="count-row" data-item="' + l.item + '">' +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
           '<div class="cr-sub num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") +
-            (it.prod ? " · إنتاج " + A.fmtDateShort(it.prod) : "") + (it.exp ? " · انتهاء " + A.fmtDateShort(it.exp) : "") + "</div>" +
+            " · إنتاج " + (it.prod ? A.fmtDateShort(it.prod) : "—") +
+            " · انتهاء " + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</div>" +
           eqChips(it, l.sys) + "</div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit

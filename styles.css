@@ -291,6 +291,16 @@ button{font-family:inherit;font-size:inherit}
 .c-filters{display:grid;grid-template-columns:minmax(0,1fr) 190px 150px auto;gap:10px;align-items:end}
 .c-filters .search{margin:0}
 .c-filters .btn{align-self:end;margin-bottom:1px;white-space:nowrap}
+/* the rows view: the name and its details sit next to the numbers, no dead column in between */
+.count-rows.rows .count-row{display:grid;grid-template-columns:minmax(0,430px) 74px 104px 52px;gap:10px;align-items:center;justify-content:start;padding:8px 12px}
+.count-rows.rows .cr-name{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.count-rows.rows .cr-sub{white-space:normal;line-height:1.3}
+.count-rows.rows .cr-units{margin-top:3px}
+@media (max-width:700px){
+  .count-rows.rows .count-row{grid-template-columns:minmax(0,1fr) 68px 88px 46px;gap:7px;padding:8px}
+  .count-rows.rows .cr-name{font-size:12px}
+  .count-rows.rows .cr-sub{font-size:9.5px}
+}
 .count-rows.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:9px;padding:9px}
 .count-rows.cards .count-row{display:grid;grid-template-columns:1fr 74px 46px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:9px 10px;background:#fff}
 .count-rows.cards .count-row:last-child{border-bottom:1px solid var(--line)}
