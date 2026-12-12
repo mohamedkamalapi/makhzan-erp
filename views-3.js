@@ -154,9 +154,9 @@
     return fmt(p.cartons) + " كرتونة · " + fmt(p.boxes) + " علبة · " + fmt(p.pieces) + " قطعة";
   }
   /* the same number in cartons, boxes and pieces, with the labels he uses */
-  function eqChips(it, qty) {
+  function eqChips(it, qty, tone) {
     var p = A.parts(it || {}, Number(qty) || 0);
-    return '<div class="cr-units">' +
+    return '<div class="cr-units' + (tone ? " tone-" + tone : "") + '">' +
       '<span class="u"><b class="num">' + fmt(p.cartons) + "</b>كرتونة</span>" +
       '<span class="u"><b class="num">' + fmt(p.boxes) + "</b>علبة</span>" +
       '<span class="u"><b class="num">' + fmt(p.pieces) + "</b>قطعة</span></div>";
@@ -178,7 +178,7 @@
     var keys = Object.keys(pairs);
     if (keys.length !== 1) return '<div class="kpi-eq muted">أصناف بأحجام كرتونة مختلفة</div>';
     var ppb = Number(keys[0].split("x")[0]) || 1, bpc = Number(keys[0].split("x")[1]) || 1;
-    return eqChips({ ppb: ppb, bpc: bpc }, tot);
+    return eqChips({ ppb: ppb, bpc: bpc }, tot, dir === "plus" ? "green" : dir === "minus" ? "red" : "blue");
   }
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
 
@@ -224,7 +224,7 @@
       '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div></div>' +
       '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "plus") + "</div>" +
       '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "minus") + "</div>" +
-      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net", st.net) + "</div>" +
+      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net" style="color:var(--brand)">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net", st.net) + "</div>" +
       "</div>";
 
     html += '<div class="t-sticky"><div class="card"><div class="card-body">' +

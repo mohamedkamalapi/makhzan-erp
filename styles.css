@@ -1037,6 +1037,11 @@ a.row{text-decoration:none;color:inherit}
 .cr-units .u b{font-size:11.5px;color:var(--ink);font-weight:800}
 .kpi-eq{margin-top:6px;font-size:10px;line-height:1.2}
 .kpi .cr-units{justify-content:center;margin-top:6px}
+.kpi .cr-units .u{background:#fff;font-size:10.5px}
+.kpi .cr-units.tone-green .u b{color:var(--green)}
+.kpi .cr-units.tone-red .u b{color:var(--red)}
+.kpi .cr-units.tone-blue .u b{color:var(--brand)}
+.kpi .cr-units.tone-green,.kpi .cr-units.tone-red,.kpi .cr-units.tone-blue{justify-content:center}
 .count-rows.cards .cr-units{margin-top:2px}
 .count-rows.cards .cr-in-wrap{justify-self:end}
 @media (max-width:520px){
