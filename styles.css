@@ -1661,3 +1661,7 @@ html{--mz-zoom:1}
 .c-prog-line b{color:var(--ink)}
 .c-prog-line .ck-prog{flex:1;margin-top:0;max-width:260px}
 @media (max-width:700px){.c-top .kpis.compact4{grid-template-columns:1fr 1fr!important}.c-prog-line .ck-prog{max-width:none}}
+
+/* the fourth card: teal, so the four read as one set (green / red / blue / teal) */
+.kpi .cr-units.tone-teal .u b{color:var(--teal)}
+.cr-units.tone-teal .u b{color:var(--teal)}

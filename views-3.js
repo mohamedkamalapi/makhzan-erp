@@ -234,7 +234,7 @@
     var keys = Object.keys(pairs);
     if (keys.length !== 1) return '<div class="kpi-eq muted">أصناف بأحجام كرتونة مختلفة</div>';
     var ppb = Number(keys[0].split("x")[0]) || 1, bpc = Number(keys[0].split("x")[1]) || 1;
-    return eqChips({ ppb: ppb, bpc: bpc }, tot, "blue");
+    return eqChips({ ppb: ppb, bpc: bpc }, tot, "teal");
   }
 
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
@@ -286,7 +286,7 @@
       '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div><span id="k-plus-eq">' + sumUnits(c, "plus") + "</span></div>" +
       '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div><span id="k-minus-eq">' + sumUnits(c, "minus") + "</span></div>" +
       '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net" style="color:var(--brand)">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div><span id="k-net-eq">' + sumUnits(c, "net", st.net) + "</span></div>" +
-      '<div class="kpi"><div class="lbl">إجمالي القطع (الفعلي)</div><div class="val num" id="k-act" style="color:var(--ink)">' + fmt(st.act) + '</div><div class="sub">قطعة</div><span id="k-act-eq">' + sumUnitsAct(c) + "</span></div>" +
+      '<div class="kpi"><div class="lbl">إجمالي القطع (الفعلي)</div><div class="val num" id="k-act" style="color:var(--teal)">' + fmt(st.act) + '</div><div class="sub">قطعة</div><span id="k-act-eq">' + sumUnitsAct(c) + "</span></div>" +
       "</div>" +
       '<div class="c-prog-line"><span>اتجرد <b class="num" id="k-done">' + fmt(st.done) + '</b> من <b class="num">' + fmt(st.total) + '</b> صنف</span>' +
         '<span class="ck-prog"><i id="k-prog" style="width:' + (st.total ? Math.round(st.done * 100 / st.total) : 0) + '%"></i></span></div>';
