@@ -688,12 +688,16 @@
       return '<div class="cat-head"><span class="bar"></span>' + esc(g.name) + '<span class="ccount">' + g.items.length + "</span></div>" +
         g.items.map(function (i) {
           var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
-          return '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
+          var metaBits = [];
+          if (on("code")) metaBits.push("كود " + esc(i.code));
+          if (on("barcode") && i.barcode) metaBits.push(esc(i.barcode));
+          var cardMeta = metaBits.length ? '<div class="imeta num">' + metaBits.join(" · ") + "</div>" : "";
+          return '<div class="icell">' + cardMeta +
+            '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
             '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
               '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
             '<div class="ir-fields">' +
               (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + batchChip(i) + "</b></div>" : "") +
-              (on("barcode") ? '<div class="ir-f bc"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
               (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
               (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
             "</div>" +
@@ -702,7 +706,7 @@
               '<span class="ir-chips">' +
                 (on("status") ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") +
                 (on("status") && st.cls !== "green" ? '<span class="chip ' + st.cls + '">' + st.label + "</span>" : "") +
-              "</span></div></a>";
+              "</span></div></a></div>";
         }).join("");
     }).join("") + "</div>";
     if (cardMode) return cards;

@@ -1425,7 +1425,11 @@
     }).join("") + "</nav>";
   }
 
+  /* القايمة السفلية اتشالت: على الموبايل بنستخدم قايمة النظام نفسها (الدرج) زي الديسكتوب */
   function mobileNav() {
+    return "";
+  }
+  function mobileNavOld() {
     var r = route();
     if (r.name === "wh" && can("stock")) {
       var cw = visibleWarehouses().filter(function (w) { return w.id === r.id; })[0];

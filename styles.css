@@ -1680,3 +1680,14 @@ html{--mz-zoom:1}
 }
 .count-rows.cards{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 @media (max-width:700px){.count-rows.cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}
+
+/* ---------- the phone: one menu (the drawer), and the card keeps only the product ---------- */
+.mobile-nav{display:none!important}
+@media (max-width:920px){
+  .content{padding:16px 15px 28px}
+  .mc-grid > .icell{min-width:0}
+  .icell .imeta{font-size:10px;font-weight:800;color:var(--muted);margin:0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .icell .imeta b{color:var(--ink)}
+}
+.icell{min-width:0}
+.icell .imeta{font-size:10.5px;font-weight:800;color:var(--muted);margin:0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
