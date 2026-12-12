@@ -214,11 +214,12 @@
       "<h1>جرد رقم " + c.no + "</h1>" +
       '<p><span class="num">' + A.fmtDate(c.date) + "</span> · " + esc(c.by) +
       ' · <span class="chip ' + (draft ? "line" : "green") + '">' + (draft ? "مسودة" : "اتسوى") + "</span></p></div>" +
-      (canEdit ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button class="btn" data-act="count-save" data-id="' + c.id + '">' + icon("check") + "حفظ الجرد</button>" +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn" data-act="count-print" data-id="' + c.id + '">' + icon("receipt") + "طباعة الجرد</button>" +
+        (canEdit ? '<button class="btn" data-act="count-save" data-id="' + c.id + '">' + icon("check") + "حفظ الجرد</button>" +
         '<button class="btn primary" data-act="count-settle" data-id="' + c.id + '">' + icon("download") + "تسوية</button>" +
-        '<button class="btn" data-act="count-item-quick" data-id="' + c.id + '">' + icon("plus") + "صنف جديد</button>" +
-        "</div>" : "") + "</div>";
+        '<button class="btn" data-act="count-item-quick" data-id="' + c.id + '">' + icon("plus") + "صنف جديد</button>" : "") +
+        "</div></div>";
 
     html += '<div class="kpis compact4">' +
       '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div></div>' +
@@ -1388,6 +1389,70 @@
     A.toast("\u0627\u062a\u0644\u063a\u0649 " + A.docNo(doc) + " \u0648\u0627\u0644\u0643\u0645\u064a\u0629 \u0631\u062c\u0639\u062a", "ok");
     A.render();
   };
+  /* طباعة الجرد: نفس ورقة فواتير المشتريات، بنفس الفلاتر اللي على الشاشة */
+  ACT["count-print"] = function (el) {
+    var c = countById(el.getAttribute("data-id"));
+    if (!c) return;
+    var w = A.whById(c.wh);
+    var qRaw = String(cQ || ""), q = qRaw.trim();
+    var qTok = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    var lines = (c.lines || []).filter(function (l) {
+      var it = A.itemById(l.item) || {};
+      if (cCat && !A.catPass(it, cCat)) return false;
+      var sysQty = Number(l.sys || 0);
+      if (cStock === "has" && !(sysQty > 0)) return false;
+      if (cStock === "zero" && sysQty > 0) return false;
+      if (!qTok.length) return true;
+      var hay = ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "") + " " + (it.cat || "")).toLowerCase();
+      return qTok.every(function (t) { return hay.indexOf(t) > -1; });
+    });
+    if (!lines.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
+    var st = countStats(c);
+    var tSys = 0, tAct = 0, tDiff = 0, tC = 0, tB = 0, tP = 0;
+    var rows = lines.map(function (l, i) {
+      var it = A.itemById(l.item) || { name: "—" };
+      var d = countDiff(l);
+      var act = l.act === null || l.act === undefined ? null : Number(l.act) || 0;
+      var pr = A.parts(it, act === null ? 0 : act);
+      tSys += Number(l.sys || 0);
+      if (act !== null) { tAct += act; tC += pr.cartons; tB += pr.boxes; tP += pr.pieces; }
+      if (d !== null) tDiff += d;
+      return "<tr>" +
+        "<td class='c n'>" + (i + 1) + "</td>" +
+        "<td class='nm'>" + esc(it.name) + "</td>" +
+        "<td class='c n'>" + esc(it.code || "—") + "</td>" +
+        "<td class='c n'>" + esc(it.barcode || "—") + "</td>" +
+        "<td class='c'>" + (it.prod ? A.fmtDateShort(it.prod) : "—") + "</td>" +
+        "<td class='c'>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td>" +
+        "<td class='c b'>" + fmt(l.sys || 0) + "</td>" +
+        "<td class='c b'>" + (act === null ? "—" : fmt(act)) + "</td>" +
+        "<td class='c b'>" + diffText(d) + "</td>" +
+        "<td class='c'>" + (act === null ? "—" : fmt(pr.cartons)) + "</td>" +
+        "<td class='c'>" + (act === null ? "—" : fmt(pr.boxes)) + "</td>" +
+        "<td class='c'>" + (act === null ? "—" : fmt(pr.pieces)) + "</td>" +
+        "</tr>";
+    });
+    rows.push("<tr><td class='b' colspan='6'>الإجمالي · " + fmt(lines.length) + " صنف</td>" +
+      "<td class='c b'>" + fmt(tSys) + "</td><td class='c b'>" + (tAct ? fmt(tAct) : "—") + "</td><td class='c b'>" + diffText(tDiff) + "</td>" +
+      "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td></tr>");
+    var filt = [];
+    if (cCat) filt.push("الفئة: " + cCat);
+    if (cStock === "has") filt.push("الرصيد: اللي عليه رصيد");
+    else if (cStock === "zero") filt.push("الرصيد: بدون رصيد");
+    if (q) filt.push("بحث: " + q);
+    window.PS.print({
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="logo-mark.png" alt="">',
+      title: "جرد رقم " + c.no, codeLabel: "المخزن", code: esc(w ? w.name : ""),
+      blocks: [["المخزن", esc(w ? w.name : "")], ["التاريخ", A.fmtDate(c.date)], ["عدد الأصناف", fmt(lines.length) + " صنف"],
+        ["زيادة", fmt(st.plus) + " قطعة"], ["عجز", fmt(st.minus) + " قطعة"], ["صافي الفرق", diffText(st.net) + " قطعة"]],
+      note: filt.length ? filt.join(" · ") : "كل أصناف الجرد",
+      cols: ["#", "الصنف", "الكود", "الباركود", "الإنتاج", "الانتهاء", "النظام", "الفعلي", "الفرق", "كرتونة", "علبة", "قطعة"],
+      rows: rows, total: "صافي الفرق " + diffText(st.net) + " قطعة",
+      footLine: esc(S.db.org.name) + " · جرد رقم " + c.no + " · " + A.fmtDate(c.date),
+      landscape: true, perPage: 18
+    });
+  };
+
   /* ---------------- print ---------------- */
   V.print = function (r) {
     var what = r.parts[1] || "item";

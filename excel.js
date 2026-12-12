@@ -264,15 +264,25 @@
   function filtered(whId, all) {
     var q = qs(), kind = q.kind === "raw" ? "raw" : "final";
     if (all) return { list: A.whItems(whId).slice().sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); }), kind: "all", q: "" };
-    var list = A.whItems(whId).filter(function (i) { return (i.kind === "raw" ? "raw" : "final") === kind; }).filter(A.itemPass);
-    var s = (q.q || "").trim();
-    if (s) list = list.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(s) > -1; });
+    /* exactly what the screen shows: the same kind, the same filters, the same balance filter, the same live search */
+    var list = A.whItems(whId).filter(function (i) { return (i.kind === "raw" ? "raw" : "final") === kind; })
+      .filter(A.itemPass).filter(A.stockPass);
+    var s = String((A.uiQ && A.uiQ()) || q.q || "").trim();
+    if (s) {
+      var ts = s.toLowerCase().split(/\s+/).filter(Boolean);
+      list = list.filter(function (i) {
+        var hay = ((i.name || "") + " " + (i.code || "") + " " + (i.barcode || "") + " " + (i.cat || "")).toLowerCase();
+        return ts.every(function (t) { return hay.indexOf(t) > -1; });
+      });
+    }
     list.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); });
     return { list: list, kind: kind, q: s };
   }
   function filterText(f, wh) {
     if (f.kind === "all") return "كل الأصناف";
     var fl = S.ui.flt, bits = [(f.kind === "raw" ? "مواد خام" : "منتج نهائي")];
+    if (fl.stock === "has") bits.push("الرصيد: اللي عليه رصيد");
+    else if (fl.stock === "zero") bits.push("الرصيد: بدون رصيد");
     if (fl.cat) bits.push("الفئة: " + fl.cat);
     if (fl.item) { var it = A.itemById(fl.item); bits.push("الصنف: " + (it ? it.name : "")); }
     if (fl.from) bits.push("من " + A.fmtDate(fl.from));
@@ -371,6 +381,7 @@
         ["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(f.list.length) + " \u0635\u0646\u0641"],
         ["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(A.todayISO())],
         ["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(tQ) + " \u0642\u0637\u0639\u0629"]],
+      note: filterText(f, wh),
       cols: cols, rows: rows, total: fmt(tQ) + " \u0642\u0637\u0639\u0629",
       sign: ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639"],
       footLine: esc(S.db.org.name) + " \u00b7 " + esc(wh.name) + " \u00b7 " + A.fmtDate(A.todayISO()),
