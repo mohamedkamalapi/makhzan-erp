@@ -1483,11 +1483,11 @@ html{--mz-zoom:1}
 /* ---------- compact filter row inside the items header ---------- */
 .flt-compact{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 .flt-compact::-webkit-scrollbar{display:none}
-.flt-compact .flt-sel{height:30px;font-size:11.5px;font-weight:700;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:0 8px;flex:0 0 auto;max-width:150px}
-.flt-compact .flt-dt{height:30px;font-size:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink-2);padding:0 6px;flex:0 0 auto;max-width:132px}
+.flt-compact .flt-sel{font-family:inherit;height:30px;font-size:11.5px;font-weight:700;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:0 8px;flex:0 0 auto;max-width:150px}
+.flt-compact .flt-dt{font-family:inherit;height:30px;font-size:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink-2);padding:0 6px;flex:0 0 auto;max-width:132px}
 .flt-compact .search-mini{display:flex;align-items:center;gap:6px;height:30px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 8px;flex:1 1 180px;min-width:140px}
 .flt-compact .search-mini svg{width:14px;height:14px;color:var(--muted);flex:0 0 auto}
-.flt-compact .search-mini input{border:0;outline:0;background:transparent;font:inherit;font-size:11.5px;width:100%;color:var(--ink)}
+.flt-compact .search-mini input{border:0;outline:0;background:transparent;font-family:inherit;font-size:11.5px;width:100%;color:var(--ink)}
 .flt-compact .flt-ico{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink-2);cursor:pointer;flex:0 0 auto}
 .flt-compact .flt-ico:hover{background:var(--soft-2)}
 .flt-compact .flt-ico svg{width:15px;height:15px}

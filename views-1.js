@@ -614,6 +614,12 @@
     var cfg = (window.__display ? window.__display().list : {});
     function on(k) { return cfg[k] !== false; }
     if (!items.length) {
+      var filtered = A.filterActive && A.filterActive();
+      if (filtered) {
+        return '<div class="empty"><div class="ico">' + icon("search") + '</div>مفيش أصناف مطابقة للفلتر أو البحث<br>' +
+          '<span class="small">جرّب «كل الفئات» و«الكل» في الرصيد، أو امسح الفلتر</span><br>' +
+          '<button class="btn sm" data-act="flt-clear" style="margin-top:10px">مسح الفلتر</button></div>';
+      }
       return '<div class="empty"><div class="ico">' + icon("box") + '</div>مفيش أصناف هنا لسه<br><span class="small">اضغط «صنف جديد» عشان تضيف أول صنف</span></div>';
     }
     var order = (S.db.categories || []).map(function (c) { return A.catName(c); });
