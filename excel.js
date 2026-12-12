@@ -261,6 +261,13 @@
     h.slice(i + 1).split("&").forEach(function (p) { var kv = p.split("="); o[kv[0]] = decodeURIComponent(kv[1] || ""); });
     return o;
   }
+  /* كل شيت إكسيل بينزل باللوجو جوه الملف نفسه (مش رابط) */
+  function withLogo(opts) {
+    var uri = (window.PS && window.PS.logoData) ? window.PS.logoData() : "";
+    if (uri) { opts.logo = uri; return Promise.resolve(opts); }
+    var wait = (window.PS && window.PS.logoPromise) ? window.PS.logoPromise() : Promise.resolve("");
+    return Promise.resolve(wait).then(function (u) { opts.logo = u || ""; return opts; });
+  }
   function filtered(whId, all) {
     var q = qs(), kind = q.kind === "raw" ? "raw" : "final";
     if (all) return { list: A.whItems(whId).slice().sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); }), kind: "all", q: "" };
@@ -329,7 +336,7 @@
       });
     });
     rows.push({ h: 22, cells: [{ v: "إجمالي القطع", s: 13 }, { v: f.list.reduce(function (s, i) { return s + A.itemStock(i); }, 0), t: "n", s: 12 }] });
-    window.XW.build({ cols: [12, 34, 22, 18, 16, 12, 16, 16, 18], rows: rows, freeze: 3 }).then(function (blob) {
+    withLogo({ cols: [12, 34, 22, 18, 16, 12, 16, 16, 18], rows: rows, freeze: 3 }).then(function (o) { return window.XW.build(o); }).then(function (blob) {
       window.XW.save(blob, "أصناف-" + wh.short + "-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل شيت الأصناف", "ok");
     }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
@@ -485,7 +492,7 @@
       S.db.warehouses.map(function (w) { return { v: list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0), t: "n", s: 12 }; })).concat(
       [{ v: list.reduce(function (s, g) { return s + g.bal; }, 0), t: "n", s: 12 }]) });
     var cols = [12, 32, 20, 11, 11, 11].concat(S.db.warehouses.map(function () { return 12; })).concat([14]);
-    window.XW.build({ cols: cols, rows: body, freeze: 3 }).then(function (blob) {
+    withLogo({ cols: cols, rows: body, freeze: 3 }).then(function (o) { return window.XW.build(o); }).then(function (blob) {
       window.XW.save(blob, "الأصناف-على-المخازن-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل الشيت", "ok");
     }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });

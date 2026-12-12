@@ -176,7 +176,9 @@
     preview: preview,
     printNow: realPrint,
     logoImg: logoImg,
-    logo: function () { return LOGO_URI || logoImg(); }
+    logo: function () { return LOGO_URI || logoImg(); },
+    logoData: function () { return LOGO_URI; },
+    logoPromise: primeLogo
   };
   try { primeLogo(); } catch (e) {}
 })();

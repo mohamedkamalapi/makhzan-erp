@@ -45,6 +45,18 @@
     return new Blob(parts.concat([cd, end]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   }
 
+  function ctXml(withLogo) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    (withLogo ? '<Default Extension="png" ContentType="image/png"/>' +
+      '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : "") +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    '</Types>';
+  }
   var CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -117,22 +129,61 @@
     var cols = '<cols>' + opts.cols.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("") + "</cols>";
     var pane = '<sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="' + (opts.freeze || 0) + '" topLeftCell="A' + ((opts.freeze || 0) + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<sheetPr><outlinePr summaryBelow="1" summaryRight="1"/></sheetPr>' + pane + cols + "<sheetData>" + rows + "</sheetData>" +
+      (opts.logo ? '<drawing r:id="rId1"/>' : "") +
       '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>' +
       "</worksheet>";
   }
 
+  /* the logo travels inside the file: png bytes -> media, a drawing that points at them, and the sheet points at the drawing */
+  function dataUriBytes(uri) {
+    var m = String(uri || "").match(/^data:image\/png;base64,(.*)$/);
+    if (!m) return null;
+    try {
+      var bin = atob(m[1]);
+      var u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    } catch (e) { return null; }
+  }
+  var SHEET_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>' +
+    '</Relationships>';
+  var DRAW_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>' +
+    '</Relationships>';
+  function drawingXml(col, cx, cy) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+      '<xdr:oneCellAnchor><xdr:from><xdr:col>' + col + '</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>' +
+      '<xdr:ext cx="' + cx + '" cy="' + cy + '"/>' +
+      '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+      '<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+      '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>' +
+      '<xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>';
+  }
+
   window.XW = {
     build: function (opts) {
+      var png = dataUriBytes(opts.logo);
+      if (!png) opts.logo = null;
       var files = [
-        { name: "[Content_Types].xml", data: enc(CT) },
+        { name: "[Content_Types].xml", data: enc(ctXml(!!png)) },
         { name: "_rels/.rels", data: enc(RELS) },
         { name: "xl/workbook.xml", data: enc(WB) },
         { name: "xl/_rels/workbook.xml.rels", data: enc(WBR) },
         { name: "xl/styles.xml", data: enc(STYLES) },
         { name: "xl/worksheets/sheet1.xml", data: enc(sheetXml(opts)) }
       ];
+      if (png) {
+        files.push({ name: "xl/worksheets/_rels/sheet1.xml.rels", data: enc(SHEET_RELS) });
+        files.push({ name: "xl/drawings/drawing1.xml", data: enc(drawingXml(3, 540000, 540000)) });
+        files.push({ name: "xl/drawings/_rels/drawing1.xml.rels", data: enc(DRAW_RELS) });
+        files.push({ name: "xl/media/image1.png", data: png });
+      }
       return zip(files);
     },
     save: function (blob, filename) {
