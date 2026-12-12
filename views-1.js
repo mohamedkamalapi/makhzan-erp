@@ -416,7 +416,7 @@
     var raw = items.filter(function (i) { return i.kind === "raw"; });
     var finVis = fin.filter(A.stockPass), rawVis = raw.filter(A.stockPass);
     var shown = (kind === "raw" ? rawVis : finVis).filter(A.itemPass);
-    var q = String((window.App && A.uiQ) ? A.uiQ() : (r.q.q || "")).trim();
+    var q = String((A.uiQ && A.uiQ()) || r.q.q || "").trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
     var prodQty = A.whStock("wprod");
@@ -607,6 +607,7 @@
 
   ACT["form:wh-search"] = function (form) {
     var q = form.q.value.trim();
+    if (A.setUiQ) A.setUiQ(q);
     var wh = form.getAttribute("data-wh"), kind = form.getAttribute("data-kind");
     A.go("#/wh/" + wh + "?tab=items&kind=" + kind + (q ? "&q=" + encodeURIComponent(q) : ""));
   };
