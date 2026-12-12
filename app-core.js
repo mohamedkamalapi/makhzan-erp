@@ -1190,8 +1190,15 @@
     /* the list's categories come from the items themselves first, then the saved category list:
        a category that no item carries would only ever filter down to an empty list */
     var catNames = (function () {
-      var seen = {}, out = [];
-      (S.db.categories || []).forEach(function (c) { var n = catName(c); if (n && !seen[n]) { seen[n] = 1; out.push(n); } });
+      var seen = {}, out = [], have = {};
+      (its || []).forEach(function (i) { have[i.cat || "غير مصنف"] = 1; });
+      var anyItems = (its || []).length > 0;
+      /* a saved category that no item in this warehouse carries is left out:
+         choosing it could only ever show an empty list */
+      (S.db.categories || []).forEach(function (c) {
+        var n = catName(c);
+        if (n && !seen[n] && (!anyItems || have[n])) { seen[n] = 1; out.push(n); }
+      });
       (its || []).forEach(function (i) { var n = i.cat || "غير مصنف"; if (!seen[n]) { seen[n] = 1; out.push(n); } });
       return out;
     })();
