@@ -130,6 +130,7 @@
   /* ---------------- inventory count (الجرد) ---------------- */
   /* the count screen remembers its filters and view, and never jumps to the top */
   var cCat = "", cStock = "all";
+  var cQ = "", cQTimer = null, cQFocus = false;
   var cView = (function () { try { return localStorage.getItem("makhzan_count_view") || "rows"; } catch (e) { return "rows"; } })();
   var cScrollY = 0, cRestore = false;
   function cReRender() { cScrollY = window.scrollY; cRestore = true; A.render(); }
@@ -163,7 +164,8 @@
     var w = A.whById(c.wh);
     var draft = c.status === "draft";
     var canEdit = A.canEditWh(c.wh) && draft;
-    var q = (r.q.q || "").trim();
+    /* the search lives in the page, so the text stays while the list re-renders under it */
+    var q = String(cQ || "").trim();
     var st = countStats(c);
     var lines = (c.lines || []).filter(function (l) {
       var it = A.itemById(l.item) || {};
@@ -172,7 +174,8 @@
       if (cStock === "has" && !(sysQty > 0)) return false;
       if (cStock === "zero" && sysQty > 0) return false;
       if (!q) return true;
-      return ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "")).indexOf(q) > -1;
+      var hay = ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "") + " " + (it.cat || "")).toLowerCase();
+      return hay.indexOf(q.toLowerCase()) > -1;
     });
 
     /* everything above the items stays pinned; only the count table scrolls */
@@ -197,8 +200,8 @@
 
     html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
       '<div class="c-filters">' +
-        '<form class="search" data-form="count-search" data-id="' + c.id + '">' + icon("search") +
-          '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
+        '<div class="search">' + icon("search") +
+          '<input class="input" data-role="c-q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '" autocomplete="off"></div>' +
         '<div class="field"><label>الفئة</label><select class="input" data-role="c-cat">' +
           '<option value="">كل الفئات</option>' +
           A.CAT_FILTERS.map(function (cc) { return '<option value="' + esc(cc) + '"' + (cCat === cc ? " selected" : "") + ">" + esc(cc) + "</option>"; }).join("") +
@@ -232,6 +235,16 @@
       }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div></div>";
 
     var after = function () {
+      var qi = document.querySelector('[data-role="c-q"]');
+      if (qi) {
+        qi.addEventListener("input", function () {
+          cQ = qi.value;
+          cQFocus = true;
+          clearTimeout(cQTimer);
+          cQTimer = setTimeout(function () { cReRender(); }, 220);
+        });
+        if (cQFocus) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) {} }
+      }
       var sCat = document.querySelector('[data-role="c-cat"]');
       if (sCat) sCat.addEventListener("change", function () { cCat = sCat.value; cReRender(); });
       var sStk = document.querySelector('[data-role="c-stock"]');
