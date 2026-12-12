@@ -174,6 +174,11 @@
       A.setSession(user.id);
       if (A.startSync) A.startSync();
       A.go("#/");
+      /* a device with no server copy yet: the first sync ran before the sign-in token existed,
+         so nothing was pulled. One reload starts the sync again, this time signed in. */
+      if (!(S.db && S.db.cloudStamp)) {
+        setTimeout(function () { location.reload(); }, 250);
+      }
     };
     if (!user) {
       /* first sign-in on a device with no local user list: ask the server directly */
@@ -620,7 +625,7 @@
     var cols = 1 + (on("barcode") ? 1 : 0) + (on("code") ? 1 : 0) + (on("units") ? 1 : 0) + (on("qty") ? 1 : 0) +
       (on("prod") ? 1 : 0) + (on("exp") ? 1 : 0) + (on("status") ? 1 : 0) + 1;
 
-    var head = '<div class="table-wrap desktop-only"><table class="table"><thead><tr>' +
+    var head = '<div class="table-wrap desktop-only items-table-wrap"><table class="table items-table"><thead><tr>' +
       "<th>الصنف</th>" +
       (on("barcode") ? "<th>الباركود</th>" : "") +
       (on("code") ? "<th>الكود</th>" : "") +

@@ -1151,8 +1151,8 @@
     }, 0);
   }
   function docAnyKind(d) { return d.lines.some(function (l) { return kindPass({ kind: lineKind(l) }); }); }
-  function fltActive() { var f = S.ui.flt; return !!(f.from || f.to || f.cat || f.item || (f.stock && f.stock !== "has")); }
-  function stockFilterGet() { return (S.ui.flt && S.ui.flt.stock) || "has"; }
+  function fltActive() { var f = S.ui.flt; return !!(f.from || f.to || f.cat || f.item || (f.stock && f.stock !== "all")); }
+  function stockFilterGet() { return (S.ui.flt && S.ui.flt.stock) || "all"; }
   function stockPass(i) {
     var st = stockFilterGet();
     if (st === "all") return true;
@@ -1193,7 +1193,7 @@
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
         opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
       (withStock ? '<label class="flt"><span>الرصيد</span><select class="select" data-chg="flt" data-k="stock">' +
-        opt("has", "اللي لها رصيد", stockFilterGet()) + opt("zero", "رصيدها صفر", stockFilterGet()) + opt("all", "كل الأصناف", stockFilterGet()) + "</select></label>" : "") +
+        opt("has", "رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + opt("all", "الكل", stockFilterGet()) + "</select></label>" : "") +
       '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
       '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
       '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
@@ -1634,7 +1634,7 @@
     if (txt) txt.value = fmtDMY(t.value);
   });
   ACTIONS["rep-wh"] = function (el) { S.ui.repWh = el.getAttribute("data-w"); keepScroll = true; render(); };
-  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all" }; keepScroll = true; render(); };
+  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all", stock: "all" }; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
   /* wipe the stored copy and the worker, then load the page from the network.
