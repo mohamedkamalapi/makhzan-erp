@@ -1665,3 +1665,7 @@ html{--mz-zoom:1}
 /* the fourth card: teal, so the four read as one set (green / red / blue / teal) */
 .kpi .cr-units.tone-teal .u b{color:var(--teal)}
 .cr-units.tone-teal .u b{color:var(--teal)}
+
+/* a filter must never hide items silently */
+.hid-chip{font:inherit;font-size:11px;font-weight:800;color:#8A5B00;background:#FFF4D6;border:1px solid #F2D48A;border-radius:999px;padding:3px 10px;cursor:pointer}
+.hid-chip:hover{background:#FFE9B0}

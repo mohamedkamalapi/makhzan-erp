@@ -261,12 +261,17 @@
       var it = A.itemById(l.item) || {};
       if (cCat && !A.catPass(it, cCat)) return false;
       var sysQty = Number(l.sys || 0);
-      if (cStock === "has" && !(sysQty > 0)) return false;
-      if (cStock === "zero" && sysQty > 0) return false;
+      var typed = l.act !== null && l.act !== undefined;
+      /* في الجرد: أي صنف مكتوب فيه رقم بيفضل ظاهر مهما كان فلتر الرصيد */
+      if (cStock === "has" && !(sysQty > 0) && !typed) return false;
+      if (cStock === "zero" && sysQty > 0 && !typed) return false;
       if (!qTok.length) return true;
       var hay = ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "") + " " + (it.cat || "")).toLowerCase();
       return qTok.every(function (t) { return hay.indexOf(t) > -1; });
     });
+
+    /* كام صنف الفلتر خبّاهم؟ لازم يبان، مش يختفي في صمت */
+    var hiddenN = (c.lines || []).length - lines.length;
 
     /* everything above the items stays pinned; only the count table scrolls */
     var html = '<div class="c-top">' +
@@ -306,7 +311,8 @@
         "</select></div>" +
         '<button class="btn sm ghost" type="button" data-act="count-view" title="تبديل العرض">' + icon("layers") + (cView === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
       "</div>" +
-      '<div class="small muted t-count">' + fmt(lines.length) + " صنف" + (cCat ? " في فئة «" + esc(cCat) + "»" : "") + " · من " + fmt(st.total) + "</div>" +
+      '<div class="small muted t-count">' + fmt(lines.length) + " صنف" + (cCat ? " في فئة «" + esc(cCat) + "»" : "") + " · من " + fmt(st.total) +
+        (hiddenN ? ' · <button type="button" class="hid-chip" data-act="count-clear-flt" data-id="' + c.id + '">مخفي بالفلتر: ' + fmt(hiddenN) + " — اضغط للعرض الكامل</button>" : "") + "</div>" +
     "</div></div></div></div>";
 
     html += '<div class="card"><div class="count-rows ' + (cView === "cards" ? "cards" : "rows") + '">' +
@@ -400,6 +406,13 @@
   };
 
   /* علامة «تم جرده» على الصنف: بتتحفظ مع المسودة وتظهر على الموبايل والديسكتوب */
+  ACT["count-clear-flt"] = function () {
+    cCat = "";
+    cStock = "all";
+    cQ = "";
+    cReRender();
+  };
+
   ACT["count-mark"] = function (el) {
     var c = countById(el.getAttribute("data-id"));
     if (!c || c.status !== "draft") return;
