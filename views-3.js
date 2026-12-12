@@ -1466,7 +1466,9 @@
     var wFrom = A.whById(from) || {};
     var whs = S.db.warehouses.filter(function (w) { return w.id !== from; });
     if (!tDraft || tDraft.from !== from) tDraft = { from: from, to: (whs[0] || {}).id || "", lines: [{ item: "", qty: 0 }] };
-    var items = A.whItems(from).filter(function (i) { return A.itemStock(i) > 0; });
+    var itemsAll = A.whItems(from).filter(function (i) { return A.itemStock(i) > 0; });
+    var tcat = tDraft.cat || "";
+    var items = tcat ? itemsAll.filter(function (i) { return A.catPass(i, tcat); }) : itemsAll;
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + from + '" data-nav>' + icon("arrowRight") + esc(wFrom.name || "") + "</a>" +
       "<h1>تحويل بين المخازن</h1></div></div>";
@@ -1478,8 +1480,16 @@
         whs.map(function (w) { return '<option value="' + w.id + '"' + (tDraft.to === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
       "</select></div>";
     html += '<div class="section-title" style="margin:16px 0 8px"><h2>الأصناف</h2></div>';
-    if (!items.length) {
+    html += '<div class="field t-cat-f"><label>الفئة</label><select class="input" data-role="t-cat">' +
+      '<option value="">كل الفئات</option>' +
+      A.CAT_FILTERS.map(function (cc) { return '<option value="' + esc(cc) + '"' + (tcat === cc ? " selected" : "") + ">" + esc(cc) + "</option>"; }).join("") +
+      "</select>" +
+      '<div class="small muted" style="margin-top:6px">' + fmt(items.length) + ' صنف' +
+        (tcat ? " في فئة «" + esc(tcat) + "»" : " عندهم رصيد في " + esc(wFrom.name || "المخزن")) + "</div></div>";
+    if (!itemsAll.length) {
       html += '<div class="empty"><div class="ico">' + icon("box") + "</div>مفيش رصيد في " + esc(wFrom.name || "المخزن") + " للتحويل<br><span class=\"small\">التحويل بيبدأ من صنف عنده رصيد</span></div>";
+    } else if (!items.length) {
+      html += '<div class="empty"><div class="ico">' + icon("box") + "</div>مفيش أصناف في الفئة دي<br><span class=\"small\">اختار فئة تانية أو «كل الفئات»</span></div>";
     } else {
       html += tDraft.lines.map(function (l, i) {
         var it = l.item ? A.itemById(l.item) : null;
@@ -1487,6 +1497,13 @@
         return '<div class="line-edit tline" data-tline="' + i + '">' +
           '<div class="field t-item-f"><label>الصنف</label><select class="input" data-role="t-item" data-i="' + i + '">' +
             '<option value="">اختر الصنف</option>' +
+            (function () {
+              /* the chosen item stays visible even when the category filter hides it */
+              if (!l.item) return "";
+              if (items.some(function (x) { return x.id === l.item; })) return "";
+              var ex = A.itemById(l.item);
+              return ex ? '<option value="' + ex.id + '" selected>' + esc(ex.name) + " · متاح " + fmt(A.itemStock(ex)) + "</option>" : "";
+            })() +
             items.map(function (x) { return '<option value="' + x.id + '"' + (x.id === l.item ? " selected" : "") + ">" + esc(x.name) + " · متاح " + fmt(A.itemStock(x)) + "</option>"; }).join("") +
           "</select>" +
             (it ? '<div class="small" style="margin-top:6px;font-weight:800;color:#12305F">المتاح في ' + esc(wFrom.name || "المخزن") + ': <span class="num">' + fmt(av) + '</span> قطعة</div>' : "") +
@@ -1523,6 +1540,11 @@
     return { html: A.shell("تحويل بين المخازن", "", html), after: function () {
       var sel = document.querySelector('[data-role="t-wh"]');
       if (sel) sel.addEventListener("change", function () { tDraft.to = sel.value; });
+      var scat = document.querySelector('[data-role="t-cat"]');
+      if (scat) scat.addEventListener("change", function () {
+        tDraft.cat = scat.value;
+        A.render();
+      });
       var sfrom = document.querySelector('[data-role="t-from"]');
       if (sfrom) sfrom.addEventListener("change", function () {
         var v = sfrom.value;
