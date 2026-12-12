@@ -1508,6 +1508,11 @@
     else window.scrollTo(0, 0);
     paintSyncWhen();
     zoomPaint();
+    /* the items list keeps its header row on screen: it sits right under the sticky warehouse block */
+    try {
+      var ws = document.querySelector(".wh-sticky");
+      document.documentElement.style.setProperty("--wh-sticky-h", (ws ? ws.offsetHeight : 0) + "px");
+    } catch (e0) {}
   }
 
   /* ---------- global click / submit ---------- */
