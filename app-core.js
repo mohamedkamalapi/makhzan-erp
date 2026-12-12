@@ -1563,7 +1563,7 @@
     d.id = "ver-banner";
     d.className = "ver-banner no-print";
     d.innerHTML = '<span>في نسخة جديدة من البرنامج (' + esc(String(v)) + ') — التحديث دلوقتي هيقفل الشاشة اللي بتشتغل فيها.</span>' +
-      '<button type="button" class="btn sm primary" data-act="ver-reload">تحديث الآن</button>';
+      '<button type="button" class="btn sm primary" onclick="location.reload()">تحديث الآن</button>';
     document.body.appendChild(d);
   }
   var _verBusy = false;
@@ -1586,7 +1586,7 @@
       .catch(function () {})
       .then(function () { _verBusy = false; });
   }
-  ACTIONS["ver-reload"] = function () { location.reload(); };
+
   setInterval(checkNewVersion, 45000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) checkNewVersion(); });
   setTimeout(checkNewVersion, 8000);
