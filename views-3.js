@@ -159,7 +159,6 @@
     (c.lines || []).forEach(function (l) {
       if ((l.act === null || l.act === undefined) && o.v[l.item] !== undefined && o.v[l.item] !== null) {
         l.act = o.v[l.item];
-        l.mk = true;
         back++;
       } else if (o.m && o.m[l.item] && !l.mk && (l.act === null || l.act === undefined)) {
         l.mk = true;
@@ -174,8 +173,8 @@
     var done = 0, plus = 0, minus = 0, marked = 0;
     (c.lines || []).forEach(function (l) {
       var d = countDiff(l);
-      /* «اتجرد» يعني الصنف اتعلّم أو اتكتب فيه رقم - ده اللي بيقارنه بورقته */
-      if (l.mk || d !== null) marked++;
+      /* «اتجرد» يعني هو علّم الصنف بإيده — مش إنه كتب رقم */
+      if (l.mk) marked++;
       if (d === null) return;
       done++;
       if (d > 0) plus += d; else if (d < 0) minus += -d;
@@ -319,7 +318,7 @@
       (lines.length ? lines.map(function (l) {
         var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
         var d = countDiff(l);
-        var mk = !!(l.mk || (l.act !== null && l.act !== undefined));
+        var mk = !!l.mk;
         return '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
           '<button type="button" class="ck' + (mk ? " on" : "") + '" data-act="count-mark" data-id="' + c.id + '" data-item="' + l.item + '" title="تم جرده" aria-pressed="' + (mk ? "true" : "false") + '">' + icon("check") + "</button>" +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
@@ -367,15 +366,7 @@
           if (!line) return;
           var raw = this.value.replace(/[^\d]/g, "");
           line.act = raw === "" ? null : parseInt(raw, 10);
-          if (raw !== "") line.mk = true;
           var row = this.parentNode.parentNode;
-          var ckb = row ? row.querySelector(".ck") : null;
-          if (ckb) {
-            var on = !!(line.mk || line.act !== null);
-            ckb.className = "ck" + (on ? " on" : "");
-            ckb.setAttribute("aria-pressed", on ? "true" : "false");
-            row.className = "count-row" + (on ? " ckd" : "");
-          }
           var eqEl = this.parentNode.querySelector(".cr-eq");
           if (eqEl) eqEl.textContent = raw === "" ? "—" : countEq(A.itemById(line.item) || {}, parseInt(raw, 10) || 0);
           var dEl = row.querySelector(".count-diff");
