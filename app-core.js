@@ -1186,8 +1186,15 @@
   }
   function filterBar(whId, withKind, withStock) {
     var f = S.ui.flt;
-    var catNames = (S.db.categories || []).map(catName);
     var its = whId ? whItems(whId) : S.db.items;
+    /* the list's categories come from the items themselves first, then the saved category list:
+       a category that no item carries would only ever filter down to an empty list */
+    var catNames = (function () {
+      var seen = {}, out = [];
+      (S.db.categories || []).forEach(function (c) { var n = catName(c); if (n && !seen[n]) { seen[n] = 1; out.push(n); } });
+      (its || []).forEach(function (i) { var n = i.cat || "غير مصنف"; if (!seen[n]) { seen[n] = 1; out.push(n); } });
+      return out;
+    })();
     function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(l) + "</option>"; }
     return '<div class="flt-bar">' +
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
