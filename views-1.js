@@ -468,7 +468,8 @@
       }
       html += xlMini + "</div>";
     }
-    html += segHtml + (tab === "items" ? A.filterBarCompact(w.id, kind) : "") + "</div>";
+    /* الفلاتر فوق شرائط الفئة عشان تبان كلها في صف واحد واضح */
+    html += (tab === "items" ? A.filterBarCompact(w.id, kind) : "") + segHtml + "</div>";
 
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh

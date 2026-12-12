@@ -175,6 +175,16 @@
     var d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
+  /* الساعة بصيغة عربية مختصرة: 2:20 م */
+  function fmtTime(d) {
+    var x = d ? new Date(d) : new Date();
+    var h = x.getHours(), m = x.getMinutes();
+    var ap = h < 12 ? "ص" : "م";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+  }
+  function nowText() { return fmtDate(todayISO()) + " · " + fmtTime(); }
+
   function fmtDate(s) {
     if (!s) return "—";
     var d = parseD(s);
@@ -1793,7 +1803,7 @@
       if (window.CloudSync && window.CloudSync.loadWhReport) { try { window.CloudSync.loadWhReport(); } catch (e) {} }
     },
     S: S, load: load, save: save, setSession: setSession, invalidate: invalidate,
-    $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO,
+    $: $, esc: esc, fmt: fmt, fmtDate: fmtDate, fmtDateShort: fmtDateShort, todayISO: todayISO, fmtTime: fmtTime, nowText: nowText,
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docStamp: docStamp, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
