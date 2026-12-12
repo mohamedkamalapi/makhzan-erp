@@ -164,8 +164,10 @@
     var w = A.whById(c.wh);
     var draft = c.status === "draft";
     var canEdit = A.canEditWh(c.wh) && draft;
-    /* the search lives in the page, so the text stays while the list re-renders under it */
-    var q = String(cQ || "").trim();
+    /* the box keeps exactly what he typed (spaces too); trimming and word-splitting happen only for matching */
+    var qRaw = String(cQ || "");
+    var q = qRaw.trim();
+    var qTok = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
     var st = countStats(c);
     var lines = (c.lines || []).filter(function (l) {
       var it = A.itemById(l.item) || {};
@@ -173,9 +175,9 @@
       var sysQty = Number(l.sys || 0);
       if (cStock === "has" && !(sysQty > 0)) return false;
       if (cStock === "zero" && sysQty > 0) return false;
-      if (!q) return true;
+      if (!qTok.length) return true;
       var hay = ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "") + " " + (it.cat || "")).toLowerCase();
-      return hay.indexOf(q.toLowerCase()) > -1;
+      return qTok.every(function (t) { return hay.indexOf(t) > -1; });
     });
 
     /* everything above the items stays pinned; only the count table scrolls */
@@ -201,7 +203,7 @@
     html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
       '<div class="c-filters">' +
         '<div class="search">' + icon("search") +
-          '<input class="input" data-role="c-q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '" autocomplete="off"></div>' +
+          '<input class="input" data-role="c-q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(qRaw) + '" autocomplete="off"></div>' +
         '<div class="field"><label>الفئة</label><select class="input" data-role="c-cat">' +
           '<option value="">كل الفئات</option>' +
           A.CAT_FILTERS.map(function (cc) { return '<option value="' + esc(cc) + '"' + (cCat === cc ? " selected" : "") + ">" + esc(cc) + "</option>"; }).join("") +
