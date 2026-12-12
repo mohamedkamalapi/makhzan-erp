@@ -1459,6 +1459,10 @@
   function prodStockItems() {
     return A.whItems("wprod").filter(function (i) { return A.itemStock(i) > 0; });
   }
+  var tView = (function () { try { return localStorage.getItem("makhzan_transfer_view") || "rows"; } catch (e) { return "rows"; } })();
+  var tScrollY = 0, tRestore = false;
+  /* the transfer page is rebuilt after every edit, so keep the reader where he was */
+  function tReRender() { tScrollY = window.scrollY; tRestore = true; A.render(); }
   V["transfer-new"] = function (r) {
     var editable = S.db.warehouses.filter(function (w) { return A.canEditWh(w.id); });
     var from = (r && r.q && r.q.from) || (tDraft && tDraft.from) || (editable[0] || {}).id || "";
@@ -1466,31 +1470,50 @@
     var wFrom = A.whById(from) || {};
     var whs = S.db.warehouses.filter(function (w) { return w.id !== from; });
     if (!tDraft || tDraft.from !== from) tDraft = { from: from, to: (whs[0] || {}).id || "", lines: [{ item: "", qty: 0 }] };
-    var itemsAll = A.whItems(from).filter(function (i) { return A.itemStock(i) > 0; });
     var tcat = tDraft.cat || "";
-    var items = tcat ? itemsAll.filter(function (i) { return A.catPass(i, tcat); }) : itemsAll;
+    var tstock = tDraft.stock || "has";
+    var itemsAll = A.whItems(from);
+    var items = itemsAll.filter(function (i) {
+      var q = A.itemStock(i);
+      if (tstock === "has") return q > 0;
+      if (tstock === "zero") return q <= 0;
+      return true;
+    });
+    if (tcat) items = items.filter(function (i) { return A.catPass(i, tcat); });
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + from + '" data-nav>' + icon("arrowRight") + esc(wFrom.name || "") + "</a>" +
       "<h1>تحويل بين المخازن</h1></div></div>";
-    html += '<div class="card"><div class="card-body">' +
-      '<div class="field"><label>من مخزن</label><select class="input" data-role="t-from">' +
-        editable.map(function (w) { return '<option value="' + w.id + '"' + (from === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
-      "</select></div>" +
-      '<div class="field"><label>إلى مخزن</label><select class="input" data-role="t-wh">' +
-        whs.map(function (w) { return '<option value="' + w.id + '"' + (tDraft.to === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
-      "</select></div>";
-    html += '<div class="section-title" style="margin:16px 0 8px"><h2>الأصناف</h2></div>';
-    html += '<div class="field t-cat-f"><label>الفئة</label><select class="input" data-role="t-cat">' +
-      '<option value="">كل الفئات</option>' +
-      A.CAT_FILTERS.map(function (cc) { return '<option value="' + esc(cc) + '"' + (tcat === cc ? " selected" : "") + ">" + esc(cc) + "</option>"; }).join("") +
-      "</select>" +
-      '<div class="small muted" style="margin-top:6px">' + fmt(items.length) + ' صنف' +
-        (tcat ? " في فئة «" + esc(tcat) + "»" : " عندهم رصيد في " + esc(wFrom.name || "المخزن")) + "</div></div>";
-    if (!itemsAll.length) {
-      html += '<div class="empty"><div class="ico">' + icon("box") + "</div>مفيش رصيد في " + esc(wFrom.name || "المخزن") + " للتحويل<br><span class=\"small\">التحويل بيبدأ من صنف عنده رصيد</span></div>";
-    } else if (!items.length) {
-      html += '<div class="empty"><div class="ico">' + icon("box") + "</div>مفيش أصناف في الفئة دي<br><span class=\"small\">اختار فئة تانية أو «كل الفئات»</span></div>";
+    html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
+      '<div class="t-top">' +
+        '<div class="field"><label>من مخزن</label><select class="input" data-role="t-from">' +
+          editable.map(function (w) { return '<option value="' + w.id + '"' + (from === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
+        "</select></div>" +
+        '<div class="field"><label>إلى مخزن</label><select class="input" data-role="t-wh">' +
+          whs.map(function (w) { return '<option value="' + w.id + '"' + (tDraft.to === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
+        "</select></div>" +
+      "</div>" +
+      '<div class="t-filters">' +
+        '<div class="field t-cat-f"><label>الفئة</label><select class="input" data-role="t-cat">' +
+          '<option value="">كل الفئات</option>' +
+          A.CAT_FILTERS.map(function (cc) { return '<option value="' + esc(cc) + '"' + (tcat === cc ? " selected" : "") + ">" + esc(cc) + "</option>"; }).join("") +
+        "</select></div>" +
+        '<div class="field"><label>الرصيد</label><select class="input" data-role="t-stock">' +
+          '<option value="has"' + (tstock === "has" ? " selected" : "") + ">رصيد</option>" +
+          '<option value="zero"' + (tstock === "zero" ? " selected" : "") + ">بدون رصيد</option>" +
+          '<option value="all"' + (tstock === "all" ? " selected" : "") + ">الكل</option>" +
+        "</select></div>" +
+        '<button class="btn sm ghost t-view-btn" type="button" data-act="t-view" title="تبديل العرض">' + icon("layers") + (tView === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
+      "</div>" +
+      '<div class="small muted t-count">' + fmt(items.length) + " صنف" + (tcat ? " في فئة «" + esc(tcat) + "»" : "") + " · " + esc(wFrom.name || "المخزن") + "</div>" +
+    "</div></div></div>";
+    html += '<div class="card t-items-card"><div class="card-body">' +
+      '<div class="section-title" style="margin:4px 0 10px"><h2>الأصناف</h2></div>';
+    if (!items.length) {
+      html += '<div class="empty"><div class="ico">' + icon("box") + "</div>" +
+        ((tcat || tstock !== "has") ? "مفيش أصناف بالفلاتر دي<br><span class=\"small\">غيّر الفئة أو الرصيد</span>"
+          : "مفيش رصيد في " + esc(wFrom.name || "المخزن") + " للتحويل<br><span class=\"small\">التحويل بيبدأ من صنف عنده رصيد</span>") + "</div>";
     } else {
+      html += '<div class="t-lines ' + (tView === "cards" ? "cards" : "rows") + '">';
       html += tDraft.lines.map(function (l, i) {
         var it = l.item ? A.itemById(l.item) : null;
         var av = it ? A.itemStock(it) : 0;
@@ -1533,6 +1556,7 @@
           })() +
           '<button class="del-btn" type="button" data-act="t-del" data-i="' + i + '" title="حذف">' + icon("trash") + "</button></div>";
       }).join("");
+      html += "</div>";
       html += '<div class="xl-bar" style="margin-top:12px"><button class="btn" type="button" data-act="t-add">' + icon("plus") + "صنف تاني</button>" +
         '<button class="btn primary" type="button" data-act="t-send">' + icon("in") + "إرسال التحويل</button></div>";
     }
@@ -1543,8 +1567,18 @@
       var scat = document.querySelector('[data-role="t-cat"]');
       if (scat) scat.addEventListener("change", function () {
         tDraft.cat = scat.value;
-        A.render();
+        tReRender();
       });
+      var sstock = document.querySelector('[data-role="t-stock"]');
+      if (sstock) sstock.addEventListener("change", function () {
+        tDraft.stock = sstock.value;
+        tReRender();
+      });
+      if (tRestore) {
+        tRestore = false;
+        var ty = tScrollY;
+        requestAnimationFrame(function () { window.scrollTo(0, ty); });
+      }
       var sfrom = document.querySelector('[data-role="t-from"]');
       if (sfrom) sfrom.addEventListener("change", function () {
         var v = sfrom.value;
@@ -1557,14 +1591,14 @@
           tDraft.lines[i].item = el.value;
           var bb = el.value ? A.batchInfo(el.value, from).filter(function (b) { return b.qty > 0; }) : [];
           tDraft.lines[i].batch = bb.length === 1 ? bb[0].batch : "";
-          A.render();
+          tReRender();
         });
       });
       document.querySelectorAll('[data-role="t-batch"]').forEach(function (el) {
         el.addEventListener("change", function () {
           var i = parseInt(el.getAttribute("data-i"), 10);
           tDraft.lines[i].batch = el.value;
-          A.render();
+          tReRender();
         });
       });
       document.querySelectorAll('[data-role="t-qty"]').forEach(function (el) {
@@ -1575,12 +1609,17 @@
       });
     } };
   };
-  ACT["t-add"] = function () { tDraft.lines.push({ item: "", qty: 0 }); A.render(); };
+  ACT["t-add"] = function () { tDraft.lines.push({ item: "", qty: 0 }); tReRender(); };
+  ACT["t-view"] = function () {
+    tView = (tView === "cards") ? "rows" : "cards";
+    try { localStorage.setItem("makhzan_transfer_view", tView); } catch (e) {}
+    tReRender();
+  };
   ACT["t-del"] = function (el) {
     var i = parseInt(el.getAttribute("data-i"), 10);
     if (tDraft.lines.length === 1) tDraft.lines[0] = { item: "", qty: 0 };
     else tDraft.lines.splice(i, 1);
-    A.render();
+    tReRender();
   };
   /* snapshot of the source item, so the receiving warehouse can match or create its own item */
   function lineSnap(itemId) {
