@@ -175,7 +175,9 @@
       return ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "")).indexOf(q) > -1;
     });
 
-    var html = '<div class="page-head"><div class="ttl">' +
+    /* everything above the items stays pinned; only the count table scrolls */
+    var html = '<div class="c-top">' +
+      '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + w.id + '?tab=count" data-nav>' + icon("arrowRight") + esc(w.name) + "</a>" +
       "<h1>جرد رقم " + c.no + "</h1>" +
       '<p><span class="num">' + A.fmtDate(c.date) + "</span> · " + esc(c.by) +
@@ -209,7 +211,7 @@
         '<button class="btn sm ghost" type="button" data-act="count-view" title="تبديل العرض">' + icon("layers") + (cView === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
       "</div>" +
       '<div class="small muted t-count">' + fmt(lines.length) + " صنف" + (cCat ? " في فئة «" + esc(cCat) + "»" : "") + " · من " + fmt(st.total) + "</div>" +
-    "</div></div></div>";
+    "</div></div></div></div>";
 
     html += '<div class="card"><div class="count-rows ' + (cView === "cards" ? "cards" : "rows") + '">' +
       (lines.length ? lines.map(function (l) {
