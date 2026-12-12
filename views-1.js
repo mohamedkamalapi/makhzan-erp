@@ -587,7 +587,9 @@
         kpi("المخزن", esc(w.name), esc(w.code)) +
         "</div>";
 
-      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2><span class="spacer"></span>' +
+      html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2>' +
+        '<span class="chip line num">' + fmt(docs.length) + " حركة" +
+          (A.filterActive && A.filterActive() && allDocs.length !== docs.length ? " · من " + fmt(allDocs.length) : "") + '</span><span class="spacer"></span>' +
         (isProdWh && tab === "in" && canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="prod-in">' + icon("in") + "إضافة وارد</button>" : "") +
         (tab === "out" && canEdit && A.canEdit("stock") && A.canEditWh(w.id) ? '<a class="btn sm primary" href="#/transfer-new?from=' + w.id + '" data-nav>' + icon("plus") + "تحويل لمخزن</a>" : "") +
         (canEdit && adds[tab] && (isProdWh || addOk[tab]) ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
