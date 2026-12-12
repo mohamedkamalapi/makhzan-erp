@@ -436,11 +436,21 @@
           '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>") +
       "</div></div>";
     var allWhs = A.visibleWarehouses();
-    if (allWhs.length > 1) {
-      html += '<div class="wh-switch" role="tablist">' + allWhs.map(function (x) {
-        return '<a href="#/wh/' + x.id + '" data-nav class="wh-sw' + (x.id === w.id ? " active" : "") + '" role="tab">' +
-          '<span class="wh-dot" style="background:' + esc(x.color || "#0A6BFF") + '"></span>' + esc(x.short || x.name) + "</a>";
-      }).join("") + "</div>";
+    var xlMini = (tab === "items")
+      ? '<div class="xl-mini">' +
+          '<button class="btn sm ghost" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة</button>" +
+          '<button class="btn sm ghost" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "إكسل</button>" +
+        "</div>"
+      : "";
+    if (allWhs.length > 1 || xlMini) {
+      html += '<div class="wh-tabs-row">';
+      if (allWhs.length > 1) {
+        html += '<div class="wh-switch" role="tablist">' + allWhs.map(function (x) {
+          return '<a href="#/wh/' + x.id + '" data-nav class="wh-sw' + (x.id === w.id ? " active" : "") + '" role="tab">' +
+            '<span class="wh-dot" style="background:' + esc(x.color || "#0A6BFF") + '"></span>' + esc(x.short || x.name) + "</a>";
+        }).join("") + "</div>";
+      }
+      html += xlMini + "</div>";
     }
     html += segHtml + (tab === "items" ? A.filterBarCompact(w.id, kind) : "") + "</div>";
 

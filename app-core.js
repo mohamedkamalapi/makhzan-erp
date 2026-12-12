@@ -1209,8 +1209,6 @@
         '<input class="input" name="q" placeholder="الصنف أو الكود أو الباركود" autocomplete="off" value="' + esc(curQ) + '"></form>' +
       '<input class="flt-dt" type="date" data-chg="flt" data-k="from" value="' + esc(f.from || "") + '" title="من">' +
       '<input class="flt-dt" type="date" data-chg="flt" data-k="to" value="' + esc(f.to || "") + '" title="إلى">' +
-      '<button type="button" class="flt-ico" data-act="xl-items-pdf" data-wh="' + esc(whId) + '" title="طباعة PDF">' + icon("receipt") + "</button>" +
-      '<button type="button" class="flt-ico" data-act="xl-items-export" data-wh="' + esc(whId) + '" title="تصدير إكسل">' + icon("download") + "</button>" +
       (fltActive() ? '<button type="button" class="flt-ico" data-act="flt-clear" title="مسح الفلتر">' + icon("x") + "</button>" : "") +
       "</div>";
   }
@@ -1422,7 +1420,7 @@
     try { return !!(window.matchMedia && window.matchMedia("(max-width: 920px)").matches); } catch (e) { return false; }
   }
   /* ---------- zoom ---------- */
-  var ZOOM_KEY = "makhzan_zoom", ZOOM_STEPS = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+  var ZOOM_KEY = "makhzan_zoom", ZOOM_STEPS = [0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 1.6];
   function zoomGet() {
     var z = 1;
     try { z = parseFloat(localStorage.getItem(ZOOM_KEY)) || 1; } catch (e) {}

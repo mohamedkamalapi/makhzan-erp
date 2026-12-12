@@ -1491,3 +1491,11 @@ html{--mz-zoom:1}
 .flt-compact .flt-ico{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink-2);cursor:pointer;flex:0 0 auto}
 .flt-compact .flt-ico:hover{background:var(--soft-2)}
 .flt-compact .flt-ico svg{width:15px;height:15px}
+
+/* ---------- warehouse tabs row with the print/export buttons ---------- */
+.wh-tabs-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.wh-tabs-row .wh-switch{margin-bottom:0}
+.xl-mini{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.xl-mini .btn.sm.ghost{height:32px;font-size:11.5px;padding:0 12px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--ink-2);display:inline-flex;align-items:center;gap:6px}
+.xl-mini .btn.sm.ghost:hover{background:var(--soft-2)}
+.xl-mini .btn.sm.ghost svg{width:14px;height:14px}
