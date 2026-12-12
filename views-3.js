@@ -162,7 +162,7 @@
       '<span class="u"><b class="num">' + fmt(p.pieces) + "</b>قطعة</span></div>";
   }
   /* a total across lines only has one breakdown when every line packs the same way */
-  function sumUnits(c, dir) {
+  function sumUnits(c, dir, netTotal) {
     var pairs = {}, tot = 0;
     (c.lines || []).forEach(function (l) {
       var d = countDiff(l);
@@ -171,8 +171,9 @@
       if (dir === "minus" && d > 0) return;
       var it = A.itemById(l.item) || {};
       pairs[(it.ppb || 1) + "x" + (it.bpc || 1)] = 1;
-      tot += Math.abs(d);
+      if (dir !== "net") tot += Math.abs(d);
     });
+    if (dir === "net") tot = Math.abs(Number(netTotal) || 0);
     if (!tot) return "";
     var keys = Object.keys(pairs);
     if (keys.length !== 1) return '<div class="kpi-eq muted">أصناف بأحجام كرتونة مختلفة</div>';
@@ -223,7 +224,7 @@
       '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div></div>' +
       '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "plus") + "</div>" +
       '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "minus") + "</div>" +
-      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net") + "</div>" +
+      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net", st.net) + "</div>" +
       "</div>";
 
     html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
