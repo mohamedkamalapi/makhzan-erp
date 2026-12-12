@@ -338,10 +338,16 @@
     var retDocs = S.db.docs.filter(function (d) { return (d.type === "ret_customer" || d.type === "ret_supplier") && inScope(d); });
     var dmgDocs = S.db.docs.filter(function (d) { return d.type === "damage" && inScope(d); });
     function sumQty(list) { return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0); }
-    /* أقرب انتهاء: بس اللي داخل حدود التنبيه (120/90/60/30 يوم) وعنده رصيد */
+    /* أقرب انتهاء: كل اللي داخل حدود التنبيه (120/90/60/30 يوم)، ولو مفيش بنقول أقرب تاريخ عندنا */
     var soon = all.filter(function (i) {
-      return i.exp && A.itemStock(i) > 0 && A.expState(i).cls !== "green";
+      return i.exp && A.expState(i).cls !== "green";
     }).sort(function (a, b) { return A.expState(a).days - A.expState(b).days; }).slice(0, 10);
+    var nearestExp = all.filter(function (i) { return i.exp; }).sort(function (a, b) { return A.expState(a).days - A.expState(b).days; })[0] || null;
+    function expNote() {
+      if (!nearestExp) return "مفيش أي صنف مسجل له تاريخ انتهاء.";
+      var ex = A.expState(nearestExp);
+      return "أقرب انتهاء عندنا: " + nearestExp.name + " — " + A.expDate(nearestExp) + " (باقي " + fmt(ex.days) + " يوم)، ورصيده " + fmt(A.itemStock(nearestExp)) + " قطعة.";
+    }
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">' + (window.CloudSync && CloudSync.docsWindowDays ? "آخر " + CloudSync.docsWindowDays() + " يوم · " : "") + 'كل الأرقام بالقطعة</span></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
@@ -350,8 +356,9 @@
       '<div class="rep r-violet"><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></div>' +
       '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
-      (soon.length ? '<div class="divider"></div>' +
-      '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء</div>' : "") +
+      '<div class="divider"></div>' +
+      '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء · حدود التنبيه ' + fmt(A.expiryLimits()[0]) + ' يوم</div>' +
+      (soon.length ? "" : '<div class="small muted" style="margin-bottom:6px">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + esc(expNote()) + '</div>') +
       (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
         var ex = A.expState(i), q = A.itemStock(i);
         return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none">' +
@@ -582,7 +589,7 @@
 
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2><span class="spacer"></span>' +
         (isProdWh && tab === "in" && canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="prod-in">' + icon("in") + "إضافة وارد</button>" : "") +
-        (isProdWh && tab === "out" && canEdit && A.canEdit("stock") ? '<a class="btn sm primary" href="#/transfer-new" data-nav>' + icon("plus") + "تحويل جديد</a>" : "") +
+        (tab === "out" && canEdit && A.canEdit("stock") && A.canEditWh(w.id) ? '<a class="btn sm primary" href="#/transfer-new?from=' + w.id + '" data-nav>' + icon("plus") + "تحويل لمخزن</a>" : "") +
         (canEdit && adds[tab] && (isProdWh || addOk[tab]) ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
         "</div>" + whDocs(docs, "مفيش حركات في المخزن ده") + "</div>";
     }
