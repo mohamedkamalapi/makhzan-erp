@@ -1175,14 +1175,44 @@
     }
     return true;
   }
+  /* the categories the list offers: these seven, and nothing else */
+  var CAT_FILTERS = ["شيكولاتة", "جيلي", "قهوة", "بن", "مواد خام فقط", "مستلزمات فقط", "منتج نهائي فقط"];
+  function catPass(i, c) {
+    if (!c) return true;
+    var cat = String(i.cat || ""), nm = String(i.name || "");
+    if (c === "مواد خام فقط") return (i.kind || "final") === "raw";
+    if (c === "منتج نهائي فقط") return (i.kind || "final") !== "raw";
+    if (c === "مستلزمات فقط") return /مسلتزمات|مستلزمات/.test(cat);
+    return cat.indexOf(c) >= 0 || nm.indexOf(c) >= 0;
+  }
   function itemPass(i) {
     var f = S.ui.flt;
     if (!kindPass(i)) return false;
-    if (f.cat && i.cat !== f.cat) return false;
+    if (f.cat && !catPass(i, f.cat)) return false;
     if (f.item && i.id !== f.item) return false;
     if (f.from && i.exp < f.from) return false;
     if (f.to && i.exp > f.to) return false;
     return true;
+  }
+  /* a compact filter row that sits in the sticky header of the items list */
+  function filterBarCompact(whId, kind) {
+    var f = S.ui.flt;
+    function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(l) + "</option>"; }
+    var curQ = "";
+    try { var mm = String(location.hash).match(/[?&]q=([^&]*)/); if (mm) curQ = decodeURIComponent(mm[1]); } catch (e) {}
+    return '<div class="flt-compact">' +
+      '<select class="flt-sel" data-chg="flt" data-k="stock" title="الرصيد">' +
+        opt("all", "الكل", stockFilterGet()) + opt("has", "رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + "</select>" +
+      '<select class="flt-sel" data-chg="flt" data-k="cat" title="الفئة">' +
+        opt("", "كل الفئات", f.cat) + CAT_FILTERS.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select>" +
+      '<form class="search-mini" data-form="wh-search" data-wh="' + esc(whId) + '" data-kind="' + esc(kind || "final") + '">' + icon("search") +
+        '<input class="input" name="q" placeholder="الصنف أو الكود أو الباركود" autocomplete="off" value="' + esc(curQ) + '"></form>' +
+      '<input class="flt-dt" type="date" data-chg="flt" data-k="from" value="' + esc(f.from || "") + '" title="من">' +
+      '<input class="flt-dt" type="date" data-chg="flt" data-k="to" value="' + esc(f.to || "") + '" title="إلى">' +
+      '<button type="button" class="flt-ico" data-act="xl-items-pdf" data-wh="' + esc(whId) + '" title="طباعة PDF">' + icon("receipt") + "</button>" +
+      '<button type="button" class="flt-ico" data-act="xl-items-export" data-wh="' + esc(whId) + '" title="تصدير إكسل">' + icon("download") + "</button>" +
+      (fltActive() ? '<button type="button" class="flt-ico" data-act="flt-clear" title="مسح الفلتر">' + icon("x") + "</button>" : "") +
+      "</div>";
   }
   function filterBar(whId, withKind, withStock) {
     var f = S.ui.flt;
@@ -1690,7 +1720,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docStamp: docStamp, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, filterBarCompact: filterBarCompact, catPass: catPass, CAT_FILTERS: CAT_FILTERS, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,

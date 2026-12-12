@@ -442,7 +442,7 @@
           '<span class="wh-dot" style="background:' + esc(x.color || "#0A6BFF") + '"></span>' + esc(x.short || x.name) + "</a>";
       }).join("") + "</div>";
     }
-    html += segHtml + "</div>";
+    html += segHtml + (tab === "items" ? A.filterBarCompact(w.id, kind) : "") + "</div>";
 
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh
@@ -460,14 +460,7 @@
         kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة", "blue") +
         kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "orange" : "") +
         "</div>";
-      html += '<div class="tabs-row" style="margin-top:10px">' +
-        '<div class="spacer"></div>' +
-        '<form class="search" data-form="wh-search" data-wh="' + w.id + '" data-kind="' + kind + '">' + icon("search") +
-          '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
-        "</div>";
-      html += A.filterBar(w.id, false, true);
-      html += '<div class="xl-bar"><button class="btn" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة PDF</button>" +
-        '<button class="btn" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "تصدير إكسل</button></div>";
+      /* the filters, the search, the dates and the print/export buttons all live in the sticky row above */
       html += '<div class="card"><div class="card-head">' +
         '<span class="kind-dot ' + (kind === "raw" ? "violet" : "blue") + '"></span>' +
         "<h2>" + (kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
