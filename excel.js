@@ -381,7 +381,6 @@
         ["\u0639\u062f\u062f \u0627\u0644\u0623\u0635\u0646\u0627\u0641", fmt(f.list.length) + " \u0635\u0646\u0641"],
         ["\u0627\u0644\u062a\u0627\u0631\u064a\u062e", A.fmtDate(A.todayISO())],
         ["\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0642\u0637\u0639", fmt(tQ) + " \u0642\u0637\u0639\u0629"]],
-      note: filterText(f, wh),
       cols: cols, rows: rows, total: fmt(tQ) + " \u0642\u0637\u0639\u0629",
       sign: ["\u0623\u0645\u064a\u0646 \u0627\u0644\u0645\u062e\u0627\u0632\u0646", "\u0627\u0644\u0645\u0631\u0627\u062c\u0639"],
       footLine: esc(S.db.org.name) + " \u00b7 " + esc(wh.name) + " \u00b7 " + A.fmtDate(A.todayISO()),

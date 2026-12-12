@@ -1445,7 +1445,6 @@
       title: "جرد رقم " + c.no, codeLabel: "المخزن", code: esc(w ? w.name : ""),
       blocks: [["المخزن", esc(w ? w.name : "")], ["التاريخ", A.fmtDate(c.date)], ["عدد الأصناف", fmt(lines.length) + " صنف"],
         ["زيادة", fmt(st.plus) + " قطعة"], ["عجز", fmt(st.minus) + " قطعة"], ["صافي الفرق", diffText(st.net) + " قطعة"]],
-      note: filt.length ? filt.join(" · ") : "كل أصناف الجرد",
       cols: ["#", "الصنف", "الكود", "الباركود", "الإنتاج", "الانتهاء", "النظام", "الفعلي", "الفرق", "كرتونة", "علبة", "قطعة"],
       rows: rows, total: "صافي الفرق " + diffText(st.net) + " قطعة",
       footLine: esc(S.db.org.name) + " · جرد رقم " + c.no + " · " + A.fmtDate(c.date),
