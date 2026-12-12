@@ -401,7 +401,7 @@
       }).join("") || '<div class="empty">مفيش تنبيهات</div>') + "</div></div>";
     html += "</div>";
 
-    return { html: A.shell("لوحة التحكم", "نظرة سريعة على المخازن", html) };
+    return { html: A.shell("لوحة التحكم", "", html) };
   };
 
   /* ---------- warehouse (its own purchases, sales, movements, damages) ---------- */
