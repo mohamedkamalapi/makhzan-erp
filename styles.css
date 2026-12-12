@@ -265,6 +265,14 @@ button{font-family:inherit;font-size:inherit}
   padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--soft-2);
 }
 .line-edit .qty-in{text-align:center}
+/* the transfer line: item + quantity + delete on top, then the conversion note, then the batch on its own row */
+.line-edit.tline{grid-template-columns:minmax(0,1fr) 110px 38px;row-gap:10px}
+.line-edit.tline .t-item-f{grid-column:1/2;grid-row:1}
+.line-edit.tline .t-qty-f{grid-column:2/3;grid-row:1}
+.line-edit.tline .del-btn{grid-column:3/4;grid-row:1;justify-self:end;margin:0}
+.line-edit.tline .t-conv{grid-column:1/3;grid-row:2;padding-bottom:0}
+.line-edit.tline .t-batch-f{grid-column:1/-1;grid-row:3}
+.line-edit.tline .t-batch-f .input{width:100%}
 .line-edit .tot{font-size:11px;color:var(--muted);text-align:center;padding-bottom:12px;white-space:nowrap}
 .del-btn{
   width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--red);

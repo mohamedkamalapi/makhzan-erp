@@ -1484,22 +1484,22 @@
       html += tDraft.lines.map(function (l, i) {
         var it = l.item ? A.itemById(l.item) : null;
         var av = it ? A.itemStock(it) : 0;
-        return '<div class="line-edit" data-tline="' + i + '">' +
-          '<div class="field"><label>الصنف</label><select class="input" data-role="t-item" data-i="' + i + '">' +
+        return '<div class="line-edit tline" data-tline="' + i + '">' +
+          '<div class="field t-item-f"><label>الصنف</label><select class="input" data-role="t-item" data-i="' + i + '">' +
             '<option value="">اختر الصنف</option>' +
             items.map(function (x) { return '<option value="' + x.id + '"' + (x.id === l.item ? " selected" : "") + ">" + esc(x.name) + " · متاح " + fmt(A.itemStock(x)) + "</option>"; }).join("") +
           "</select>" +
             (it ? '<div class="small" style="margin-top:6px;font-weight:800;color:#12305F">المتاح في ' + esc(wFrom.name || "المخزن") + ': <span class="num">' + fmt(av) + '</span> قطعة</div>' : "") +
           "</div>" +
-          '<div class="field qty-in"><label>الكمية</label><input class="input num" type="number" min="0" data-role="t-qty" data-i="' + i + '" value="' + (l.qty || "") + '" placeholder="0"></div>' +
-          '<div class="conv small muted">' + (it ? A.lineMeta({ it: it, qty: l.qty || 0 }) : "اختار الصنف") + "</div>" +
+          '<div class="field qty-in t-qty-f"><label>الكمية</label><input class="input num" type="number" min="0" data-role="t-qty" data-i="' + i + '" value="' + (l.qty || "") + '" placeholder="0"></div>' +
+          '<div class="conv small muted t-conv">' + (it ? A.lineMeta({ it: it, qty: l.qty || 0 }) : "اختار الصنف") + "</div>" +
           (function () {
             if (!it) return "";
             var bts = A.batchInfo(it.id, from).filter(function (b) { return b.qty > 0; });
             if (!bts.length) return "";
             if (bts.length === 1 && !l.batch) l.batch = bts[0].batch;
             var cur = bts.filter(function (b) { return b.batch === (l.batch || ""); })[0] || (bts.length === 1 ? bts[0] : null);
-            return '<div class="field"><label>الباتش اللي بيتحوّل</label><select class="input" data-role="t-batch" data-i="' + i + '">' +
+            return '<div class="field t-batch-f"><label>الباتش اللي بيتحوّل</label><select class="input" data-role="t-batch" data-i="' + i + '">' +
               (bts.length > 1 ? '<option value=""' + (l.batch ? "" : " selected") + '>اختر الباتش</option>' : "") +
               bts.map(function (b) {
                 return '<option value="' + esc(b.batch) + '"' + (l.batch === b.batch ? " selected" : "") + ">" +
