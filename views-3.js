@@ -180,7 +180,7 @@
       done++;
       if (d > 0) plus += d; else if (d < 0) minus += -d;
     });
-    return { done: marked, counted: done, marked: marked, plus: plus, minus: minus, total: (c.lines || []).length, net: plus - minus };
+    return { done: marked, counted: done, marked: marked, plus: plus, minus: minus, total: (c.lines || []).length, net: plus - minus, act: actTotalOf(c) };
   }
   A.countStats = countStats;
   function diffText(d) { return d === null ? "—" : d > 0 ? "+" + fmt(d) : d < 0 ? "−" + fmt(-d) : "0"; }
@@ -216,6 +216,27 @@
     var ppb = Number(keys[0].split("x")[0]) || 1, bpc = Number(keys[0].split("x")[1]) || 1;
     return eqChips({ ppb: ppb, bpc: bpc }, tot, dir === "plus" ? "green" : dir === "minus" ? "red" : "blue");
   }
+  /* إجمالي القطع اللي اتعدّت فعلاً (الفعلي) وشدّتها */
+  function actTotalOf(c) {
+    var t = 0;
+    (c.lines || []).forEach(function (l) { if (l.act !== null && l.act !== undefined) t += Number(l.act) || 0; });
+    return t;
+  }
+  function sumUnitsAct(c) {
+    var pairs = {}, tot = 0;
+    (c.lines || []).forEach(function (l) {
+      if (l.act === null || l.act === undefined) return;
+      var it = A.itemById(l.item) || {};
+      pairs[(it.ppb || 1) + "x" + (it.bpc || 1)] = 1;
+      tot += Number(l.act) || 0;
+    });
+    if (!tot) return "";
+    var keys = Object.keys(pairs);
+    if (keys.length !== 1) return '<div class="kpi-eq muted">أصناف بأحجام كرتونة مختلفة</div>';
+    var ppb = Number(keys[0].split("x")[0]) || 1, bpc = Number(keys[0].split("x")[1]) || 1;
+    return eqChips({ ppb: ppb, bpc: bpc }, tot, "blue");
+  }
+
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
 
   V.count = function (r) {
@@ -262,12 +283,13 @@
         "</div></div>";
 
     html += '<div class="kpis compact4">' +
-      '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div>' +
-        '<div class="ck-prog"><i id="k-prog" style="width:' + (st.total ? Math.round(st.done * 100 / st.total) : 0) + '%"></i></div></div>' +
-      '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "plus") + "</div>" +
-      '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "minus") + "</div>" +
-      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net" style="color:var(--brand)">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net", st.net) + "</div>" +
-      "</div>";
+      '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div><span id="k-plus-eq">' + sumUnits(c, "plus") + "</span></div>" +
+      '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div><span id="k-minus-eq">' + sumUnits(c, "minus") + "</span></div>" +
+      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net" style="color:var(--brand)">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div><span id="k-net-eq">' + sumUnits(c, "net", st.net) + "</span></div>" +
+      '<div class="kpi"><div class="lbl">إجمالي القطع (الفعلي)</div><div class="val num" id="k-act" style="color:var(--ink)">' + fmt(st.act) + '</div><div class="sub">قطعة</div><span id="k-act-eq">' + sumUnitsAct(c) + "</span></div>" +
+      "</div>" +
+      '<div class="c-prog-line"><span>اتجرد <b class="num" id="k-done">' + fmt(st.done) + '</b> من <b class="num">' + fmt(st.total) + '</b> صنف</span>' +
+        '<span class="ck-prog"><i id="k-prog" style="width:' + (st.total ? Math.round(st.done * 100 / st.total) : 0) + '%"></i></span></div>';
 
     html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
       '<div class="c-filters">' +
@@ -359,6 +381,12 @@
           A.markDirty(true);
           saveRescue(c);
           set("k-done", fmt(s2.done));
+          set("k-act", fmt(s2.act));
+          var setEq = function (eid, html) { var e2 = document.getElementById(eid); if (e2) e2.innerHTML = html; };
+          setEq("k-plus-eq", sumUnits(c, "plus"));
+          setEq("k-minus-eq", sumUnits(c, "minus"));
+          setEq("k-net-eq", sumUnits(c, "net", s2.net));
+          setEq("k-act-eq", sumUnitsAct(c));
           var pb = document.getElementById("k-prog");
           if (pb) pb.style.width = (s2.total ? Math.round(s2.done * 100 / s2.total) : 0) + "%";
           set("k-plus", fmt(s2.plus));

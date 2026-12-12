@@ -1655,3 +1655,9 @@ html{--mz-zoom:1}
 .ver-banner span{flex:1;color:#EAF2FF}
 .ver-banner .btn.sm{background:var(--brand);color:#fff;border:0}
 @media print{.ver-banner{display:none!important}}
+
+/* the counted progress sits under the four summary cards */
+.c-prog-line{display:flex;align-items:center;gap:10px;margin:-2px 2px 8px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.c-prog-line b{color:var(--ink)}
+.c-prog-line .ck-prog{flex:1;margin-top:0;max-width:260px}
+@media (max-width:700px){.c-top .kpis.compact4{grid-template-columns:1fr 1fr!important}.c-prog-line .ck-prog{max-width:none}}
