@@ -283,7 +283,8 @@ button{font-family:inherit;font-size:inherit}
 .t-lines.cards .line-edit.tline{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow-sm)}
 /* the count screen: filters stay put, the rows scroll under them */
 /* the count screen: the title, the totals (عجز/زيادة), the search and the filters never scroll away */
-.c-top{position:sticky;top:64px;z-index:24;background:var(--bg);padding-bottom:8px}
+.c-top{position:sticky;top:64px;z-index:24;background:var(--bg);padding-bottom:8px;box-shadow:0 12px 16px -14px rgba(12,21,38,.45)}
+.c-top:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line)}
 .c-top .page-head{margin-bottom:10px}
 .c-top .t-sticky{position:static;padding:0}
 .c-top .t-count{min-height:18px}
@@ -298,8 +299,13 @@ button{font-family:inherit;font-size:inherit}
 .count-rows.cards .cr-sys{width:auto;text-align:start;display:flex;align-items:baseline;gap:4px}
 @media (max-width:920px){
   .c-top{top:56px}
-  .c-top .kpis.compact4{grid-template-columns:1fr 1fr}
+  .c-top .page-head{margin-bottom:6px}
+  .c-top .page-head .ttl h1{font-size:16px}
+  .c-top .kpis.compact4{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+  .c-top .kpi{padding:6px 9px}
+  .c-top .kpi .lbl{font-size:10.5px}
   .c-top .kpi .val{font-size:15px}
+  .c-top .kpi .sub{font-size:9.5px}
   .c-filters{grid-template-columns:1fr 1fr}
   .c-filters .search{grid-column:1/-1}
   .c-filters .btn{grid-column:1/-1;justify-self:start}
