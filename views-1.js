@@ -423,8 +423,8 @@
     var whQty = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; }).reduce(function (t2, x) { return t2 + A.whStock(x.id); }, 0);
     var segHtml = (tab === "items")
       ? '<div class="wh-seg-row"><div class="seg">' +
-          '<a href="#/wh/' + w.id + '?tab=items&kind=final" data-nav class="' + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + finVis.length + "</span></a>" +
-          '<a href="#/wh/' + w.id + '?tab=items&kind=raw" data-nav class="' + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + rawVis.length + "</span></a>" +
+          '<a href="#/wh/' + w.id + '?tab=items&kind=final" data-nav class="' + (kind === "final" ? "active" : "") + '">منتج نهائي <span class="num">' + fmt(fin.length) + "</span></a>" +
+          '<a href="#/wh/' + w.id + '?tab=items&kind=raw" data-nav class="' + (kind === "raw" ? "active" : "") + '">مواد خام <span class="num">' + fmt(raw.length) + "</span></a>" +
         "</div></div>"
       : "";
     var html = '<div class="wh-sticky"><div class="wh-banner compact">' +
