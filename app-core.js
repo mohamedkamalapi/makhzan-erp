@@ -1519,6 +1519,37 @@
 
   /* ---------- render ---------- */
   var VIEWS = {};
+  /* ---------- a new deploy reaches every open device by itself ---------- */
+  /* the running page knows its own version from the script URL; a small check compares it with the
+     version the server is serving now and reloads once when they differ */
+  function runningVersion() {
+    try {
+      var s = document.querySelector('script[src*="app-core.js"]');
+      var m = s && String(s.src).match(/[?&]v=(\d+)/);
+      return m ? Number(m[1]) : 0;
+    } catch (e) { return 0; }
+  }
+  var _verBusy = false;
+  function checkNewVersion() {
+    if (_verBusy || document.hidden) return;
+    var cur = runningVersion();
+    if (!cur) return;
+    _verBusy = true;
+    fetch("index.html?ts=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) {
+        if (!t) return;
+        var m = t.match(/app-core\.js\?v=(\d+)/);
+        if (!m) return;
+        if (Number(m[1]) > cur) { location.reload(); }
+      })
+      .catch(function () {})
+      .then(function () { _verBusy = false; });
+  }
+  setInterval(checkNewVersion, 45000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkNewVersion(); });
+  setTimeout(checkNewVersion, 8000);
+
   function render() {
     var app = document.getElementById("app");
     var r = route();
