@@ -675,7 +675,7 @@
               '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
             '<div class="ir-fields">' +
               (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + batchChip(i) + "</b></div>" : "") +
-              (on("barcode") ? '<div class="ir-f"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
+              (on("barcode") ? '<div class="ir-f bc"><span>الباركود</span><b class="num">' + esc(i.barcode) + "</b></div>" : "") +
               (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
               (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
             "</div>" +
