@@ -319,14 +319,16 @@
         var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
         var d = countDiff(l);
         var mk = !!l.mk;
-        return '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
+        var cardMode = cView === "cards";
+        var cMeta = cardMode ? '<div class="cmeta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>" : "";
+        return '<div class="ccell">' + cMeta + '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
           '<button type="button" class="ck' + (mk ? " on" : "") + '" data-act="count-mark" data-id="' + c.id + '" data-item="' + l.item + '" title="تم جرده" aria-pressed="' + (mk ? "true" : "false") + '">' + icon("check") + "</button>" +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
           '<div class="cr-dates">' +
             '<span class="d' + (it.prod ? "" : " none") + '"><i>إنتاج</i><b class="num">' + (it.prod ? A.fmtDateShort(it.prod) : "غير مسجل") + "</b></span>" +
             '<span class="d' + (it.exp ? "" : " none") + '"><i>انتهاء</i><b class="num">' + (it.exp ? A.fmtDateShort(it.exp) : "غير مسجل") + "</b></span>" +
           "</div>" +
-          '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>" +
+          (cardMode ? "" : '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>") +
           eqChips(it, l.sys) + "</div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit
@@ -334,7 +336,7 @@
               '<div class="cr-eq num" data-eq="' + l.item + '">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>"
             : '<div class="cr-in-wrap"><div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>" +
               '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>") +
-          '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div>";
+          '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div></div>";
       }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div></div>";
 
     var after = function () {

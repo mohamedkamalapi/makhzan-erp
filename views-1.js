@@ -688,16 +688,15 @@
       return '<div class="cat-head"><span class="bar"></span>' + esc(g.name) + '<span class="ccount">' + g.items.length + "</span></div>" +
         g.items.map(function (i) {
           var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
-          var metaBits = [];
-          if (on("code")) metaBits.push("كود " + esc(i.code));
-          if (on("barcode") && i.barcode) metaBits.push(esc(i.barcode));
-          var cardMeta = metaBits.length ? '<div class="imeta num">' + metaBits.join(" · ") + "</div>" : "";
+          var cardMeta = '<div class="imeta num">' +
+            (on("code") ? "<span>كود " + esc(i.code) + "</span>" : "") +
+            (on("barcode") && i.barcode ? '<span class="bc">' + esc(i.barcode) + "</span>" : "") +
+            "</div>";
           return '<div class="icell">' + cardMeta +
             '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
             '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
               '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
             '<div class="ir-fields">' +
-              (on("code") ? '<div class="ir-f"><span>الكود</span><b class="num">' + esc(i.code) + batchChip(i) + "</b></div>" : "") +
               (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
               (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
             "</div>" +
