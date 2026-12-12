@@ -128,6 +128,11 @@
   };
 
   /* ---------------- inventory count (الجرد) ---------------- */
+  /* the count screen remembers its filters and view, and never jumps to the top */
+  var cCat = "", cStock = "all";
+  var cView = (function () { try { return localStorage.getItem("makhzan_count_view") || "rows"; } catch (e) { return "rows"; } })();
+  var cScrollY = 0, cRestore = false;
+  function cReRender() { cScrollY = window.scrollY; cRestore = true; A.render(); }
   function countById(id) { return (S.db.counts || []).filter(function (c) { return c.id === id; })[0]; }
   function countDiff(l) { return l.act === null || l.act === undefined ? null : (l.act - l.sys); }
   function countStats(c) {
@@ -156,8 +161,12 @@
     var q = (r.q.q || "").trim();
     var st = countStats(c);
     var lines = (c.lines || []).filter(function (l) {
-      if (!q) return true;
       var it = A.itemById(l.item) || {};
+      if (cCat && !A.catPass(it, cCat)) return false;
+      var sysQty = Number(l.sys || 0);
+      if (cStock === "has" && !(sysQty > 0)) return false;
+      if (cStock === "zero" && sysQty > 0) return false;
+      if (!q) return true;
       return ((it.name || "") + " " + (it.code || "") + " " + (it.barcode || "")).indexOf(q) > -1;
     });
 
@@ -179,12 +188,25 @@
       '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div></div>' +
       "</div>";
 
-    html += '<div class="tabs-row" style="margin-top:16px">' +
-      '<form class="search" data-form="count-search" data-id="' + c.id + '">' + icon("search") +
-        '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
-      '<span class="spacer"></span><span class="small muted num">' + lines.length + " صنف</span></div>";
+    html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
+      '<div class="c-filters">' +
+        '<form class="search" data-form="count-search" data-id="' + c.id + '">' + icon("search") +
+          '<input class="input" name="q" placeholder="ابحث بالاسم أو الكود أو الباركود" value="' + esc(q) + '"></form>' +
+        '<div class="field"><label>الفئة</label><select class="input" data-role="c-cat">' +
+          '<option value="">كل الفئات</option>' +
+          A.CAT_FILTERS.map(function (cc) { return '<option value="' + esc(cc) + '"' + (cCat === cc ? " selected" : "") + ">" + esc(cc) + "</option>"; }).join("") +
+        "</select></div>" +
+        '<div class="field"><label>الرصيد</label><select class="input" data-role="c-stock">' +
+          '<option value="all"' + (cStock === "all" ? " selected" : "") + ">الكل</option>" +
+          '<option value="has"' + (cStock === "has" ? " selected" : "") + ">رصيد</option>" +
+          '<option value="zero"' + (cStock === "zero" ? " selected" : "") + ">بدون رصيد</option>" +
+        "</select></div>" +
+        '<button class="btn sm ghost" type="button" data-act="count-view" title="تبديل العرض">' + icon("layers") + (cView === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
+      "</div>" +
+      '<div class="small muted t-count">' + fmt(lines.length) + " صنف" + (cCat ? " في فئة «" + esc(cCat) + "»" : "") + " · من " + fmt(st.total) + "</div>" +
+    "</div></div></div>";
 
-    html += '<div class="card"><div class="count-rows">' +
+    html += '<div class="card"><div class="count-rows ' + (cView === "cards" ? "cards" : "rows") + '">' +
       (lines.length ? lines.map(function (l) {
         var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
         var d = countDiff(l);
@@ -199,6 +221,15 @@
       }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div></div>";
 
     var after = function () {
+      var sCat = document.querySelector('[data-role="c-cat"]');
+      if (sCat) sCat.addEventListener("change", function () { cCat = sCat.value; cReRender(); });
+      var sStk = document.querySelector('[data-role="c-stock"]');
+      if (sStk) sStk.addEventListener("change", function () { cStock = sStk.value; cReRender(); });
+      if (cRestore) {
+        cRestore = false;
+        var cy = cScrollY;
+        requestAnimationFrame(function () { window.scrollTo(0, cy); });
+      }
       if (!canEdit) return;
       var ins = document.querySelectorAll(".count-in");
       for (var i = 0; i < ins.length; i++) {
@@ -233,8 +264,13 @@
     window.__itemQuick(c.wh, function (itemId) {
       c.lines.push({ item: itemId, sys: 0, act: null });
       A.save();
-      if (A.render) A.render();
+      cReRender();
     });
+  };
+  ACT["count-view"] = function () {
+    cView = (cView === "cards") ? "rows" : "cards";
+    try { localStorage.setItem("makhzan_count_view", cView); } catch (e) {}
+    cReRender();
   };
   ACT["count-new"] = function (el) {
     var wh = el.getAttribute("data-wh");

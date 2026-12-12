@@ -281,6 +281,22 @@ button{font-family:inherit;font-size:inherit}
 .t-count{margin-top:8px;font-weight:700}
 .t-lines.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
 .t-lines.cards .line-edit.tline{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow-sm)}
+/* the count screen: filters stay put, the rows scroll under them */
+.c-filters{display:grid;grid-template-columns:minmax(0,1fr) 190px 150px auto;gap:10px;align-items:end}
+.c-filters .search{margin:0}
+.c-filters .btn{align-self:end;margin-bottom:1px;white-space:nowrap}
+.count-rows.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:9px;padding:9px}
+.count-rows.cards .count-row{display:grid;grid-template-columns:1fr 74px 46px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:9px 10px;background:#fff}
+.count-rows.cards .count-row:last-child{border-bottom:1px solid var(--line)}
+.count-rows.cards .cr-main{grid-column:1/-1}
+.count-rows.cards .cr-name{white-space:normal;overflow-wrap:anywhere}
+.count-rows.cards .cr-sys{width:auto;text-align:start;display:flex;align-items:baseline;gap:4px}
+@media (max-width:920px){
+  .c-filters{grid-template-columns:1fr 1fr}
+  .c-filters .search{grid-column:1/-1}
+  .c-filters .btn{grid-column:1/-1;justify-self:start}
+  .count-rows.cards{grid-template-columns:1fr}
+}
 @media (max-width:920px){
   .t-sticky{top:56px}
   .t-top{grid-template-columns:1fr}
