@@ -217,7 +217,8 @@
         var d = countDiff(l);
         return '<div class="count-row" data-item="' + l.item + '">' +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
-          '<div class="cr-sub num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + (it.exp ? " · " + A.expDate(it) : "") + "</div>" +
+          '<div class="cr-sub num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") +
+            (it.prod ? " · إنتاج " + A.fmtDateShort(it.prod) : "") + (it.exp ? " · انتهاء " + A.fmtDateShort(it.exp) : "") + "</div>" +
           '<div class="cr-eq num">النظام: ' + fmt(l.sys) + " = " + countEq(it, l.sys) + "</div></div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit
