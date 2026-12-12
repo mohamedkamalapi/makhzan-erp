@@ -251,9 +251,11 @@
         var d = countDiff(l);
         return '<div class="count-row" data-item="' + l.item + '">' +
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
-          '<div class="cr-sub num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") +
-            " · إنتاج " + (it.prod ? A.fmtDateShort(it.prod) : "—") +
-            " · انتهاء " + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</div>" +
+          '<div class="cr-dates">' +
+            '<span class="d' + (it.prod ? "" : " none") + '"><i>إنتاج</i><b class="num">' + (it.prod ? A.fmtDateShort(it.prod) : "غير مسجل") + "</b></span>" +
+            '<span class="d' + (it.exp ? "" : " none") + '"><i>انتهاء</i><b class="num">' + (it.exp ? A.fmtDateShort(it.exp) : "غير مسجل") + "</b></span>" +
+          "</div>" +
+          '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>" +
           eqChips(it, l.sys) + "</div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit

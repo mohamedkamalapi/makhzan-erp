@@ -294,12 +294,12 @@ button{font-family:inherit;font-size:inherit}
 /* the rows view: the name and its details sit next to the numbers, no dead column in between */
 .count-rows.rows .count-row{display:grid;grid-template-columns:minmax(0,430px) 74px 104px 52px;gap:10px;align-items:center;justify-content:start;padding:8px 12px}
 .count-rows.rows .cr-name{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
-.count-rows.rows .cr-sub{white-space:normal;line-height:1.3}
+.count-rows.rows .cr-sub,.count-rows.rows .cr-meta{white-space:normal;line-height:1.3}
 .count-rows.rows .cr-units{margin-top:3px}
 @media (max-width:700px){
   .count-rows.rows .count-row{grid-template-columns:minmax(0,1fr) 68px 88px 46px;gap:7px;padding:8px}
   .count-rows.rows .cr-name{font-size:12px}
-  .count-rows.rows .cr-sub{font-size:9.5px}
+  .count-rows.rows .cr-sub,.count-rows.rows .cr-meta{font-size:9.5px}
 }
 .count-rows.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:9px;padding:9px}
 .count-rows.cards .count-row{display:grid;grid-template-columns:1fr 74px 46px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:13px;padding:9px 10px;background:#fff}
@@ -1031,6 +1031,13 @@ a.row{text-decoration:none;color:inherit}
 .cr-main{flex:1;min-width:0}
 .cr-name{font-weight:700;font-size:12.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr-sub{font-size:10px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-meta{font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-dates{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.cr-dates .d{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:11px;line-height:1.5}
+.cr-dates .d i{font-style:normal;font-size:10px;font-weight:700;color:var(--muted)}
+.cr-dates .d b{font-size:11.5px;font-weight:800;color:var(--ink)}
+.cr-dates .d.none{background:var(--soft);border-style:dashed}
+.cr-dates .d.none b{font-weight:700;color:var(--muted)}
 .cr-sys{width:56px;text-align:center;flex:0 0 auto}
 .cr-sys span{display:block;font-size:9px;color:var(--faint);line-height:1.2}
 .cr-sys b{font-size:13px;font-weight:800;color:var(--ink)}
