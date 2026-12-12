@@ -1138,6 +1138,8 @@
 
   /* ---------- filters (dates / item / category) ---------- */
   S.ui.flt = S.ui.flt || { from: "", to: "", cat: "", item: "", kind: "all" };
+  try { S.ui.itemsView = localStorage.getItem("makhzan_items_view") || "list"; } catch (e) { S.ui.itemsView = "list"; }
+  S.ui.q = "";
   if (!S.ui.flt.kind) S.ui.flt.kind = "all";
   S.ui.repWh = S.ui.repWh || "all";
   function kindPass(i) { var k = S.ui.flt.kind || "all"; return k === "all" || (i && (i.kind || "final") === k); }
@@ -1242,6 +1244,20 @@
       '<label class="flt"><span>الصنف</span><select class="select" data-chg="flt" data-k="item">' + opt("", "كل الأصناف", f.item) + its.map(function (i) { return opt(i.id, i.name, f.item); }).join("") + "</select></label>" +
       (fltActive() ? '<button type="button" class="btn sm" data-act="flt-clear">مسح الفلتر</button>' : "") + "</div>";
   }
+  var _qTimer = null;
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches('.search-mini input[name="q"]')) return;
+    clearTimeout(_qTimer);
+    var v = t.value;
+    _qTimer = setTimeout(function () {
+      S.ui.q = v;
+      keepScroll = true;
+      render();
+      var el = document.querySelector('.search-mini input[name="q"]');
+      if (el) { try { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } catch (e2) {} }
+    }, 220);
+  });
   document.addEventListener("change", function (e) {
     var t = e.target.closest ? e.target.closest("[data-chg=\"flt\"]") : null;
     if (!t) return;
@@ -1712,6 +1728,11 @@
     if (txt) txt.value = fmtDMY(t.value);
   });
   ACTIONS["rep-wh"] = function (el) { S.ui.repWh = el.getAttribute("data-w"); keepScroll = true; render(); };
+  ACTIONS["items-view"] = function () {
+    S.ui.itemsView = (S.ui.itemsView === "cards") ? "list" : "cards";
+    try { localStorage.setItem("makhzan_items_view", S.ui.itemsView); } catch (e) {}
+    keepScroll = true; render();
+  };
   ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all", stock: "all" }; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
@@ -1749,7 +1770,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docStamp: docStamp, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, filterBarCompact: filterBarCompact, filterActive: function () { return fltActive() || !!(route().q.q); }, catPass: catPass, CAT_FILTERS: CAT_FILTERS, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, filterBarCompact: filterBarCompact, itemsView: function () { return S.ui.itemsView || "list"; }, uiQ: function () { return S.ui.q || ""; }, filterActive: function () { return fltActive() || !!(route().q.q); }, catPass: catPass, CAT_FILTERS: CAT_FILTERS, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,

@@ -416,7 +416,7 @@
     var raw = items.filter(function (i) { return i.kind === "raw"; });
     var finVis = fin.filter(A.stockPass), rawVis = raw.filter(A.stockPass);
     var shown = (kind === "raw" ? rawVis : finVis).filter(A.itemPass);
-    var q = (r.q.q || "").trim();
+    var q = String((window.App && A.uiQ) ? A.uiQ() : (r.q.q || "")).trim();
     if (q) shown = shown.filter(function (i) { return (i.name + " " + i.code + " " + i.barcode).indexOf(q) > -1; });
 
     var prodQty = A.whStock("wprod");
@@ -438,6 +438,7 @@
     var allWhs = A.visibleWarehouses();
     var xlMini = (tab === "items")
       ? '<div class="xl-mini">' +
+          '<button class="btn sm ghost" data-act="items-view" title="تبديل العرض">' + icon("layers") + (A.itemsView() === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
           '<button class="btn sm ghost" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة</button>" +
           '<button class="btn sm ghost" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "إكسل</button>" +
         "</div>"
@@ -611,6 +612,7 @@
   };
 
   function itemsTable(items) {
+    var cardMode = (A.itemsView && A.itemsView() === "cards");
     var cfg = (window.__display ? window.__display().list : {});
     function on(k) { return cfg[k] !== false; }
     if (!items.length) {
@@ -663,7 +665,7 @@
         }).join("");
     }).join("");
 
-    var cards = '<div class="mobile-cards">' + groups.map(function (g) {
+    var cards = '<div class="mobile-cards' + (cardMode ? " items-cards" : "") + '">' + groups.map(function (g) {
       return '<div class="cat-head"><span class="bar"></span>' + esc(g.name) + '<span class="ccount">' + g.items.length + "</span></div>" +
         g.items.map(function (i) {
           var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
@@ -684,6 +686,7 @@
               "</span></div></a>";
         }).join("");
     }).join("") + "</div>";
+    if (cardMode) return cards;
     return head + body + "</tbody></table></div>" + cards;
   }
   ACT["open-item"] = function (el) { A.go("#/item/" + el.getAttribute("data-id")); };
