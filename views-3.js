@@ -153,6 +153,32 @@
     var p = A.parts(it, Number(qty) || 0);
     return fmt(p.cartons) + " كرتونة · " + fmt(p.boxes) + " علبة · " + fmt(p.pieces) + " قطعة";
   }
+  /* the same number in cartons, boxes and pieces, with the labels he uses */
+  function eqChips(it, qty) {
+    var p = A.parts(it || {}, Number(qty) || 0);
+    return '<div class="cr-units">' +
+      '<span class="u"><b class="num">' + fmt(p.cartons) + "</b>كرتونة</span>" +
+      '<span class="u"><b class="num">' + fmt(p.boxes) + "</b>علبة</span>" +
+      '<span class="u"><b class="num">' + fmt(p.pieces) + "</b>قطعة</span></div>";
+  }
+  /* a total across lines only has one breakdown when every line packs the same way */
+  function sumUnits(c, dir) {
+    var pairs = {}, tot = 0;
+    (c.lines || []).forEach(function (l) {
+      var d = countDiff(l);
+      if (d === null || !d) return;
+      if (dir === "plus" && d < 0) return;
+      if (dir === "minus" && d > 0) return;
+      var it = A.itemById(l.item) || {};
+      pairs[(it.ppb || 1) + "x" + (it.bpc || 1)] = 1;
+      tot += Math.abs(d);
+    });
+    if (!tot) return "";
+    var keys = Object.keys(pairs);
+    if (keys.length !== 1) return '<div class="kpi-eq muted">أصناف بأحجام كرتونة مختلفة</div>';
+    var ppb = Number(keys[0].split("x")[0]) || 1, bpc = Number(keys[0].split("x")[1]) || 1;
+    return eqChips({ ppb: ppb, bpc: bpc }, tot);
+  }
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
 
   V.count = function (r) {
@@ -195,9 +221,9 @@
 
     html += '<div class="kpis compact4">' +
       '<div class="kpi"><div class="lbl">اتجرد</div><div class="val num"><span id="k-done">' + fmt(st.done) + '</span> <span class="of-total">من ' + fmt(st.total) + '</span></div><div class="sub">صنف</div></div>' +
-      '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div></div>' +
-      '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div></div>' +
-      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div></div>' +
+      '<div class="kpi"><div class="lbl">زيادة</div><div class="val num" id="k-plus" style="color:var(--green)">' + fmt(st.plus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "plus") + "</div>" +
+      '<div class="kpi"><div class="lbl">عجز</div><div class="val num" id="k-minus" style="color:var(--red)">' + fmt(st.minus) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "minus") + "</div>" +
+      '<div class="kpi"><div class="lbl">صافي الفرق</div><div class="val num" id="k-net">' + ((st.net > 0 ? "+" : st.net < 0 ? "−" : "") + fmt(Math.abs(st.net))) + '</div><div class="sub">قطعة</div>' + sumUnits(c, "net") + "</div>" +
       "</div>";
 
     html += '<div class="t-sticky"><div class="card"><div class="card-body">' +
@@ -226,11 +252,11 @@
           '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
           '<div class="cr-sub num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") +
             (it.prod ? " · إنتاج " + A.fmtDateShort(it.prod) : "") + (it.exp ? " · انتهاء " + A.fmtDateShort(it.exp) : "") + "</div>" +
-          '<div class="cr-eq num">النظام: ' + fmt(l.sys) + " = " + countEq(it, l.sys) + "</div></div>" +
+          eqChips(it, l.sys) + "</div>" +
           '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
           (canEdit
             ? '<div class="cr-in-wrap"><input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">' +
-              '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>"
+              '<div class="cr-eq num" data-eq="' + l.item + '">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>"
             : '<div class="cr-in-wrap"><div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>" +
               '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>") +
           '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div>";
