@@ -492,8 +492,6 @@ button{font-family:inherit;font-size:inherit}
 @media (max-width:1080px){.two-col{grid-template-columns:1fr}}
 @media print{
   @page{margin:12mm}
-  /* the company logo must always reach the paper */
-  .print-logo,.print-logo img,.inv-logo,.inv-logo img{display:block!important;visibility:visible!important;opacity:1!important}
   body{background:#fff}
   .no-print,.toast-wrap,.mobile-nav,.sidebar,.topbar{display:none!important}
   .print-view{padding:0;max-width:none}

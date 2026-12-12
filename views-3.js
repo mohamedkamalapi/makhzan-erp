@@ -1217,7 +1217,7 @@
     }
 
     return {
-      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="' + logoSrc() + '" alt="">',
+      org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="logo-mark.png" alt="">',
       title: A.docLabel(doc), codeLabel: "كود " + A.docLabel(doc), code: A.docNo(doc),
       blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
       note: doc.note ? esc(doc.note) : "",
@@ -1274,46 +1274,6 @@
     A.render();
   };
   /* ---------------- print ---------------- */
-  /* the logo must be inside the page itself before the print dialog opens: a file that is still
-     loading when window.print() fires comes out as an empty box on paper. It is fetched once,
-     turned into a data URI, and reused for every print in this session. */
-  var LOGO_URI = "";
-  function logoSrc() { return LOGO_URI || "logo-mark.png"; }
-  function primeLogo() {
-    if (LOGO_URI) return Promise.resolve(LOGO_URI);
-    return fetch("logo-mark.png", { cache: "force-cache" })
-      .then(function (r) { if (!r.ok) throw new Error("logo " + r.status); return r.blob(); })
-      .then(function (b) {
-        return new Promise(function (res) {
-          var fr = new FileReader();
-          fr.onload = function () { LOGO_URI = String(fr.result || ""); res(logoSrc()); };
-          fr.onerror = function () { res("logo-mark.png"); };
-          fr.readAsDataURL(b);
-        });
-      })
-      .catch(function () { return "logo-mark.png"; });
-  }
-  /* wait until every picture in the print view is decoded (max 1.5s) */
-  function printImagesReady() {
-    var imgs = Array.prototype.slice.call(document.querySelectorAll(".print-view img, .print-sheet img"));
-    if (!imgs.length) return Promise.resolve();
-    return Promise.all(imgs.map(function (im) {
-      if (im.complete && im.naturalWidth) return Promise.resolve();
-      return new Promise(function (res) {
-        var done = function () { res(); };
-        im.addEventListener("load", done, { once: true });
-        im.addEventListener("error", done, { once: true });
-        setTimeout(done, 1500);
-      });
-    }));
-  }
-  function printNow() {
-    primeLogo().then(function () { return printImagesReady(); }).then(function () {
-      setTimeout(function () { window.print(); }, 120);
-    });
-  }
-  /* have the logo ready as a data URI before anyone presses print */
-  try { primeLogo(); } catch (eL) {}
   V.print = function (r) {
     var what = r.parts[1] || "item";
     var id = r.parts[2] || "";
@@ -1325,7 +1285,7 @@
       var qty = A.itemStock(it);
       var p = A.parts(it, qty);
       body = '<div class="print-sheet">' +
-        (d.org ? '<div class="print-head"><div class="print-logo"><img class="print-logo-img" src="' + logoSrc() + '" alt=""></div><div><b>' + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
+        (d.org ? '<div class="print-head"><div class="print-logo"><img class="print-logo-img" src="logo-mark.png" alt=""></div><div><b>' + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
           '<div class="print-meta">' + A.fmtDate(A.todayISO()) + "</div></div>" : "") +
         '<h2 class="print-title">بطاقة صنف</h2>' +
         '<table class="print-table">' +
@@ -1350,7 +1310,7 @@
       var w = A.whById(id) || S.db.warehouses[0];
       var items = A.whItems(w.id).filter(function (i) { return i.kind === (r.q.kind === "raw" ? "raw" : "final"); });
       body = '<div class="print-sheet">' +
-        (d.org ? '<div class="print-head"><div class="print-logo"><img class="print-logo-img" src="' + logoSrc() + '" alt=""></div><div><b>' + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
+        (d.org ? '<div class="print-head"><div class="print-logo"><img class="print-logo-img" src="logo-mark.png" alt=""></div><div><b>' + esc(S.db.org.name) + "</b><span>" + esc(S.db.org.sub) + "</span></div>" +
           '<div class="print-meta">' + A.fmtDate(A.todayISO()) + "</div></div>" : "") +
         '<h2 class="print-title">' + esc(w.name) + " · " + (r.q.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</h2>" +
         '<table class="print-table print-list"><thead><tr>' +
@@ -1379,10 +1339,10 @@
         if (dd && (dd.no === null || dd.no === undefined) && window.CloudSync && CloudSync.assignNo) {
           A.toast("بنجيب رقم المستند قبل الطباعة...", "ok");
           CloudSync.assignNo(dd.id).then(function () { A.save(); A.render(); })
-            .catch(function () { printNow(); });
+            .catch(function () { setTimeout(function () { window.print(); }, 350); });
           return;
         }
-        printNow();
+        setTimeout(function () { window.print(); }, 350);
       }
     };
   };
