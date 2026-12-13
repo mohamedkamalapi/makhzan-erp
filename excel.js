@@ -430,7 +430,7 @@
       wrap.style.cssText = "position:absolute;top:0;left:-99999px;width:794px";
       var host = document.createElement("div");
       host.style.cssText = "width:794px;background:#fff";
-      host.innerHTML = "<style>" + window.PS.css(o.landscape) + "</style>" + body;
+      host.innerHTML = "<style>" + window.PS.css(o.landscape) + ".inv-code{display:inline-block!important}</style>" + body;
       wrap.appendChild(host);
       document.body.appendChild(wrap);
       var land = !!o.landscape;
