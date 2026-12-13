@@ -1092,10 +1092,11 @@ a.row{text-decoration:none;color:inherit}
 
 /* v21 filters, expiry limits */
 .flt-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}
-.flt{display:flex;flex-direction:column;gap:3px;flex:0 1 auto;min-width:126px;max-width:168px}
+.flt{display:flex;flex-direction:column;gap:3px;flex:0 1 auto;min-width:142px;max-width:184px}
 .flt-pick{flex:1 1 230px;min-width:196px;max-width:330px}
 .flt span{font-size:11px;font-weight:700;color:var(--blue-mid)}
-.flt .input,.flt .select{height:36px;font-size:12.5px;padding-inline:8px;width:100%}
+.flt .input,.flt .select{height:40px;font-size:13px;padding-inline:10px;width:100%;text-align:start}
+.flt .select{padding-inline:10px 26px;text-align:center;text-align-last:center}
 .flt-bar .btn{flex:0 0 auto;align-self:flex-end}
 .exp-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .exp-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
