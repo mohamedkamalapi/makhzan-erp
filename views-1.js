@@ -360,11 +360,11 @@
       '<div class="exp-head">أقرب أصناف للانتهاء · حدود التنبيه ' + fmt(A.expiryLimits()[0]) + ' يوم</div>' +
       (soon.length ? "" : '<div class="small muted" style="margin-bottom:6px">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + expNote() + '</div>') +
       (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
-        var ex = A.expState(i), q = A.itemStock(i);
+        var ex = A.expState(i), q = A.itemStock(i), uq = A.uomQty(i, q);
         return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none">' +
           '<span class="k" style="min-width:0;flex:1;color:var(--ink);font-weight:700">' + esc(i.name) +
             '<span class="small muted num" style="display:block;font-weight:600">' + esc(i.code || "") + "</span></span>" +
-          '<span class="exp-qty num" style="min-width:96px;text-align:center">' + fmt(q) + "<i>قطعة</i></span>" +
+          '<span class="exp-qty num" style="min-width:110px;text-align:center">' + fmt(uq.n) + "<i>" + esc(uq.label) + "</i></span>" +
           '<span class="small muted num" style="min-width:92px;text-align:center">' + A.expDate(i) + "</span>" +
           '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span></a>";
       }).join("") + "</div>" : "") + "</div></div>";
