@@ -236,6 +236,96 @@
     return eqChips({ ppb: ppb, bpc: bpc }, tot, "teal");
   }
 
+  /* ---------- الجرد: بيتعرض أول 40 صنف بس، والباقي بينزل مع النزول ---------- */
+  var COUNT_PAGE = 40;
+  var curCount = null;
+
+  function countRowHtml(l, c, canEdit, cardMode) {
+    var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
+    var d = countDiff(l);
+    var mk = !!l.mk;
+    var cMeta = cardMode ? '<div class="cmeta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>" : "";
+    return '<div class="ccell">' + cMeta + '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
+      '<button type="button" class="ck' + (mk ? " on" : "") + '" data-act="count-mark" data-id="' + c.id + '" data-item="' + l.item + '" title="تم جرده" aria-pressed="' + (mk ? "true" : "false") + '">' + icon("check") + "</button>" +
+      '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
+      '<div class="cr-dates">' +
+        '<span class="d' + (it.prod ? "" : " none") + '"><i>إنتاج</i><b class="num">' + (it.prod ? A.fmtDateShort(it.prod) : "غير مسجل") + "</b></span>" +
+        '<span class="d' + (it.exp ? "" : " none") + '"><i>انتهاء</i><b class="num">' + (it.exp ? A.fmtDateShort(it.exp) : "غير مسجل") + "</b></span>" +
+      "</div>" +
+      (cardMode ? "" : '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>") +
+      eqChips(it, l.sys) + "</div>" +
+      '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
+      (canEdit
+        ? '<div class="cr-in-wrap"><input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">' +
+          '<div class="cr-eq num" data-eq="' + l.item + '">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>"
+        : '<div class="cr-in-wrap"><div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>" +
+          '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>") +
+      '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div></div>";
+  }
+
+  function countMoreHtml(shown, total) {
+    return '<div class="more-wrap"><button type="button" class="btn more-row" data-act="count-more">عرض المزيد · ظاهر <b class="num">' +
+      fmt(shown) + '</b> من <b class="num">' + fmt(total) + "</b></button></div>";
+  }
+
+  /* كل صندوق بيتكتب فيه الرقم بيفضل مربوط بالجرد، حتى اللي بينزل بعدين */
+  function onCountInput(c, el) {
+    var id = el.getAttribute("data-item");
+    var line = c.lines.filter(function (x) { return x.item === id; })[0];
+    if (!line) return;
+    var raw = el.value.replace(/[^\d]/g, "");
+    line.act = raw === "" ? null : parseInt(raw, 10);
+    var row = el.parentNode.parentNode;
+    var eqEl = el.parentNode.querySelector(".cr-eq");
+    if (eqEl) eqEl.textContent = raw === "" ? "—" : countEq(A.itemById(line.item) || {}, parseInt(raw, 10) || 0);
+    var dEl = row.querySelector(".count-diff");
+    var d = countDiff(line);
+    dEl.className = "count-diff " + diffCls(d);
+    dEl.textContent = diffText(d);
+    var s2 = countStats(c);
+    var set = function (id2, v) { var e2 = document.getElementById(id2); if (e2) e2.textContent = v; };
+    A.markDirty(true);
+    saveRescue(c);
+    set("k-done", fmt(s2.done));
+    set("k-act", fmt(s2.act));
+    var setEq = function (eid, html) { var e2 = document.getElementById(eid); if (e2) e2.innerHTML = html; };
+    setEq("k-plus-eq", sumUnits(c, "plus"));
+    setEq("k-minus-eq", sumUnits(c, "minus"));
+    setEq("k-net-eq", sumUnits(c, "net", s2.net));
+    setEq("k-act-eq", sumUnitsAct(c));
+    var pb = document.getElementById("k-prog");
+    if (pb) pb.style.width = (s2.total ? Math.round(s2.done * 100 / s2.total) : 0) + "%";
+    set("k-plus", fmt(s2.plus));
+    set("k-minus", fmt(s2.minus));
+    set("k-net", (s2.net > 0 ? "+" : s2.net < 0 ? "−" : "") + fmt(Math.abs(s2.net)));
+    A.save();
+  }
+  function bindCountInputs(c, canEdit, root) {
+    if (!canEdit || !root || !root.querySelectorAll) return;
+    var ins = root.querySelectorAll(".count-in");
+    for (var i = 0; i < ins.length; i++) {
+      if (ins[i].__bound) continue;
+      ins[i].__bound = 1;
+      (function (el) { el.addEventListener("input", function () { onCountInput(c, el); }); })(ins[i]);
+    }
+  }
+
+  ACT["count-more"] = function () {
+    if (!curCount) return;
+    var host = document.querySelector('[data-more-host="count"]');
+    if (!host) return;
+    var from = curCount.shown, to = Math.min(from + COUNT_PAGE, curCount.lines.length);
+    if (to <= from) return;
+    host.insertAdjacentHTML("beforeend", curCount.lines.slice(from, to).map(function (l) {
+      return countRowHtml(l, curCount.c, curCount.canEdit, curCount.cardMode);
+    }).join(""));
+    curCount.shown = to;
+    bindCountInputs(curCount.c, curCount.canEdit, host);
+    var btn = document.querySelector('[data-act="count-more"]');
+    if (to >= curCount.lines.length) { if (btn && btn.parentNode) btn.parentNode.remove(); }
+    else if (btn) btn.innerHTML = "عرض المزيد · ظاهر <b class=\"num\">" + fmt(to) + "</b> من <b class=\"num\">" + fmt(curCount.lines.length) + "</b>";
+  };
+
   function diffCls(d) { return d === null ? "none" : d > 0 ? "plus" : d < 0 ? "minus" : "zero"; }
 
   V.count = function (r) {
@@ -314,30 +404,12 @@
         (hiddenN ? ' · <button type="button" class="hid-chip" data-act="count-clear-flt" data-id="' + c.id + '">مخفي بالفلتر: ' + fmt(hiddenN) + " — اضغط للعرض الكامل</button>" : "") + "</div>" +
     "</div></div></div></div>";
 
-    html += '<div class="card"><div class="count-rows ' + (cView === "cards" ? "cards" : "rows") + '">' +
-      (lines.length ? lines.map(function (l) {
-        var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
-        var d = countDiff(l);
-        var mk = !!l.mk;
-        var cardMode = cView === "cards";
-        var cMeta = cardMode ? '<div class="cmeta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>" : "";
-        return '<div class="ccell">' + cMeta + '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
-          '<button type="button" class="ck' + (mk ? " on" : "") + '" data-act="count-mark" data-id="' + c.id + '" data-item="' + l.item + '" title="تم جرده" aria-pressed="' + (mk ? "true" : "false") + '">' + icon("check") + "</button>" +
-          '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
-          '<div class="cr-dates">' +
-            '<span class="d' + (it.prod ? "" : " none") + '"><i>إنتاج</i><b class="num">' + (it.prod ? A.fmtDateShort(it.prod) : "غير مسجل") + "</b></span>" +
-            '<span class="d' + (it.exp ? "" : " none") + '"><i>انتهاء</i><b class="num">' + (it.exp ? A.fmtDateShort(it.exp) : "غير مسجل") + "</b></span>" +
-          "</div>" +
-          (cardMode ? "" : '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>") +
-          eqChips(it, l.sys) + "</div>" +
-          '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
-          (canEdit
-            ? '<div class="cr-in-wrap"><input class="input num count-in" data-item="' + l.item + '" inputmode="numeric" autocomplete="off" value="' + (d === null ? "" : l.act) + '" placeholder="—">' +
-              '<div class="cr-eq num" data-eq="' + l.item + '">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>"
-            : '<div class="cr-in-wrap"><div class="cr-act num">' + (l.act === null || l.act === undefined ? "—" : fmt(l.act)) + "</div>" +
-              '<div class="cr-eq num">' + (l.act === null || l.act === undefined ? "—" : countEq(it, l.act)) + "</div></div>") +
-          '<div class="count-diff ' + diffCls(d) + '">' + diffText(d) + "</div></div></div>";
-      }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div></div>";
+    var COUNT_PAGE = 40;
+    var pageLines = lines.slice(0, COUNT_PAGE);
+    curCount = { c: c, canEdit: canEdit, lines: lines, shown: pageLines.length, cardMode: cView === "cards" };
+    html += '<div class="card"><div class="count-rows ' + (cView === "cards" ? "cards" : "rows") + '" data-more-host="count">' +
+      (lines.length ? pageLines.map(function (l) { return countRowHtml(l, c, canEdit, cView === "cards"); }).join("") : '<div class="empty">مفيش أصناف بالبحث ده</div>') + "</div>" +
+      (lines.length > pageLines.length ? countMoreHtml(pageLines.length, lines.length) : "") + "</div>";
 
     var after = function () {
       var qi = document.querySelector('[data-role="c-q"]');
@@ -359,41 +431,7 @@
         var cy = cScrollY;
         requestAnimationFrame(function () { window.scrollTo(0, cy); });
       }
-      if (!canEdit) return;
-      var ins = document.querySelectorAll(".count-in");
-      for (var i = 0; i < ins.length; i++) {
-        ins[i].addEventListener("input", function () {
-          var id = this.getAttribute("data-item");
-          var line = c.lines.filter(function (x) { return x.item === id; })[0];
-          if (!line) return;
-          var raw = this.value.replace(/[^\d]/g, "");
-          line.act = raw === "" ? null : parseInt(raw, 10);
-          var row = this.parentNode.parentNode;
-          var eqEl = this.parentNode.querySelector(".cr-eq");
-          if (eqEl) eqEl.textContent = raw === "" ? "—" : countEq(A.itemById(line.item) || {}, parseInt(raw, 10) || 0);
-          var dEl = row.querySelector(".count-diff");
-          var d = countDiff(line);
-          dEl.className = "count-diff " + diffCls(d);
-          dEl.textContent = diffText(d);
-          var s2 = countStats(c);
-          var set = function (id, v) { var e2 = document.getElementById(id); if (e2) e2.textContent = v; };
-          A.markDirty(true);
-          saveRescue(c);
-          set("k-done", fmt(s2.done));
-          set("k-act", fmt(s2.act));
-          var setEq = function (eid, html) { var e2 = document.getElementById(eid); if (e2) e2.innerHTML = html; };
-          setEq("k-plus-eq", sumUnits(c, "plus"));
-          setEq("k-minus-eq", sumUnits(c, "minus"));
-          setEq("k-net-eq", sumUnits(c, "net", s2.net));
-          setEq("k-act-eq", sumUnitsAct(c));
-          var pb = document.getElementById("k-prog");
-          if (pb) pb.style.width = (s2.total ? Math.round(s2.done * 100 / s2.total) : 0) + "%";
-          set("k-plus", fmt(s2.plus));
-          set("k-minus", fmt(s2.minus));
-          set("k-net", (s2.net > 0 ? "+" : s2.net < 0 ? "−" : "") + fmt(Math.abs(s2.net)));
-          A.save();
-        });
-      }
+      bindCountInputs(c, canEdit, document);
     };
     return { html: A.shell("", esc(w.name), html), after: after };
   };

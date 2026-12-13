@@ -1698,3 +1698,8 @@ html{--mz-zoom:1}
 .mc-grid > .icell{min-width:0}
 .ccell{min-width:0}
 .ccell .cmeta{font-size:9.5px;font-weight:800;color:var(--muted);margin:0 3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- المزيد: القايمة بتنزل دفعات بدل ما ترسم كل الأصناف مرة واحدة ---------- */
+.more-wrap{display:flex;justify-content:center;padding:14px 4px 6px}
+.more-row{min-width:250px;justify-content:center;gap:6px}
+.more-row b{font-weight:800}

@@ -630,6 +630,96 @@
     A.go("#/wh/" + wh + "?tab=items&kind=" + kind + (q ? "&q=" + encodeURIComponent(q) : ""));
   };
 
+  /* ---------- the items list: first screenful only, the rest comes with the scroll ---------- */
+  var ITEMS_PAGE = 40;
+  var curItems = null;
+  var __itemsMemo = { sig: "", html: "", cursor: null, shown: 0, done: false };
+
+  function itemGroups(items) {
+    var order = (S.db.categories || []).map(function (c) { return A.catName(c); });
+    var map = {}, groups = [];
+    items.forEach(function (i) {
+      var name = i.cat || "بدون تصنيف";
+      var g = map[name];
+      if (!g) { g = { name: name, items: [] }; map[name] = g; groups.push(g); }
+      g.items.push(i);
+    });
+    groups.sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
+    return groups;
+  }
+
+  /* بيقسم الأصناف دفعات، وعنوان الفئة بيتكتب مرة واحدة بس حتى لو الفئة اتقسمت على دفعتين */
+  function itemBlocks(groups, cursor, budget) {
+    var blocks = [], n = 0, g = cursor.g, i = cursor.i;
+    while (g < groups.length && n < budget) {
+      if (!groups[g].items.length) { g++; i = 0; continue; }
+      var list = groups[g].items;
+      if (i === 0) blocks.push({ cat: groups[g].name, count: list.length });
+      while (i < list.length && n < budget) { blocks.push({ item: list[i] }); i++; n++; }
+      if (i >= list.length) { g++; i = 0; }
+    }
+    return { blocks: blocks, cursor: { g: g, i: i }, done: g >= groups.length, shown: n };
+  }
+
+  function catRowHtml(b, cols) {
+    return '<tr class="cat-row"><td colspan="' + cols + '"><span class="cname">' + esc(b.cat) + '</span><span class="ccount">' + b.count + " صنف</span></td></tr>";
+  }
+  function catHeadHtml(b) {
+    return '<div class="cat-head"><span class="bar"></span>' + esc(b.cat) + '<span class="ccount">' + b.count + "</span></div>";
+  }
+  function itemRowHtml(i, on, cols) {
+    var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
+    return '<tr data-act="open-item" data-id="' + i.id + '" style="cursor:pointer">' +
+      '<td><div class="name">' + esc(i.name) + "</div></td>" +
+      (on("barcode") ? '<td class="num small muted">' + esc(i.barcode) + "</td>" : "") +
+      (on("code") ? '<td class="num">' + esc(i.code) + batchChip(i) + "</td>" : "") +
+      (on("units") ? '<td style="white-space:nowrap">' + A.qtyEq(i, qty) + "</td>" : "") +
+      (on("qty") ? '<td class="num q-num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
+      (on("prod") ? '<td class="num small muted">' + A.fmtDateShort(i.prod) + "</td>" : "") +
+      (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
+      (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
+        (st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
+      '<td class="faint">' + icon("chevron") + "</td></tr>";
+  }
+  function itemCardHtml(i, on) {
+    var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
+    var cardMeta = '<div class="imeta num">' +
+      (on("code") ? "<span>كود " + esc(i.code) + "</span>" : "") +
+      (on("barcode") && i.barcode ? '<span class="bc">' + esc(i.barcode) + "</span>" : "") +
+      "</div>";
+    return '<div class="icell">' + cardMeta +
+      '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
+      '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
+        '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
+      '<div class="ir-fields">' +
+        (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
+        (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
+      "</div>" +
+      '<div class="ir-foot">' +
+        (on("units") ? A.qtyEqBig(i, qty) : "") +
+        '<span class="ir-chips">' +
+          (on("status") ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") +
+          (on("status") && st.cls !== "green" ? '<span class="chip ' + st.cls + '">' + st.label + "</span>" : "") +
+        "</span></div></a></div>";
+  }
+  function moreHtml(shown, total, act) {
+    return '<div class="more-wrap"><button type="button" class="btn more-row" data-act="' + act + '">عرض المزيد · ظاهر <b class="num">' +
+      fmt(shown) + '</b> من <b class="num">' + fmt(total) + "</b></button></div>";
+  }
+  function moreLabel(shown, total, act) {
+    return "عرض المزيد · ظاهر <b class=\"num\">" + fmt(shown) + "</b> من <b class=\"num\">" + fmt(total) + "</b>";
+  }
+  /* بصمة الشاشة: لو ما اتغيرش حاجة، الصفحة الأولى بترجع من الكاش فورًا */
+  function itemsSig(items, cardMode, phone) {
+    var h = 0;
+    for (var k = 0; k < items.length; k++) {
+      var i = items[k];
+      h = (h * 31 + String(i.id).length + String(i.name || "").length + String(i.code || "").length + String(i.barcode || "").length + String(i.exp || "").length) | 0;
+    }
+    return [items.length, h, cardMode, phone, (A.stateRev ? A.stateRev() : 0),
+      (window.__display ? JSON.stringify(window.__display().list) : "")].join("|");
+  }
+
   function itemsTable(items) {
     var cardMode = (A.itemsView && A.itemsView() === "cards");
     var cfg = (window.__display ? window.__display().list : {});
@@ -643,74 +733,81 @@
       }
       return '<div class="empty"><div class="ico">' + icon("box") + '</div>مفيش أصناف هنا لسه<br><span class="small">اضغط «صنف جديد» عشان تضيف أول صنف</span></div>';
     }
-    var order = (S.db.categories || []).map(function (c) { return A.catName(c); });
-    var groups = [];
-    items.forEach(function (i) {
-      var g = groups.filter(function (x) { return x.name === i.cat; })[0];
-      if (!g) { g = { name: i.cat || "بدون تصنيف", items: [] }; groups.push(g); }
-      g.items.push(i);
-    });
-    groups.sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
-
     var cols = 1 + (on("barcode") ? 1 : 0) + (on("code") ? 1 : 0) + (on("units") ? 1 : 0) + (on("qty") ? 1 : 0) +
       (on("prod") ? 1 : 0) + (on("exp") ? 1 : 0) + (on("status") ? 1 : 0) + 1;
+    var phone = window.matchMedia("(max-width: 920px)").matches;
+    var groups = itemGroups(items);
+    var page = itemBlocks(groups, { g: 0, i: 0 }, ITEMS_PAGE);
+    curItems = { groups: groups, on: on, cols: cols, cursor: page.cursor, shown: page.shown, total: items.length, cardMode: cardMode, phone: phone };
 
-    var head = '<div class="table-wrap desktop-only items-table-wrap"><table class="table items-table"><thead><tr>' +
-      "<th>الصنف</th>" +
-      (on("barcode") ? "<th>الباركود</th>" : "") +
-      (on("code") ? "<th>الكود</th>" : "") +
-      (on("units") ? "<th>كرتونة · علبة · قطعة</th>" : "") +
-      (on("qty") ? "<th>الكمية بالقطعة</th>" : "") +
-      (on("prod") ? "<th>الإنتاج</th>" : "") +
-      (on("exp") ? "<th>الانتهاء</th>" : "") +
-      (on("status") ? "<th>الحالة</th>" : "") +
-      "<th></th></tr></thead><tbody>";
+    var sig = itemsSig(items, cardMode, phone);
+    if (__itemsMemo.sig === sig && __itemsMemo.html) {
+      curItems.cursor = __itemsMemo.cursor;
+      curItems.shown = __itemsMemo.shown;
+      return __itemsMemo.html;
+    }
 
-    var body = groups.map(function (g) {
-      return '<tr class="cat-row"><td colspan="' + cols + '"><span class="cname">' + esc(g.name) + '</span><span class="ccount">' + g.items.length + " صنف</span></td></tr>" +
-        g.items.map(function (i) {
-          var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
-          return '<tr data-act="open-item" data-id="' + i.id + '" style="cursor:pointer">' +
-            '<td><div class="name">' + esc(i.name) + "</div></td>" +
-            (on("barcode") ? '<td class="num small muted">' + esc(i.barcode) + "</td>" : "") +
-            (on("code") ? '<td class="num">' + esc(i.code) + batchChip(i) + "</td>" : "") +
-            (on("units") ? '<td style="white-space:nowrap">' + A.qtyEq(i, qty) + "</td>" : "") +
-            (on("qty") ? '<td class="num q-num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
-            (on("prod") ? '<td class="num small muted">' + A.fmtDateShort(i.prod) + "</td>" : "") +
-            (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
-            (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
-              (st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
-            '<td class="faint">' + icon("chevron") + "</td></tr>";
-        }).join("");
-    }).join("");
-
-    var cards = '<div class="mobile-cards mc-grid' + (cardMode ? " items-cards" : "") + '">' + groups.map(function (g) {
-      return '<div class="cat-head"><span class="bar"></span>' + esc(g.name) + '<span class="ccount">' + g.items.length + "</span></div>" +
-        g.items.map(function (i) {
-          var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
-          var cardMeta = '<div class="imeta num">' +
-            (on("code") ? "<span>كود " + esc(i.code) + "</span>" : "") +
-            (on("barcode") && i.barcode ? '<span class="bc">' + esc(i.barcode) + "</span>" : "") +
-            "</div>";
-          return '<div class="icell">' + cardMeta +
-            '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
-            '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
-              '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
-            '<div class="ir-fields">' +
-              (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
-              (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
-            "</div>" +
-            '<div class="ir-foot">' +
-              (on("units") ? A.qtyEqBig(i, qty) : "") +
-              '<span class="ir-chips">' +
-                (on("status") ? '<span class="chip ' + ex.cls + '">' + ex.label + "</span>" : "") +
-                (on("status") && st.cls !== "green" ? '<span class="chip ' + st.cls + '">' + st.label + "</span>" : "") +
-              "</span></div></a></div>";
-        }).join("");
-    }).join("") + "</div>";
-    if (cardMode) return cards;
-    return head + body + "</tbody></table></div>" + cards;
+    var out;
+    if (cardMode || phone) {
+      out = '<div class="mobile-cards mc-grid' + (cardMode ? " items-cards" : "") + '" data-more-host="cards">' +
+        page.blocks.map(function (b) { return b.cat ? catHeadHtml(b) : itemCardHtml(b.item, on); }).join("") + "</div>" +
+        (page.done ? "" : moreHtml(page.shown, items.length, "items-more"));
+    } else {
+      var head = '<div class="table-wrap desktop-only items-table-wrap"><table class="table items-table"><thead><tr>' +
+        "<th>الصنف</th>" +
+        (on("barcode") ? "<th>الباركود</th>" : "") +
+        (on("code") ? "<th>الكود</th>" : "") +
+        (on("units") ? "<th>كرتونة · علبة · قطعة</th>" : "") +
+        (on("qty") ? "<th>الكمية بالقطعة</th>" : "") +
+        (on("prod") ? "<th>الإنتاج</th>" : "") +
+        (on("exp") ? "<th>الانتهاء</th>" : "") +
+        (on("status") ? "<th>الحالة</th>" : "") +
+        "<th></th></tr></thead><tbody>";
+      out = head + page.blocks.map(function (b) { return b.cat ? catRowHtml(b, cols) : itemRowHtml(b.item, on, cols); }).join("") +
+        "</tbody></table></div>" + (page.done ? "" : moreHtml(page.shown, items.length, "items-more"));
+    }
+    __itemsMemo = { sig: sig, html: out, cursor: page.cursor, shown: page.shown, done: page.done };
+    return out;
   }
+
+  /* الدفعة الجديدة بتتضاف تحت القديمة، فمافيش إعادة رسم للصفحة كلها ولا القايمة بتقفز */
+  ACT["items-more"] = function () {
+    if (!curItems) return;
+    var page = itemBlocks(curItems.groups, curItems.cursor, ITEMS_PAGE);
+    if (!page.shown) return;
+    var host = document.querySelector('[data-more-host="cards"]');
+    var tbody = document.querySelector(".items-table tbody");
+    if (tbody) {
+      tbody.insertAdjacentHTML("beforeend", page.blocks.map(function (b) {
+        return b.cat ? catRowHtml(b, curItems.cols) : itemRowHtml(b.item, curItems.on, curItems.cols);
+      }).join(""));
+    }
+    if (host) {
+      host.insertAdjacentHTML("beforeend", page.blocks.map(function (b) {
+        return b.cat ? catHeadHtml(b) : itemCardHtml(b.item, curItems.on);
+      }).join(""));
+    }
+    curItems.cursor = page.cursor;
+    curItems.shown += page.shown;
+    __itemsMemo.sig = "";
+    var btn = document.querySelector('[data-act="items-more"]');
+    if (page.done) { if (btn && btn.parentNode) btn.parentNode.remove(); }
+    else if (btn) btn.innerHTML = moreLabel(curItems.shown, curItems.total, "items-more");
+  };
+
+  /* لما يقرّب من آخر القايمة، الدفعة الجديدة بتيجي لوحدها */
+  var __moreLock = false;
+  window.addEventListener("scroll", function () {
+    if (__moreLock) return;
+    var b = document.querySelector('[data-act="items-more"],[data-act="count-more"]');
+    if (!b) return;
+    var r = b.getBoundingClientRect();
+    if (r.top > window.innerHeight + 600) return;
+    __moreLock = true;
+    setTimeout(function () { __moreLock = false; }, 120);
+    b.click();
+  }, { passive: true });
+
   ACT["open-item"] = function (el) { A.go("#/item/" + el.getAttribute("data-id")); };
 
   /* ---------- item page ---------- */
