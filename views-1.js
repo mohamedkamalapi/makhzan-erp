@@ -419,6 +419,11 @@
     var canEdit = A.canEditWh(w.id);
     var isProdWh = w.id === "wprod";
     var tab = r.q.tab || "items";
+    /* اسم الشاشة اللي بيتكتب في الشريط العلوي — نفس أسماء القائمة الجانبية بالظبط */
+    var TAB_LABEL = isProdWh
+      ? { items: "الأصناف", in: "وارد", out: "صادر", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" }
+      : { items: "الأصناف", in: "مشتريات", out: "مبيعات", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" };
+    var tabLabel = TAB_LABEL[tab] || "الأصناف";
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var items = A.whItems(w.id);
     var fin = items.filter(function (i) { return i.kind !== "raw"; });
@@ -551,7 +556,7 @@
               '<div class="end">' + chip + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
           }).join("") + "</div>" : '<div class="empty"><div class="ico">' + icon("out") + '</div>مفيش صادر لسه</div>') + "</div>";
         html += "</div></div>";
-        return { html: A.shell("", "", html) };
+        return { html: A.shell(tabLabel, esc(w.name), html) };
       }
       /* كل الأنواع اللي بتأثر على المخزن: شراء وبيع ومرتجعات وهوالك وتسويات وتحويلات المخازن */
       var MOVES_TYPES = ["purchase", "sale", "ret_supplier", "ret_customer", "damage", "adjust", "transfer", "transfer_out", "transfer_in"];
@@ -608,7 +613,7 @@
     }
 
     html += "</div></div>";
-    return { html: A.shell("", "", html) };
+    return { html: A.shell(tabLabel, esc(w.name), html) };
   };
 
   function whDocs(docs, emptyMsg) {

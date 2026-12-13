@@ -433,7 +433,7 @@
       }
       bindCountInputs(c, canEdit, document);
     };
-    return { html: A.shell("", esc(w.name), html), after: after };
+    return { html: A.shell("الجرد", esc(w.name), html), after: after };
   };
 
   /* علامة «تم جرده» على الصنف: بتتحفظ مع المسودة وتظهر على الموبايل والديسكتوب */
@@ -1634,6 +1634,9 @@
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
       (S.user && S.user.role === "owner" && !doc.cancelled
         ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0633\u062a\u0646\u062f</button>'
+        : "") +
+      (S.user && S.user.role === "owner" && doc.cancelled
+        ? '<button class="btn danger" data-act="doc-delete" data-id="' + doc.id + '">حذف نهائي</button>'
         : "");
     return { html: A.shell(A.docLabel(doc) + " \u00b7 " + A.docNo(doc), A.docLabel(doc), inner, { actions: actions }) };
   };
@@ -1667,6 +1670,38 @@
     A.closeModal();
     A.toast("\u0627\u062a\u0644\u063a\u0649 " + A.docNo(doc) + " \u0648\u0627\u0644\u0643\u0645\u064a\u0629 \u0631\u062c\u0639\u062a", "ok");
     A.render();
+  };
+
+  /* حذف نهائي: للمالك بس، وللمستند الملغي بس. الرقم بيفضل محجوز (doc_seq ما بيتلمسش)
+     والكمية أصلاً رجعت وقت الإلغاء، فالحذف مش بيغيّر أي رصيد */
+  ACT["doc-delete"] = function (el) {
+    if (!S.user || S.user.role !== "owner") { A.toast("الحذف النهائي للمالك بس", "err"); return; }
+    var doc = S.db.docs.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+    if (!doc) return;
+    if (!doc.cancelled) { A.toast("الحذف النهائي للمستندات الملغية بس — الغي المستند الأول", "err"); return; }
+    A.openModal({
+      title: "حذف نهائي · " + A.docNo(doc),
+      body: '<div class="notice grey" style="margin-bottom:12px">' + icon("info") +
+        "<div>المستند هيتشال من كل القوائم نهائي ومش هينفع ترجعه من البرنامج. رقمه " + esc(A.docNo(doc)) +
+        " فضل محجوز ومش هيتوزّع لمستند تاني. الكمية رجعت للمخزون وقت الإلغاء، فالحذف مش هيغيّر أي رصيد.</div></div>" +
+        '<div class="small muted">لو محتاج ترجع المستند بعدين، اعمل نسخة احتياطية من الإعدادات قبل الحذف.</div>',
+      footer: '<button class="btn danger" data-act="doc-delete-do" data-id="' + doc.id + '">امسح نهائي</button>' +
+        '<button class="btn ghost" data-act="modal-close">رجوع</button>'
+    });
+  };
+  ACT["doc-delete-do"] = function (el) {
+    if (!S.user || S.user.role !== "owner") { A.toast("الحذف النهائي للمالك بس", "err"); return; }
+    var id = el.getAttribute("data-id"), at = -1;
+    S.db.docs.forEach(function (d, ix) { if (d.id === id) at = ix; });
+    if (at < 0) return;
+    var doc = S.db.docs[at];
+    if (!doc.cancelled) { A.toast("الحذف النهائي للمستندات الملغية بس", "err"); return; }
+    var no = A.docNo(doc), wh = doc.wh || "";
+    S.db.docs.splice(at, 1);
+    A.save(); if (A.invalidate) A.invalidate();
+    A.closeModal();
+    A.toast("اتمسح نهائي · " + no, "ok");
+    A.go(wh ? "#/wh/" + wh + "?tab=moves" : "#/movements");
   };
   /* طباعة الجرد: نفس ورقة فواتير المشتريات، بنفس الفلاتر اللي على الشاشة */
   ACT["count-print"] = function (el) {
