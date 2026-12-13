@@ -714,7 +714,7 @@
       var totIn = rows.reduce(function (s, g) { return s + g.inQ; }, 0);
       var totOut = rows.reduce(function (s, g) { return s + g.outQ; }, 0);
       var totBal = rows.reduce(function (s, g) { return s + g.bal; }, 0);
-      html += '<div class="kpis">' +
+      html += '<div class="kpis rep-kpis">' +
         kpi("الوارد الإجمالي", fmt(totIn), "قطعة") +
         kpi("الصادر الإجمالي", fmt(totOut), "قطعة") +
         kpi("الرصيد الحالي", fmt(totBal), "قطعة") +
@@ -725,8 +725,8 @@
       html += '<div class="tabs-row" style="margin-top:14px"><div class="seg stock-seg">' +
         '<button type="button" class="' + (sv === "cards" ? "active" : "") + '" data-act="stock-view" data-v="cards">كروت</button>' +
         '<button type="button" class="' + (sv === "rows" ? "active" : "") + '" data-act="stock-view" data-v="rows">صفوف</button></div></div>';
-      html += '<div class="xl-bar" style="margin-top:12px"><button class="btn ghost" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
-        '<button class="btn ghost" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
+      html += '<div class="xl-bar" style="margin-top:12px"><button class="btn ghost rep-soft" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
+        '<button class="btn ghost rep-soft" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
       if (sv === "cards") {
         /* نفس كارت الأصناف اللي في شاشة المخازن بالحرف: نفس الكلاسات والتصميم */
         html += '<div class="mobile-cards mc-grid items-cards">' + (rows.length ? rows.map(function (g) {

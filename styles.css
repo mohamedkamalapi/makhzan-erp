@@ -1795,3 +1795,21 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
   .flt{flex:1 1 calc(50% - 10px);max-width:none}
   .flt-pick{flex:1 1 100%;max-width:none;min-width:0}
 }
+
+/* ===== تقارير المخزون: لون هادي لكل كارت من الأربعة (بدون أصفر) ===== */
+.kpis.rep-kpis .kpi:nth-child(1){background:#E8F6EE;border-color:#C6E6D3;box-shadow:0 6px 18px rgba(18,112,74,.06)}
+.kpis.rep-kpis .kpi:nth-child(1) .lbl{color:#2E7D5B}
+.kpis.rep-kpis .kpi:nth-child(1) .val{color:#12704A}
+.kpis.rep-kpis .kpi:nth-child(2){background:#FDECEF;border-color:#F6CDD6;box-shadow:0 6px 18px rgba(162,43,69,.06)}
+.kpis.rep-kpis .kpi:nth-child(2) .lbl{color:#A55268}
+.kpis.rep-kpis .kpi:nth-child(2) .val{color:#A22B45}
+.kpis.rep-kpis .kpi:nth-child(3){background:#E8F1FF;border-color:#C9DCFF;box-shadow:0 6px 18px rgba(10,79,203,.06)}
+.kpis.rep-kpis .kpi:nth-child(3) .lbl{color:#2A4C86}
+.kpis.rep-kpis .kpi:nth-child(3) .val{color:#0A4FCB}
+.kpis.rep-kpis .kpi:nth-child(4){background:#F1ECFB;border-color:#DCCFF3;box-shadow:0 6px 18px rgba(91,62,155,.06)}
+.kpis.rep-kpis .kpi:nth-child(4) .lbl{color:#6A5490}
+.kpis.rep-kpis .kpi:nth-child(4) .val{color:#5B3E9B}
+.kpis.rep-kpis .kpi .sub{color:#6B7C93}
+/* أزرار الطباعة/الإكسل في التقارير: خلفية لون فاتح بدل الأبيض */
+.xl-bar .btn.ghost.rep-soft{background:#EAF2FF !important;color:#12305F !important;border:1px solid #C9DCFF !important;font-weight:700 !important}
+.xl-bar .btn.ghost.rep-soft:hover{background:#DCE8FF !important;border-color:#B7CFF5 !important}
