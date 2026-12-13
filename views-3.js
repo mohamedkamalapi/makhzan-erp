@@ -1011,7 +1011,7 @@
     ["accounting", "الحسابات", "wallet"],
     ["settings", "الإعدادات", "settings"]
   ];
-  var ROLES = [["owner", "مالك"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["production", "إنتاج"]];
+  var ROLES = [["owner", "مالك"], ["whmgr", "مدير المخازن"], ["keeper", "أمين مخزن"], ["accountant", "محاسب"], ["production", "إنتاج"]];
 
   function secTags(u) {
     if (u.role === "owner") return '<span class="tag">كل الأقسام · يعدل</span>';
@@ -1056,7 +1056,7 @@
     html += '<div class="card"><div class="rows">' + S.db.users.map(function (u) {
       return '<div class="row"><span class="avatar brand" style="background:color-mix(in srgb,' + A.userColor(u) + ' 12%,#fff);color:' + A.userColor(u) + ';border-color:color-mix(in srgb,' + A.userColor(u) + ' 24%,#fff)">' + esc(u.name.trim().charAt(0)) + "</span>" +
         '<div class="grow"><div class="title">' + esc(u.name) + ' <span class="chip line num">' + esc(u.username) + "</span></div>" +
-        '<div class="sub">' + A.roleLabel(u) + "</div>" +
+        '<div class="sub" style="margin-top:6px"><span class="role-badge role-' + esc(u.role || "keeper") + '">' + A.roleLabel(u) + "</span></div>" +
         '<div class="sub" style="margin-top:5px;gap:5px">' + secTags(u) + "</div>" +
         '<div class="sub" style="margin-top:4px;gap:5px">' + whTags(u) + "</div></div>" +
         '<div class="end" style="display:flex;gap:6px;align-items:center">' +

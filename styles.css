@@ -1718,3 +1718,11 @@ html{--mz-zoom:1}
 .item-row .ir-meta{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:baseline;font-size:10.5px;font-weight:800;color:var(--muted);margin:3px 0 7px;line-height:1.45}
 .item-row .ir-meta span{white-space:nowrap}
 .item-row .ir-meta .bc{direction:ltr;color:var(--faint);letter-spacing:.2px}
+
+/* ---------- شارة الدور: واضحة وملونة جنب الاسم ---------- */
+.role-badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:3px 11px;border-radius:999px;border:1px solid transparent;line-height:1.7;white-space:nowrap}
+.role-badge.role-owner{background:#EDF3FF;color:#0A4FCB;border-color:#C9DCFF}
+.role-badge.role-whmgr{background:#E6F6F8;color:#0A7C87;border-color:#BFE7EC}
+.role-badge.role-keeper{background:#E8F7EF;color:#0B7A45;border-color:#BFE8D2}
+.role-badge.role-accountant{background:#F3EEFF;color:#5B32C4;border-color:#DDD0FF}
+.role-badge.role-production{background:#FFF1E6;color:#B45309;border-color:#FFD9B8}

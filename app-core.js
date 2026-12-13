@@ -749,7 +749,7 @@
   function defaultViewWhs(u) {
     var all = S.db.warehouses.map(function (w) { return w.id; });
     if (!u) return all;
-    if (u.role === "keeper") return u.homeWh ? [u.homeWh] : [];
+    if (u.role === "keeper" || u.role === "whmgr") return u.homeWh ? [u.homeWh] : [];
     return all;
   }
   function visibleWarehouses() {
@@ -1409,12 +1409,12 @@
       (can("settings")
         ? '<a class="user-mini" href="#/settings/users" data-nav>' +
             '<span class="avatar brand">' + esc((u.name || "م").trim().charAt(0)) + "</span>" +
-            '<span class="who"><b>' + esc(u.name) + "</b><span>" + roleLabel(u) + "</span></span>" +
+            '<span class="who"><b>' + esc(u.name) + "</b><span class=\"role-badge role-" + esc(u.role || "keeper") + "\">" + roleLabel(u) + "</span></span>" +
             icon("chevron", "") +
           "</a>"
         : '<div class="user-mini">' +
             '<span class="avatar brand">' + esc((u.name || "م").trim().charAt(0)) + "</span>" +
-            '<span class="who"><b>' + esc(u.name) + "</b><span>" + roleLabel(u) + "</span></span>" +
+            '<span class="who"><b>' + esc(u.name) + "</b><span class=\"role-badge role-" + esc(u.role || "keeper") + "\">" + roleLabel(u) + "</span></span>" +
           "</div>") +
       '<a class="nav-item" data-act="logout" href="#/login" style="margin-top:4px">' + icon("logout", "ico") + "<span>خروج</span></a>" +
       "</div>";
@@ -1423,6 +1423,7 @@
 
   function roleLabel(u) {
     if (u.role === "owner") return "المالك · كل الصلاحيات";
+    if (u.role === "whmgr") return "مدير المخازن";
     if (u.role === "keeper") return "أمين مخزن";
     if (u.role === "accountant") return "محاسب";
     if (u.role === "production") return "إنتاج";
