@@ -725,6 +725,25 @@
     }).join("");
     return '<div class="rd-wrap">' + rows + "</div>";
   }
+  /* إجماليات التقرير: بتتحسب على كل أصناف النطاق زي الأول بالظبط، عشان أرقام الوارد/الصادر/الرصيد
+     ماتتغيرش لما نخفي الأصناف اللي رصيدها صفر من الجدول */
+  function repTotals() {
+    var scope = repScope(), ids = {}, inQ = 0, outQ = 0, bal = 0;
+    S.db.items.forEach(function (i) {
+      if (!A.itemPass(i) || (scope !== "all" && i.wh !== scope)) return;
+      ids[i.id] = 1; bal += A.itemStock(i);
+    });
+    S.db.docs.forEach(function (d) {
+      var sg = A.docMeta(d.type).sign;
+      (d.lines || []).forEach(function (l) {
+        if (!ids[l.item]) return;
+        if (!A.kindPass(A.itemById(l.item))) return;
+        var x = (d.type === "adjust" && l.dir) ? l.dir : sg;
+        if (x > 0) inQ += l.qty; else outQ += l.qty;
+      });
+    });
+    return { inQ: inQ, outQ: outQ, bal: bal };
+  }
   V.reports = function (r) {
     if (!A.canReports()) return { html: A.shell("غير متاح", "", '<div class="empty"><div class="ico">' + icon("lock") + '</div>التقارير مش ضمن صلاحياتك</div>') };
     needAll();
@@ -789,14 +808,13 @@
       var _rc = repCacheGet(scope);
       var rows = _rc.rows;
       var dmap = _rc.dmap;
-      var totIn = rows.reduce(function (s, g) { return s + g.inQ; }, 0);
-      var totOut = rows.reduce(function (s, g) { return s + g.outQ; }, 0);
-      var totBal = rows.reduce(function (s, g) { return s + g.bal; }, 0);
+      var tt = repTotals();
+      var totIn = tt.inQ, totOut = tt.outQ, totBal = tt.bal;
       html += '<div class="kpis rep-kpis">' +
         kpi("الوارد الإجمالي", fmt(totIn), "قطعة") +
         kpi("الصادر الإجمالي", fmt(totOut), "قطعة") +
         kpi("الرصيد الحالي", fmt(totBal), "قطعة") +
-        kpi("عدد الأصناف", fmt(rows.length), "صنف") +
+        kpi("أصناف لها رصيد", fmt(rows.length), "صنف") +
         "</div>";
       /* اختيار شكل العرض: كروت أو صفوف */
       var sv = S.ui.stockView === "cards" ? "cards" : "rows";
