@@ -346,7 +346,7 @@
     function expNote() {
       if (!nearestExp) return "مفيش أي صنف مسجل له تاريخ انتهاء.";
       var ex = A.expState(nearestExp);
-      return "أقرب انتهاء عندنا: " + nearestExp.name + " — " + A.expDate(nearestExp) + " (باقي " + fmt(ex.days) + " يوم)، ورصيده " + fmt(A.itemStock(nearestExp)) + " قطعة.";
+      return "أقرب انتهاء عندنا: " + esc(nearestExp.name) + " — " + A.expDate(nearestExp) + " (باقي " + fmt(ex.days) + " يوم)، ورصيده " + fmt(A.itemStock(nearestExp)) + " قطعة.";
     }
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">' + (window.CloudSync && CloudSync.docsWindowDays ? "آخر " + CloudSync.docsWindowDays() + " يوم · " : "") + 'كل الأرقام بالقطعة</span></div>';
@@ -358,7 +358,7 @@
       "</div>" +
       '<div class="divider"></div>' +
       '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء · مدة التنبيه بتتحدد لكل صنف</div>' +
-      (soon.length ? "" : '<div class="small muted" style="margin-bottom:6px">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + esc(expNote()) + '</div>') +
+      (soon.length ? "" : '<div class="small muted" style="margin-bottom:6px">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + expNote() + '</div>') +
       (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
         var ex = A.expState(i), q = A.itemStock(i);
         return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none">' +
