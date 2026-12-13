@@ -1586,7 +1586,7 @@
                 '<button class="btn icon ghost zoom-btn" data-act="zoom-in" aria-label="تكبير الشاشة" title="تكبير">' + icon("plus") + "</button>" +
               "</span>" +
               '<button class="btn icon ghost refresh-btn" id="refresh-btn" data-act="refresh" aria-label="تحديث" title="تحديث البيانات">' + icon("refresh") + "</button>" +
-              '<span class="sync-chip ok" id="sync-chip">متزامن</span>' +
+              syncChipHtml() +
               (appVersion() ? '<span class="ver-chip num" id="ver-chip" title="إصدار النظام">' + esc(appVersion()) + "</span>" : "") +
               (function () {
                 var n = pendingTransfers();
@@ -1701,6 +1701,15 @@
 
   /* ---------- global click / submit ---------- */
   var ACTIONS = {};
+  /* الشريحة لازم تقول الحقيقة من أول رسم: من غير جلسة سيرفر البرنامج شغال محلي بس */
+  function syncChipHtml() {
+    var st = "ok";
+    try { if (window.CloudSync && window.CloudSync.status) st = String(window.CloudSync.status()) || "ok"; } catch (e) {}
+    var txt = st === "auth" ? "انتهت الجلسة · سجّل دخول"
+      : st === "offline" ? "غير متصل · شغال محلي"
+      : st === "syncing" ? "بيزامن…" : "متزامن";
+    return '<span class="sync-chip ' + st + '" id="sync-chip">' + txt + "</span>";
+  }
   document.addEventListener("click", function (e) {
     var nav = e.target.closest("[data-nav]");
     if (nav) {

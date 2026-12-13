@@ -902,6 +902,7 @@
     return refreshToken();
   }
   loadAuth();
+  if (!authTok) status = "auth";
   setInterval(function () { ensureToken(); }, 600000);
 
   /* A session that expired used to leave the device on "غير متصل" for ever: the first read failed, the
