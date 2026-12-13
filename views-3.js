@@ -572,6 +572,9 @@
       });
     });
     var list = Object.keys(groups).map(function (k) { return groups[k]; });
+    /* فلتر الرصيد: الكل / فيه رصيد / بدون رصيد — على إجمالي رصيد الصنف في كل المخازن */
+    var st = A.stockFilterGet ? A.stockFilterGet() : "all";
+    if (st && st !== "all") list = list.filter(function (g) { return st === "zero" ? g.bal <= 0 : g.bal > 0; });
     list.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); });
     return list;
   }
@@ -662,7 +665,7 @@
       A.visibleWarehouses().map(function (w) {
         return '<button class="rep-wh' + (scope === w.id ? " on" : "") + '" data-act="rep-wh" data-w="' + w.id + '"><span class="wh-dot" style="background:' + w.color + '"></span>' + esc(w.short || w.name) + "</button>";
       }).join("") + "</div>";
-    html += A.filterBar("", true);
+    html += A.filterBar("", true, true);
 
     var vItems = r.q.view === "items";
     var rtSel = r.q.rt || "all";

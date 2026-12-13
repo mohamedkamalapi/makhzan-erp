@@ -1262,15 +1262,38 @@
       return out;
     })();
     function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(l) + "</option>"; }
+    /* الصنف: خانة بحث بالكود أو الاسم بدل قائمة طويلة */
+    var curItem = f.item ? (its.filter(function (i) { return i.id === f.item; })[0] || null) : null;
+    var typed = (S.ui.itemQ != null && S.ui.itemQ !== "") ? S.ui.itemQ : (curItem ? curItem.name : "");
+    var pickQ = String(S.ui.itemQ || "").trim();
+    var pickQl = pickQ.toLowerCase();
+    var picks = [];
+    if (pickQl && !curItem) {
+      var seenP = {};
+      its.forEach(function (i) {
+        if (picks.length >= 8) return;
+        var code = String(i.code || "").toLowerCase(), bc = String(i.barcode || ""), nm = String(i.name || "").toLowerCase();
+        if (code.indexOf(pickQl) >= 0 || (bc && bc.indexOf(pickQ) >= 0) || nm.indexOf(pickQl) >= 0) {
+          if (!seenP[i.id]) { seenP[i.id] = 1; picks.push(i); }
+        }
+      });
+    }
+    var pickHtml = '<div class="item-pick">' +
+      '<input class="input" data-itemq="1" autocomplete="off" placeholder="اكتب كود أو اسم الصنف" value="' + esc(typed) + '">' +
+      (curItem ? '<button type="button" class="ip-x" data-act="item-clear" title="مسح">' + icon("x") + "</button>" : "") +
+      (picks.length ? '<div class="ip-list">' + picks.map(function (i) {
+        return '<button type="button" class="ip-row" data-act="pick-item" data-id="' + esc(i.id) + '"><span class="ip-nm">' + esc(i.name) + '</span><span class="ip-cd num">' + esc(i.code || i.barcode || "") + "</span></button>";
+      }).join("") + "</div>" : (pickQl && !curItem ? '<div class="ip-list"><div class="ip-none">مفيش صنف بالكود أو الاسم ده</div></div>' : "")) +
+      "</div>";
     return '<div class="flt-bar">' +
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
         opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
       (withStock ? '<label class="flt"><span>الرصيد</span><select class="select" data-chg="flt" data-k="stock">' +
-        opt("has", "رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + opt("all", "الكل", stockFilterGet()) + "</select></label>" : "") +
+        opt("all", "الكل", stockFilterGet()) + opt("has", "فيه رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + "</select></label>" : "") +
       '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
       '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
       '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
-      '<label class="flt"><span>الصنف</span><select class="select" data-chg="flt" data-k="item">' + opt("", "كل الأصناف", f.item) + its.map(function (i) { return opt(i.id, i.name, f.item); }).join("") + "</select></label>" +
+      '<label class="flt flt-pick"><span>الصنف</span>' + pickHtml + "</label>" +
       (fltActive() ? '<button type="button" class="btn sm" data-act="flt-clear">مسح الفلتر</button>' : "") + "</div>";
   }
   var _qTimer = null;
@@ -1284,6 +1307,21 @@
       keepScroll = true;
       render();
       var el = document.querySelector('.search-mini input[name="q"]');
+      if (el) { try { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } catch (e2) {} }
+    }, 220);
+  });
+  var _iqTimer = null;
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches("[data-itemq]")) return;
+    clearTimeout(_iqTimer);
+    var v = t.value;
+    _iqTimer = setTimeout(function () {
+      S.ui.itemQ = v;
+      if (!String(v).trim()) S.ui.flt.item = "";
+      keepScroll = true;
+      render();
+      var el = document.querySelector("[data-itemq]");
       if (el) { try { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } catch (e2) {} }
     }, 220);
   });
@@ -1389,8 +1427,11 @@
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
 
     if (can("purchases") || can("sales")) {
-      html += '<div class="nav-group"><a class="nav-item' + (r.name === "parties" ? " active" : "") + '" href="#/parties" data-nav>' +
-        '<span class="ico">' + icon("users") + "</span><span>الموردون والعملاء</span></a></div>";
+      var pTab = r.name === "parties" ? (r.q.tab === "customers" ? "customers" : "suppliers") : "";
+      if (can("purchases")) html += '<div class="nav-group"><a class="nav-item' + (pTab === "suppliers" ? " active" : "") + '" href="#/parties" data-nav>' +
+        '<span class="ico">' + icon("truck") + "</span><span>الموردون</span></a></div>";
+      if (can("sales")) html += '<div class="nav-group"><a class="nav-item' + (pTab === "customers" ? " active" : "") + '" href="#/parties?tab=customers" data-nav>' +
+        '<span class="ico">' + icon("users") + "</span><span>العملاء</span></a></div>";
     }
 
     /* الحسابات: للمالك والمحاسب ومين ما عندهوش صلاحية الحسابات مايشوفهاش */
@@ -1810,7 +1851,9 @@
     try { localStorage.setItem("makhzan_items_view", S.ui.itemsView); } catch (e) {}
     keepScroll = true; render();
   };
-  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all", stock: "all" }; keepScroll = true; render(); };
+  ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all", stock: "all" }; S.ui.itemQ = ""; keepScroll = true; render(); };
+  ACTIONS["pick-item"] = function (el) { S.ui.flt.item = el.getAttribute("data-id"); S.ui.itemQ = ""; keepScroll = true; render(); };
+  ACTIONS["item-clear"] = function () { S.ui.flt.item = ""; S.ui.itemQ = ""; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
   /* wipe the stored copy and the worker, then load the page from the network.

@@ -62,7 +62,7 @@
     html += '<form data-form="item-save" data-id="' + it.id + '" data-new="' + (isNew ? 1 : 0) + '">';
     html += '<div class="card pad">' +
       '<div class="row-2">' +
-        '<div class="field"><label>اسم الصنف</label><input class="input" name="name" value="' + esc(it.name) + '" placeholder="مثال: برطمان بلاستيك 250 مل" required></div>' +
+        '<div class="field"><label>اسم الصنف</label><input class="input" name="name" dir="auto" value="' + esc(it.name) + '" placeholder="مثال: برطمان بلاستيك 250 مل" required></div>' +
         '<div class="field"><label>النوع</label><div class="seg" style="height:40px">' +
           '<button type="button" class="kind-btn' + (it.kind !== "raw" ? " active" : "") + '" data-act="set-kind" data-kind="final">منتج نهائي</button>' +
           '<button type="button" class="kind-btn' + (it.kind === "raw" ? " active" : "") + '" data-act="set-kind" data-kind="raw">مواد خام</button>' +
@@ -281,10 +281,10 @@
     A.openModal({
       title: (party ? "تعديل " : "إضافة ") + partyWord(kind),
       body: '<form id="party-form">' +
-        '<div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(p.name || "") + '" required autofocus></div>' +
+        '<div class="field"><label>الاسم</label><input class="input" name="name" dir="auto" value="' + esc(p.name || "") + '" required autofocus></div>' +
         '<div class="field" style="margin-top:12px"><label>رقم الهاتف</label><input class="input num" name="phone" inputmode="tel" value="' + esc(p.phone || "") + '"></div>' +
-        '<div class="field" style="margin-top:12px"><label>العنوان</label><input class="input" name="address" value="' + esc(p.address || "") + '"></div>' +
-        '<div class="field" style="margin-top:12px"><label>ملاحظات</label><input class="input" name="notes" value="' + esc(p.notes || "") + '"></div></form>',
+        '<div class="field" style="margin-top:12px"><label>العنوان</label><input class="input" name="address" dir="auto" value="' + esc(p.address || "") + '"></div>' +
+        '<div class="field" style="margin-top:12px"><label>ملاحظات</label><input class="input" name="notes" dir="auto" value="' + esc(p.notes || "") + '"></div></form>',
       footer: '<button class="btn primary" data-act="save-party" data-kind="' + kind + '" data-id="' + (party ? party.id : "") + '">حفظ</button>' +
         (party ? '<button class="btn danger" data-act="del-party" data-kind="' + kind + '" data-id="' + party.id + '">حذف</button>' : "") +
         '<button class="btn ghost" data-act="modal-close">إلغاء</button>',
