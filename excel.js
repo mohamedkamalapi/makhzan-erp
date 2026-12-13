@@ -424,10 +424,15 @@
     loadPdfLib().then(function () {
       var html = window.PS.html(o);
       var body = html.replace(/^[\s\S]*<body>/i, "").replace(/<\/body>[\s\S]*$/i, "");
+      /* الورقة نفسها لازم تفضل في التدفق العادي (static):
+         html2canvas اللي في المكتبة بيرجّع ارتفاع صفر لأي عنصر متحدد الموضع، والملف بيطلع فاضي */
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "position:absolute;top:0;left:-99999px;width:794px";
       var host = document.createElement("div");
-      host.style.cssText = "position:fixed;top:0;left:-99999px;width:794px;background:#fff";
+      host.style.cssText = "width:794px;background:#fff";
       host.innerHTML = "<style>" + window.PS.css(o.landscape) + "</style>" + body;
-      document.body.appendChild(host);
+      wrap.appendChild(host);
+      document.body.appendChild(wrap);
       var land = !!o.landscape;
       return window.html2pdf().set({
         margin: 0,
@@ -438,7 +443,7 @@
         /* كل ورقة .sheet بتبدأ صفحة جديدة، وده اللي بيخلي كل صفحة لوحدها */
         pagebreak: { mode: ["css", "legacy"] }
       }).from(host).save().then(function () {
-        host.remove();
+        wrap.remove();
         A.toast("\u0627\u062a\u0646\u0632\u0644 \u0627\u0644\u0640PDF", "ok");
       });
     }).catch(function (e) {
