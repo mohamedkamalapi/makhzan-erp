@@ -1836,3 +1836,13 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .rows.doc-grid .row .sub{font-size:11px;line-height:1.6;color:var(--muted);gap:4px}
 .rows.doc-grid .row .end b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .rows.doc-grid .row .end span{font-size:10.5px}
+
+/* ===== صف الفلاتر المضغوط (شاشات المخازن) بنفس مقاس صف التقارير بالظبط ===== */
+.flt-compact{gap:8px}
+.flt-compact .flt-sel{height:32px;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;max-width:160px}
+.flt-compact .flt-dt{height:32px;font-size:11.5px;border-radius:10px;padding:0 8px}
+.flt-compact .search-mini{height:32px;border-radius:10px;padding:0 9px}
+.flt-compact .search-mini input{font-size:12px}
+.flt-compact .search-mini svg{width:14px;height:14px}
+.flt-compact .flt-ico{width:32px;height:32px;border-radius:10px}
+.flt .select,.flt .input,.flt-compact .flt-sel,.flt-compact .flt-dt{font-weight:600}
