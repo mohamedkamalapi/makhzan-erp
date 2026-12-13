@@ -541,7 +541,8 @@
   }
   function repDocs(types) {
     var scope = repScope();
-    return S.db.docs.filter(function (d) { return types.indexOf(d.type) > -1 && A.docPass(d) && (scope === "all" || d.wh === scope); })
+    /* المستند الملغي مابيدخلش في أي إجمالي في التقارير */
+    return S.db.docs.filter(function (d) { return !d.cancelled && types.indexOf(d.type) > -1 && A.docPass(d) && (scope === "all" || d.wh === scope); })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
   function repQty(list) {
@@ -565,6 +566,7 @@
       g.bal += A.itemStock(i);
     });
     S.db.docs.forEach(function (d) {
+      if (d.cancelled) return;
       var sg = A.docMeta(d.type).sign;
       d.lines.forEach(function (l) {
         var g = ids[l.item];
@@ -734,6 +736,7 @@
       ids[i.id] = 1; bal += A.itemStock(i);
     });
     S.db.docs.forEach(function (d) {
+      if (d.cancelled) return;
       var sg = A.docMeta(d.type).sign;
       (d.lines || []).forEach(function (l) {
         if (!ids[l.item]) return;
