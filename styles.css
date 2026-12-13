@@ -1746,3 +1746,21 @@ html{--mz-zoom:1}
 .item-row .ir-name,.ir-name,.pick-nm{unicode-bidi:plaintext}
 .row .title,.st-name,.ip-nm,.line-name,.party-name,.ir-name,.table td,.table th{text-align:start}
 input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.input.auto-dir{text-align:start;unicode-bidi:plaintext}
+
+/* ---------- صفوف تنبيهات المخزون: عريضة وموزعة على عرض المربع ---------- */
+.alert-list{display:block;padding:2px 0}
+.alert-row{display:grid;grid-template-columns:minmax(0,1fr) 104px 112px minmax(88px,auto);align-items:center;gap:14px;
+  padding:11px 6px;border-bottom:1px solid var(--line-3,#f1f1f1);text-decoration:none;color:inherit}
+.alert-row:last-child{border-bottom:0}
+.alert-row:hover{background:#f7f9fc}
+.ar-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--ink);unicode-bidi:plaintext}
+.ar-code{display:block;font-size:11px;font-weight:600;color:var(--muted);unicode-bidi:plaintext}
+.ar-qty{text-align:center;color:var(--green);font-weight:800;white-space:nowrap}
+.ar-qty i{font-style:normal;margin-inline-start:5px;font-size:13px;font-weight:800}
+.ar-date{text-align:center;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.alert-row .chip{justify-self:end;white-space:nowrap}
+@media (max-width:640px){
+  .alert-row{grid-template-columns:minmax(0,1fr) auto;grid-row-gap:6px}
+  .ar-qty,.ar-date{text-align:start}
+  .alert-row .chip{justify-self:start}
+}

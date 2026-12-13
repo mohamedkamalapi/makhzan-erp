@@ -392,13 +392,12 @@
     /* الأصناف اللي قربت تنتهي هي محتوى مربع التنبيهات نفسه: نفس الألوان والأرقام والوحدات */
     html += '<div class="card"><div class="card-head"><h2>تنبيهات المخزون</h2><span class="spacer"></span>' +
       '<span class="chip line num">' + fmt(soon.length) + "</span></div><div class='rows'>" +
-      (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
+      (soon.length ? '<div class="alert-list">' + soon.map(function (i) {
         var ex = A.expState(i), q = A.itemStock(i), uq = A.uomQty(i, q);
-        return '<a class="kv-row" href="#/item/' + i.id + '" data-nav style="text-decoration:none">' +
-          '<span class="k" style="min-width:0;flex:1;color:var(--ink);font-weight:700">' + esc(i.name) +
-            '<span class="small muted num" style="display:block;font-weight:600">' + esc(i.code || "") + "</span></span>" +
-          '<span class="exp-qty num" style="min-width:110px;text-align:center">' + fmt(uq.n) + "<i>" + esc(uq.label) + "</i></span>" +
-          '<span class="small muted num" style="min-width:92px;text-align:center">' + A.expDate(i) + "</span>" +
+        return '<a class="alert-row" href="#/item/' + i.id + '" data-nav>' +
+          '<span class="ar-name">' + esc(i.name) + '<span class="ar-code num">' + esc(i.code || "") + "</span></span>" +
+          '<span class="ar-qty num">' + fmt(uq.n) + "<i>" + esc(uq.label) + "</i></span>" +
+          '<span class="ar-date num">' + A.expDate(i) + "</span>" +
           '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span></a>";
       }).join("") + "</div>"
         : '<div class="empty"><div class="small muted">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + expNote() + "</div></div>") + "</div></div>";
