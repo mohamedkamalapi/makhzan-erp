@@ -996,7 +996,7 @@
   }
 
   function addParty(kind, data) {
-    if (!cfg() || !authTok) return Promise.reject(new Error("محتاج اتصال بالإنترنت"));
+    if (!cfg() || !authTok) return Promise.reject(new Error("الجلسة محتاجة تسجيل دخول للسيرفر تاني — اعمل خروج ودخول"));
     return rpcCall("party_add", {
       p_kind: kind === "customer" ? "customer" : "supplier",
       p_name: data.name,
@@ -1007,7 +1007,7 @@
   }
 
   function updateParty(kind, id, data) {
-    if (!cfg() || !authTok) return Promise.reject(new Error("محتاج اتصال بالإنترنت"));
+    if (!cfg() || !authTok) return Promise.reject(new Error("الجلسة محتاجة تسجيل دخول للسيرفر تاني — اعمل خروج ودخول"));
     return rpcCall("party_update", {
       p_kind: kind === "customer" ? "customer" : "supplier",
       p_id: id,
@@ -1032,7 +1032,7 @@
   }
 
   function deleteParty(kind, id) {
-    if (!cfg() || !authTok) return Promise.reject(new Error("محتاج اتصال بالإنترنت"));
+    if (!cfg() || !authTok) return Promise.reject(new Error("الجلسة محتاجة تسجيل دخول للسيرفر تاني — اعمل خروج ودخول"));
     return rpcCall("party_delete", {
       p_kind: kind === "customer" ? "customer" : "supplier",
       p_id: id

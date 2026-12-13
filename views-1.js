@@ -173,6 +173,17 @@
       S.user = user;
       A.setSession(user.id);
       if (A.startSync) A.startSync();
+      /* توكن السيرفر: من غيره أي إضافة أو تعديل لمورد/عميل بيرجع «الجلسة محتاجة تسجيل دخول».
+         بنجيبه بهدوء وقت الدخول، ولو مش متاح (باسورد السيرفر مختلف) البرنامج بيكمل عادي. */
+      try {
+        var cs1 = window.CloudSync;
+        if (cs1 && cs1.login && cs1.ensureToken) {
+          cs1.ensureToken().then(function (t) {
+            if (t) return;
+            cs1.login(String(user.username).toLowerCase() + "@makhzan.app", p).catch(function () {});
+          }).catch(function () {});
+        }
+      } catch (e1) {}
       A.go("#/");
       /* a device with no server copy yet: the first sync ran before the sign-in token existed,
          so nothing was pulled. One reload starts the sync again, this time signed in. */
