@@ -1846,3 +1846,7 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .flt-compact .search-mini svg{width:14px;height:14px}
 .flt-compact .flt-ico{width:32px;height:32px;border-radius:10px}
 .flt .select,.flt .input,.flt-compact .flt-sel,.flt-compact .flt-dt{font-weight:600}
+
+/* خانة بحث المخزن: نفس ارتفاع صف الفلاتر 32px (كانت 40px جوّه الصف) */
+.flt-compact .search-mini input.input{height:auto;min-height:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:0;font-size:12px;font-weight:600;line-height:1.2}
+.flt-compact .search-mini input.input:focus{box-shadow:none}
