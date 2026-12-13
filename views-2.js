@@ -648,7 +648,7 @@
       return String(a.pexp).localeCompare(String(b.pexp));
     });
     if (!l.batch) l.batch = bts[0].batch;
-    return '<div class="field"><label>الباتش</label><select class="input" data-role="batch" data-i="' + i + '">' +
+    return '<div class="field field-batch"><label>الباتش</label><select class="input" data-role="batch" data-i="' + i + '">' +
       bts.map(function (b) {
         return '<option value="' + esc(b.batch) + '"' + (l.batch === b.batch ? " selected" : "") + ">" +
           esc(b.batch || "—") + " · متاح " + fmt(b.qty) + (b.pexp ? " · ينتهي " + A.fmtDate(b.pexp) : "") + "</option>";

@@ -891,8 +891,13 @@
         authExp = Date.now() + (j.expires_in || 3600) * 1000;
         if (j.refresh_token) authRef = j.refresh_token;
         saveAuth();
+        return authTok;
       }
-      return authTok;
+      /* refresh token راح أو انتهى: التوكن القديم ميت، فنسجّل خروج ونقول للمستخدم يسجّل دخول
+         بدل ما نفضل نحاول بتوكن منتهي والشريحة تقول «غير متصل» */
+      signOut();
+      setStatus("auth");
+      return null;
     }).catch(function () { return authTok; });
   }
   function ensureToken() {

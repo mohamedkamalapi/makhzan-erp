@@ -1862,3 +1862,8 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .rd-open{margin-inline-start:auto;font-size:11.5px;font-weight:800;color:var(--brand)}
 .rd-bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .rd-bt{background:#F2F7FF;border:1px solid #DDE9FF;border-radius:9px;padding:4px 8px;font-size:11px;font-weight:700;color:#2A4C86}
+
+/* خانة الباتش في سطر الحركة: كانت بتطلع ضيقة جداً (باينة كأنها فاضية) */
+.field-batch{min-width:230px;flex:0 0 auto}
+.field-batch select{width:100%;min-width:230px;font-size:12px;font-weight:700;text-align:start;text-align-last:start}
+@media (max-width:520px){ .field-batch,.field-batch select{min-width:170px} }
