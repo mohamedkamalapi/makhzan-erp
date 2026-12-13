@@ -1710,7 +1710,7 @@ html{--mz-zoom:1}
 .exp-qty i{display:inline-block;margin-inline-start:5px;font-style:normal;font-size:14px;font-weight:800;color:var(--green)}
 
 /* ---------- تاريخ لوحة التحكم في النص وبلون واضح ---------- */
-.home-date{text-align:center;color:var(--brand-ink);font-weight:800;font-size:12.5px;margin:2px 0 12px}
+.home-date{text-align:center;color:var(--brand-ink);font-weight:800;font-size:14.5px;margin:-12px 0 12px}
 /* ---------- نص جانبي في عنوان القسم ما يتقطعش ---------- */
 .section-title>span:last-child{white-space:normal;line-height:1.4;text-align:end;min-width:0;flex-shrink:1}
 

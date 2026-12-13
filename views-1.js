@@ -350,7 +350,7 @@
       return "أقرب انتهاء عندنا: " + esc(nearestExp.name) + " — " + A.expDate(nearestExp) + " (باقي " + fmt(ex.days) + " يوم)، ورصيده " + fmt(A.itemStock(nearestExp)) + " قطعة.";
     }
 
-    html += '<div class="section-title"><h2>تقارير سريعة</h2><span class="spacer"></span><span class="small muted">' + (window.CloudSync && CloudSync.docsWindowDays ? "آخر " + CloudSync.docsWindowDays() + " يوم · " : "") + 'كل الأرقام بالقطعة</span></div>';
+    html += '<div class="section-title"><h2>تقارير سريعة</h2></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
       '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'فواتير التوريد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
       '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'أذون الصرف</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
