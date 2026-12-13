@@ -548,35 +548,39 @@
     return list.reduce(function (s, d) { return s + Math.abs(A.docQty(d)); }, 0);
   }
   /* per item across warehouses, grouped by code/barcode/name */
+  /* صفوف تقرير المخزون: سطر لكل سجل صنف فعّال (اللي له رصيد) — من غير أي دمج أو اختيار «أول سجل»،
+     عشان كل تاريخ (باتش) يظهر لوحده تحت بعضه، والإجماليات تتحسب مرة واحدة لكل سجل. */
   function stockRows() {
     var scope = repScope();
-    var groups = {}, ids = {};
-    S.db.items.filter(function (i) { return A.itemPass(i) && (scope === "all" || i.wh === scope); }).forEach(function (i) {
-      var key = i.code || i.barcode || i.name;
-      var g = groups[key];
-      if (!g) g = groups[key] = { key: key, name: i.name, code: i.code || "", cat: i.cat || "", inQ: 0, outQ: 0, bal: 0, by: {} };
-      g.items = g.items || [];
-      g.items.push(i);
-      ids[i.id] = g;
-      g.by[i.wh] = (g.by[i.wh] || 0) + A.itemStock(i);
-      g.bal += A.itemStock(i);
+    var rows = [], byId = {};
+    S.db.items.forEach(function (i) {
+      if (!A.itemPass(i) || (scope !== "all" && i.wh !== scope)) return;
+      var bal = A.itemStock(i);
+      if (!(bal > 0)) return;
+      var g = { key: i.id, id: i.id, name: i.name, code: i.code || "", cat: i.cat || "",
+        inQ: 0, outQ: 0, bal: bal, by: {}, items: [i], wh: i.wh, prod: i.prod || "", exp: i.exp || "" };
+      g.by[i.wh] = bal;
+      byId[i.id] = g;
+      rows.push(g);
     });
     S.db.docs.forEach(function (d) {
       var sg = A.docMeta(d.type).sign;
-      d.lines.forEach(function (l) {
-        var g = ids[l.item];
+      (d.lines || []).forEach(function (l) {
+        var g = byId[l.item];
         if (!g) return;
         if (!A.kindPass(A.itemById(l.item))) return;
         var x = (d.type === "adjust" && l.dir) ? l.dir : sg;
         if (x > 0) g.inQ += l.qty; else g.outQ += l.qty;
       });
     });
-    var list = Object.keys(groups).map(function (k) { return groups[k]; });
-    /* فلتر الرصيد: الكل / فيه رصيد / بدون رصيد — على إجمالي رصيد الصنف في كل المخازن */
     var st = A.stockFilterGet ? A.stockFilterGet() : "all";
-    if (st && st !== "all") list = list.filter(function (g) { return st === "zero" ? g.bal <= 0 : g.bal > 0; });
-    list.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); });
-    return list;
+    if (st === "zero") rows = [];
+    rows.sort(function (a, b) {
+      return String(a.cat).localeCompare(String(b.cat), "ar") ||
+        a.name.localeCompare(b.name, "ar") ||
+        String(a.exp || "9999-99-99").localeCompare(String(b.exp || "9999-99-99"));
+    });
+    return rows;
   }
   window.__stockRows = stockRows;
 

@@ -496,7 +496,7 @@
     if ((S.ui.repWh || "all") === "all") return "الإجمالي · كل المخازن";
     var w = A.whById(S.ui.repWh); return w ? w.name : "الإجمالي";
   }
-  function head() { return ["الكود", "الصنف", "الفئة", "الوارد", "الصادر", "الرصيد"].concat(S.db.warehouses.map(function (w) { return w.short || w.name; })).concat(["إجمالي المخازن"]); }
+  function head() { return ["الكود", "الصنف", "الفئة", "الإنتاج", "الانتهاء", "الوارد", "الصادر", "الرصيد"].concat(S.db.warehouses.map(function (w) { return w.short || w.name; })).concat(["إجمالي المخازن"]); }
 
   ACT["xl-stock-export"] = function () {
     var list = rows();
@@ -508,19 +508,21 @@
       { h: 30, cells: H.map(function (h) { return { v: h, s: 1 }; }) }
     ];
     list.forEach(function (g) {
+      var it0 = (g.items && g.items[0]) || {};
       var c = [{ v: g.code || "", s: 3 }, { v: g.name, s: 3 }, { v: g.cat || "", s: 3 },
+        { v: it0.prod ? A.fmtDateShort(it0.prod) : "", s: 3 }, { v: it0.exp ? A.fmtDateShort(it0.exp) : "", s: 3 },
         { v: g.inQ, t: "n", s: 12 }, { v: g.outQ, t: "n", s: 12 }, { v: g.bal, t: "n", s: 12 }];
       S.db.warehouses.forEach(function (w) { c.push({ v: g.by[w.id] || 0, t: "n", s: 12 }); });
       c.push({ v: g.bal, t: "n", s: 12 });
       body.push({ h: 20, cells: c });
     });
-    body.push({ h: 22, cells: [{ v: "الإجمالي", s: 13 }, { v: "", s: 3 }, { v: "", s: 3 },
+    body.push({ h: 22, cells: [{ v: "الإجمالي", s: 13 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 },
       { v: list.reduce(function (s, g) { return s + g.inQ; }, 0), t: "n", s: 12 },
       { v: list.reduce(function (s, g) { return s + g.outQ; }, 0), t: "n", s: 12 },
       { v: list.reduce(function (s, g) { return s + g.bal; }, 0), t: "n", s: 12 }].concat(
       S.db.warehouses.map(function (w) { return { v: list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0), t: "n", s: 12 }; })).concat(
       [{ v: list.reduce(function (s, g) { return s + g.bal; }, 0), t: "n", s: 12 }]) });
-    var cols = [12, 32, 20, 11, 11, 11].concat(S.db.warehouses.map(function () { return 12; })).concat([14]);
+    var cols = [12, 32, 20, 12, 12, 11, 11, 11].concat(S.db.warehouses.map(function () { return 12; })).concat([14]);
     withLogo({ cols: cols, rows: body, freeze: 3 }).then(function (o) { return window.XW.build(o); }).then(function (blob) {
       window.XW.save(blob, "الأصناف-على-المخازن-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل الشيت", "ok");
