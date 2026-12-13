@@ -436,7 +436,7 @@
     function step() {
       if (i >= keys.length) {
         flushing = false; saveOB();
-        setStatus(Object.keys(outbox).length ? "offline" : "ok");
+        if (Object.keys(outbox).length) setStatus("offline"); else okStatus();
         if (wrote) bumpVer(0);
         return;
       }
