@@ -1289,7 +1289,7 @@
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
         opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
       (withStock ? '<label class="flt"><span>الرصيد</span><select class="select" data-chg="flt" data-k="stock">' +
-        opt("all", "الكل", stockFilterGet()) + opt("has", "فيه رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + "</select></label>" : "") +
+        opt("all", "الكل", stockFilterGet()) + opt("has", "رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + "</select></label>" : "") +
       '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
       '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
       '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
@@ -1863,6 +1863,7 @@
   ACTIONS["flt-clear"] = function () { S.ui.flt = { from: "", to: "", cat: "", item: "", kind: "all", stock: "all" }; S.ui.itemQ = ""; keepScroll = true; render(); };
   ACTIONS["pick-item"] = function (el) { S.ui.flt.item = el.getAttribute("data-id"); S.ui.itemQ = ""; keepScroll = true; render(); };
   ACTIONS["item-clear"] = function () { S.ui.flt.item = ""; S.ui.itemQ = ""; keepScroll = true; render(); };
+  ACTIONS["stock-view"] = function (el) { S.ui.stockView = el.getAttribute("data-v") === "cards" ? "cards" : "rows"; keepScroll = true; render(); };
   ACTIONS["toggle-lang"] = function () { toggleLang(); };
   ACTIONS["set-lang"] = function (el) { setLang(el.getAttribute("data-lang")); };
   /* wipe the stored copy and the worker, then load the page from the network.

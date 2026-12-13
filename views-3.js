@@ -720,8 +720,29 @@
         kpi("الرصيد الحالي", fmt(totBal), "قطعة") +
         kpi("عدد الأصناف", fmt(rows.length), "صنف") +
         "</div>";
-      html += '<div class="xl-bar" style="margin-top:14px"><button class="btn" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
-        '<button class="btn" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
+      /* اختيار شكل العرض: كروت أو صفوف */
+      var sv = S.ui.stockView === "cards" ? "cards" : "rows";
+      html += '<div class="tabs-row" style="margin-top:14px"><div class="seg stock-seg">' +
+        '<button type="button" class="' + (sv === "cards" ? "active" : "") + '" data-act="stock-view" data-v="cards">كروت</button>' +
+        '<button type="button" class="' + (sv === "rows" ? "active" : "") + '" data-act="stock-view" data-v="rows">صفوف</button></div></div>';
+      html += '<div class="xl-bar" style="margin-top:12px"><button class="btn ghost" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
+        '<button class="btn ghost" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
+      if (sv === "cards") {
+        html += '<div class="stock-cards">' + (rows.length ? rows.map(function (g) {
+          var it = (g.items && g.items[0]) || null;
+          var p2 = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
+          var ex = it ? A.expState(it) : null;
+          return '<div class="st-card"><div class="st-top"><div><div class="st-nm">' + esc(g.name) + '</div>' +
+            '<div class="st-cd num">' + esc(g.code || "—") + '</div></div>' +
+            (ex && ex.cls && ex.cls !== "green" ? '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span>" : "") + "</div>" +
+            '<div class="st-bal num">' + fmt(g.bal) + "<i>قطعة</i></div>" +
+            '<div class="st-parts"><span>كرتونة <b class="num">' + fmt(p2.cartons) + "</b></span>" +
+            "<span>علبة <b class='num'>" + fmt(p2.boxes) + "</b></span>" +
+            "<span>قطعة <b class='num'>" + fmt(p2.pieces) + "</b></span></div>" +
+            '<div class="st-foot"><span>' + (it ? A.fmtDateShort(it.exp) : "—") + "</span>" +
+            "<span>وارد <b class='num'>" + fmt(g.inQ) + "</b> · صادر <b class='num'>" + fmt(g.outQ) + "</b></span></div></div>";
+        }).join("") : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>";
+      } else {
       html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
         '<span class="chip line num">' + rows.length + " صنف</span></div>" +
         (rows.length ? '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
@@ -743,6 +764,7 @@
               "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td><td class='b'>" + fmt(g.bal) + "</td></tr>";
           }).join("") +
           "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
+      }
     } else {
       var grp = REP_GROUPS[tab];
       var list = repDocs(tab === "ret" && rtSel !== "all" ? [rtSel] : grp.types);
