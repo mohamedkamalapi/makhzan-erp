@@ -647,16 +647,13 @@
     var c = S.db && S.db.settings && S.db.settings.expiryColor;
     return /^#[0-9A-Fa-f]{6}$/.test(c || "") ? c : "#C0313A";
   }
-  /* مدة التنبيه بقت لكل صنف لوحده: صفر أو غير محددة يعني الصنف مش بيتنبّه عليه خالص */
-  function expWarnOf(item) {
-    var n = parseInt(item && item.expWarn, 10);
-    return isNaN(n) || n < 0 ? 0 : n;
-  }
+  /* حد التنبيه واحد للكل: أكبر حد في الإعدادات (120 يوم).
+     الصنف يظهر في تنبيهات الانتهاء لو فاضل له الحد ده أو أقل، وكان فيه كمية أكبر من صفر */
   function expAlert(item) {
-    var w = expWarnOf(item);
-    if (!item || !item.exp || w <= 0) return { alert: false, w: w, days: null };
+    var w = expiryLimits()[0];
+    if (!item || !item.exp) return { alert: false, w: w, days: null };
     var d = daysLeft(item.exp);
-    return { alert: d <= w, w: w, days: d };
+    return { alert: d <= w && itemStock(item) > 0, w: w, days: d };
   }
   function expState(item) {
     /* صنف من غير تاريخ انتهاء: حالة عربية واضحة، مش NaN */
@@ -1829,7 +1826,7 @@
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,
-    expState: expState, expAlert: expAlert, expWarnOf: expWarnOf, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses, defaultWh: defaultWh,
+    expState: expState, expAlert: expAlert, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses, defaultWh: defaultWh,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog, markDirty: markDirty, isEditing: isEditing,
     ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
     roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, canReports: canReports, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }

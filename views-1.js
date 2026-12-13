@@ -357,7 +357,7 @@
       '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
       '<div class="divider"></div>' +
-      '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء · مدة التنبيه بتتحدد لكل صنف</div>' +
+      '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء · حدود التنبيه ' + fmt(A.expiryLimits()[0]) + ' يوم</div>' +
       (soon.length ? "" : '<div class="small muted" style="margin-bottom:6px">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + expNote() + '</div>') +
       (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
         var ex = A.expState(i), q = A.itemStock(i);

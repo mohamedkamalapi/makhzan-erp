@@ -42,7 +42,7 @@
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var it = {
       id: "", code: "", barcode: "", name: "", cat: (A.cats(kind)[0] || {}).name || "",
-      wh: wh.id, ppb: 12, bpc: 10, prod: A.todayISO(), exp: "", expWarn: 0, min: 0, kind: kind
+      wh: wh.id, ppb: 12, bpc: 10, prod: A.todayISO(), exp: "", min: 0, kind: kind
     };
     return { html: itemForm(it, true), after: formAfter };
   };
@@ -101,10 +101,6 @@
         '<div class="field"><label>تاريخ الإنتاج</label>' + A.dateField('name="prod" required', it.prod) + '</div>' +
         '<div class="field"><label>تاريخ الانتهاء</label>' + A.dateField('name="exp" required', it.exp) + '</div>' +
         '<div class="field"><label>حد الطلب (قطعة)</label><input class="input num" name="min" type="number" min="0" value="' + it.min + '"></div>' +
-      "</div>" +
-      '<div class="row-3" style="margin-top:10px">' +
-        '<div class="field"><label>مدة التنبيه قبل الانتهاء (يوم)</label><input class="input num" name="expWarn" type="number" min="0" value="' + (parseInt(it.expWarn, 10) || 0) + '"></div>' +
-        '<div class="field" style="grid-column:span 2"><label>يعني إيه</label><div class="notice grey" style="margin:0">' + icon("alert") + '<div>صفر = الصنف ده مش بيظهر في تنبيهات الانتهاء خالص. لو كتبت 30 مثلاً، الصنف يظهر بس لما يفضل له 30 يوم أو أقل وكان فيه رصيد.</div></div></div>' +
       "</div>";
 
     if (isNew) {
@@ -179,7 +175,6 @@
       ppu: Math.max(1, parseInt(f.ppu && f.ppu.value, 10) || 1),
       prod: f.prod.value,
       exp: f.exp.value,
-      expWarn: Math.max(0, parseInt(f.expWarn && f.expWarn.value, 10) || 0),
       min: parseInt(f.min.value, 10) || 0
     };
     if (!data.name) { A.toast("اكتب اسم الصنف", "err"); return; }
