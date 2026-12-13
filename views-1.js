@@ -315,12 +315,13 @@
 
     var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : (u.role === "accountant" ? "حسابات" : u.name);
     var html = '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
-      "<p>" + dateLine + "</p></div>" +
+      "</div>" +
       '<div style="display:flex;gap:8px">' +
         (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
         (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
       "</div></div>";
 
+    html += '<div class="home-date">' + dateLine + '</div>';
     html += '<div class="kpis">' +
       kpi("إجمالي الأصناف", fmt(mainItems.length), itemSub, "blue") +
       kpi("إجمالي القطع", fmt(totalPieces), pieceSub(whs), "green") +

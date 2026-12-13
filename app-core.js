@@ -1617,6 +1617,7 @@
   setTimeout(checkNewVersion, 8000);
 
   function render() {
+    try { trackRoute(); } catch (e) {}
     var app = document.getElementById("app");
     var r = route();
     /* على الموبايل القايمة بتتقفل بعد كل تنقّل */
@@ -1749,7 +1750,27 @@
     if (fn) fn(f, e);
   });
 
-  ACTIONS["go-back"] = function () { if (history.length > 1) { backFlag = true; history.back(); } else go("#/"); };
+  /* رجوع خطوة واحدة بالظبط: بنمسك مسار الشاشات اللي مشي فيها، ولو شاشة اتعادت مرتين (زي الحفظ)
+     بنشيل التكرار، فدوسة واحدة بترجع للشاشة اللي قبلها فعلاً ومابتخرجش من البرنامج */
+  var __routeStack = [];
+  function trackRoute() {
+    var h = location.hash || "#/";
+    if (!__routeStack.length) { __routeStack.push(h); return; }
+    var n = __routeStack.length;
+    if (__routeStack[n - 1] === h) return;
+    if (n > 1 && __routeStack[n - 2] === h) { __routeStack.pop(); return; }
+    __routeStack.push(h);
+  }
+  ACTIONS["go-back"] = function () {
+    if (__routeStack.length > 1) {
+      __routeStack.pop();
+      var target = __routeStack[__routeStack.length - 1] || "#/";
+      backFlag = true;
+      go(target);
+      return;
+    }
+    if (history.length > 1) { backFlag = true; history.back(); } else go("#/");
+  };
   ACTIONS["dt-open"] = function (el) {
     var n = document.getElementById(el.getAttribute("data-dt"));
     if (!n) return;
