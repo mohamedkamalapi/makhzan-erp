@@ -684,14 +684,16 @@
   }
   function itemCardHtml(i, on) {
     var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
-    var cardMeta = '<div class="imeta num">' +
+    /* الكود والباركود جوّه الكارت نفسه، مش بره */
+    var cardMeta = '<div class="ir-meta num">' +
       (on("code") ? "<span>كود " + esc(i.code) + "</span>" : "") +
       (on("barcode") && i.barcode ? '<span class="bc">' + esc(i.barcode) + "</span>" : "") +
       "</div>";
-    return '<div class="icell">' + cardMeta +
+    return '<div class="icell">' +
       '<a class="item-row" href="#/item/' + i.id + '" data-nav>' +
       '<div class="ir-top"><div class="ir-name">' + esc(i.name) + "</div>" +
         '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
+      cardMeta +
       '<div class="ir-fields">' +
         (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
         (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
