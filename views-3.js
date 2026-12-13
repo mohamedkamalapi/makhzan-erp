@@ -579,6 +579,33 @@
     return list;
   }
   window.__stockRows = stockRows;
+  /* تواريخ الإنتاج والانتهاء في التقارير: بتتجاب من الباتشات (سطور الحركات) زي شاشة المخزن،
+     وبعدها تاريخ الصنف نفسه. خريطة واحدة لكل رسمة عشان تفضل سريعة. */
+  function repDateMap() {
+    var map = {};
+    (S.db.docs || []).forEach(function (d) {
+      var lines = d.lines || [];
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i];
+        if (!l || !l.item) continue;
+        var m = map[l.item] || (map[l.item] = {});
+        if (l.pdate && (!m.pdate || l.pdate < m.pdate)) m.pdate = l.pdate;
+        if (l.pexp && (!m.pexp || l.pexp < m.pexp)) m.pexp = l.pexp;
+      }
+    });
+    return map;
+  }
+  function repDates(g, dmap) {
+    var list = (g && g.items) || [], prod = "", exp = "";
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i], m = (dmap && dmap[it.id]) || {};
+      var pd = m.pdate || it.prod || "", ed = m.pexp || it.exp || "";
+      if (ed && (!exp || ed < exp)) { exp = ed; if (pd) prod = pd; }
+      if (!prod && pd) prod = pd;
+    }
+    return { prod: prod, exp: exp };
+  }
+
   /* الصنف اللي بيتعرض في التقارير: اللي له تاريخ إنتاج أو انتهاء (وأكبر رصيد لو فيه أكتر من واحد) */
   function repItemOf(g) {
     var list = (g && g.items) || [], best = null, bestQ = -1;
@@ -723,6 +750,7 @@
       html += '<div class="section-title" style="margin:20px 0 10px"><h2>حسب المخزن</h2></div>' + (window.__whCards ? window.__whCards() : "");
     } else if (tab === "stock") {
       var rows = stockRows();
+      var dmap = repDateMap();
       var totIn = rows.reduce(function (s, g) { return s + g.inQ; }, 0);
       var totOut = rows.reduce(function (s, g) { return s + g.outQ; }, 0);
       var totBal = rows.reduce(function (s, g) { return s + g.bal; }, 0);
@@ -743,6 +771,7 @@
         /* نفس كارت الأصناف اللي في شاشة المخازن بالحرف: نفس الكلاسات والتصميم */
         html += '<div class="mobile-cards mc-grid items-cards">' + (rows.length ? rows.map(function (g) {
           var it = repItemOf(g);
+          var rd = repDates(g, dmap);
           var ex = it ? A.expState(it) : null;
           return '<div class="icell"><a class="item-row" href="#/item/' + (it ? it.id : "") + '" data-nav>' +
             '<div class="ir-top"><div class="ir-name">' + esc(g.name) + "</div>" +
@@ -750,8 +779,8 @@
             '<div class="ir-meta num"><span>كود ' + esc(g.code || "—") + "</span>" +
               (it && it.barcode ? '<span class="bc">' + esc(it.barcode) + "</span>" : "") + "</div>" +
             '<div class="ir-fields">' +
-              (it ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(it.prod) + "</b></div>" : "") +
-              (it ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(it) + "</b></div>" : "") +
+              '<div class="ir-f"><span>الإنتاج</span><b class="num">' + (A.fmtDateShort(rd.prod) || "—") + "</b></div>" +
+              '<div class="ir-f"><span>الانتهاء</span><b class="num">' + (A.fmtDateShort(rd.exp) || "—") + "</b></div>" +
             "</div>" +
             '<div class="ir-foot">' + (it ? A.qtyEqBig(it, g.bal) : "") +
               '<span class="ir-chips">' + (ex ? '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span>" : "") + "</span></div>" +
@@ -767,13 +796,14 @@
           '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th><th>الإجمالي المتاح</th></tr></thead><tbody>' +
           rows.map(function (g) {
             var it = repItemOf(g);
+            var rd = repDates(g, dmap);
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
             return "<tr><td class='st-name'>" + esc(g.name) + "</td>" +
               "<td class='b'>" + fmt(g.bal) + "</td>" +
               "<td class='n'>" + esc(g.code || "\u2014") + bchip(it) + "</td>" +
               "<td class='n'>" + esc(it && it.barcode ? it.barcode : "\u2014") + "</td>" +
-              "<td>" + (it ? A.fmtDateShort(it.prod) : "\u2014") + "</td>" +
-              "<td>" + (it ? A.fmtDateShort(it.exp) : "\u2014") + "</td>" +
+              "<td>" + (A.fmtDateShort(rd.prod) || "\u2014") + "</td>" +
+              "<td>" + (A.fmtDateShort(rd.exp) || "\u2014") + "</td>" +
               "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
               A.visibleWarehouses().map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
               "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td><td class='b'>" + fmt(g.bal) + "</td>" +
