@@ -823,7 +823,7 @@
     A.openModal({
       title: "\u0635\u0646\u0641 \u062c\u062f\u064a\u062f \u00b7 " + esc(A.whById(quickCtx.wh).name),
       body: '<form id="item-quick-form">' +
-        '<div class="field"><label>\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641</label><input class="input" name="name" required autofocus></div>' +
+        '<div class="field"><label>\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641</label><input class="input" name="name" dir="auto" required autofocus></div>' +
         '<div class="two-fields" style="margin-top:12px">' +
           '<div class="field"><label>\u0627\u0644\u0641\u0626\u0629</label><select class="input" name="cat">' + catOpts + "</select></div>" +
           '<div class="field"><label>\u0627\u0644\u0646\u0648\u0639</label><select class="input" name="kind"><option value="final">\u0645\u0646\u062a\u062c \u0646\u0647\u0627\u0626\u064a</option><option value="raw">\u0645\u0648\u0627\u062f \u062e\u0627\u0645</option></select></div>' +

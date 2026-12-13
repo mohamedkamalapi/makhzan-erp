@@ -1745,5 +1745,4 @@ html{--mz-zoom:1}
 .doc-line .nm,.doc-line .line-name,.line-name,.party-name,.sheet .title,.sheet .st-name,
 .item-row .ir-name,.ir-name,.pick-nm{unicode-bidi:plaintext}
 .row .title,.st-name,.ip-nm,.line-name,.party-name,.ir-name,.table td,.table th{text-align:start}
-input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.input.auto-dir{direction:ltr;text-align:start;unicode-bidi:plaintext}
-input[name="name"]:placeholder-shown,input[name="address"]:placeholder-shown,input[name="notes"]:placeholder-shown,input[data-itemq]:placeholder-shown{direction:inherit;text-align:start}
+input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.input.auto-dir{text-align:start;unicode-bidi:plaintext}

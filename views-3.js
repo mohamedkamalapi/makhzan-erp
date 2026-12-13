@@ -1084,7 +1084,7 @@
     var isNew = !u;
     u = u || { id: "", name: "", username: "", password: "", role: "keeper", perms: ["stock"], homeWh: (S.db.warehouses[0] || {}).id || null, editWhs: [(S.db.warehouses[0] || {}).id].filter(Boolean), whs: [], branch: null };
     var body = '<form id="user-form">' +
-      '<div class="row-2"><div class="field"><label>الاسم</label><input class="input" name="name" value="' + esc(u.name) + '" required></div>' +
+      '<div class="row-2"><div class="field"><label>الاسم</label><input class="input" name="name" dir="auto" value="' + esc(u.name) + '" required></div>' +
       '<div class="field"><label>الدور</label><select class="select" name="role">' + ROLES.map(function (r) {
         return '<option value="' + r[0] + '"' + (u.role === r[0] ? " selected" : "") + ">" + r[1] + "</option>";
       }).join("") + "</select></div></div>" +
@@ -1209,7 +1209,7 @@
     var n = S.db.warehouses.length;
     var code = ew ? ew.code : "WH-" + (n + 1);
     var body = '<form id="wh-form">' +
-      '<div class="field"><label>اسم المخزن</label><input class="input" name="name" placeholder="مثال: مخزن المعادي" value="' + esc(ew ? ew.name : "") + '" required></div>' +
+      '<div class="field"><label>اسم المخزن</label><input class="input" name="name" dir="auto" placeholder="مثال: مخزن المعادي" value="' + esc(ew ? ew.name : "") + '" required></div>' +
       '<div class="field" style="margin-top:12px"><label>الكود</label><input class="input num" name="code" value="' + esc(code) + '"></div>' +
       '<div class="section-title" style="margin:16px 0 8px"><h2>اللون</h2></div>' +
       '<div class="wh-colors">' + WH_COLORS.map(function (c, i) {

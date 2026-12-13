@@ -1279,7 +1279,7 @@
       });
     }
     var pickHtml = '<div class="item-pick">' +
-      '<input class="input" data-itemq="1" autocomplete="off" placeholder="اكتب كود أو اسم الصنف" value="' + esc(typed) + '">' +
+      '<input class="input" data-itemq="1" dir="auto" autocomplete="off" placeholder="اكتب كود أو اسم الصنف" value="' + esc(typed) + '">' +
       (curItem ? '<button type="button" class="ip-x" data-act="item-clear" title="مسح">' + icon("x") + "</button>" : "") +
       (picks.length ? '<div class="ip-list">' + picks.map(function (i) {
         return '<button type="button" class="ip-row" data-act="pick-item" data-id="' + esc(i.id) + '"><span class="ip-nm">' + esc(i.name) + '</span><span class="ip-cd num">' + esc(i.code || i.barcode || "") + "</span></button>";
