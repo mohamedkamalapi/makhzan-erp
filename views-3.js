@@ -550,37 +550,36 @@
   /* per item across warehouses, grouped by code/barcode/name */
   /* صفوف تقرير المخزون: سطر لكل سجل صنف فعّال (اللي له رصيد) — من غير أي دمج أو اختيار «أول سجل»،
      عشان كل تاريخ (باتش) يظهر لوحده تحت بعضه، والإجماليات تتحسب مرة واحدة لكل سجل. */
+  /* صفوف تقرير المخزون: صنف واحد = صف واحد مجمّع (مهما كان له تواريخ/باتشات كتير)،
+     والتفصيل بيتفتح بالضغط على الصف. أي صنف رصيده صفر مبيظهرش خالص. */
   function stockRows() {
     var scope = repScope();
-    var rows = [], byId = {};
-    S.db.items.forEach(function (i) {
-      if (!A.itemPass(i) || (scope !== "all" && i.wh !== scope)) return;
-      var bal = A.itemStock(i);
-      if (!(bal > 0)) return;
-      var g = { key: i.id, id: i.id, name: i.name, code: i.code || "", cat: i.cat || "",
-        inQ: 0, outQ: 0, bal: bal, by: {}, items: [i], wh: i.wh, prod: i.prod || "", exp: i.exp || "" };
-      g.by[i.wh] = bal;
-      byId[i.id] = g;
-      rows.push(g);
+    var groups = {}, ids = {};
+    S.db.items.filter(function (i) { return A.itemPass(i) && (scope === "all" || i.wh === scope); }).forEach(function (i) {
+      var key = i.code || i.barcode || i.name;
+      var g = groups[key];
+      if (!g) g = groups[key] = { key: key, name: i.name, code: i.code || "", cat: i.cat || "", inQ: 0, outQ: 0, bal: 0, by: {}, items: [] };
+      g.items.push(i);
+      ids[i.id] = g;
+      g.by[i.wh] = (g.by[i.wh] || 0) + A.itemStock(i);
+      g.bal += A.itemStock(i);
     });
     S.db.docs.forEach(function (d) {
       var sg = A.docMeta(d.type).sign;
-      (d.lines || []).forEach(function (l) {
-        var g = byId[l.item];
+      d.lines.forEach(function (l) {
+        var g = ids[l.item];
         if (!g) return;
         if (!A.kindPass(A.itemById(l.item))) return;
         var x = (d.type === "adjust" && l.dir) ? l.dir : sg;
         if (x > 0) g.inQ += l.qty; else g.outQ += l.qty;
       });
     });
+    var list = Object.keys(groups).map(function (k) { return groups[k]; });
+    list = list.filter(function (g) { return g.bal > 0; });
     var st = A.stockFilterGet ? A.stockFilterGet() : "all";
-    if (st === "zero") rows = [];
-    rows.sort(function (a, b) {
-      return String(a.cat).localeCompare(String(b.cat), "ar") ||
-        a.name.localeCompare(b.name, "ar") ||
-        String(a.exp || "9999-99-99").localeCompare(String(b.exp || "9999-99-99"));
-    });
-    return rows;
+    if (st === "zero") list = [];
+    list.sort(function (a, b) { return String(a.cat).localeCompare(String(b.cat), "ar") || a.name.localeCompare(b.name, "ar"); });
+    return list;
   }
   window.__stockRows = stockRows;
 
@@ -708,6 +707,24 @@
     CloudSync.ensureAllDocs(function (ok) { if (ok) { A.invalidate(); A.render(); } });
   }
 
+  /* تفصيل الصف: كل سجل للصنف (مخزن + تواريخ) وكل باتش جواه وكميته */
+  function repDetailHtml(g) {
+    var rows = (g.items || []).map(function (it) {
+      var w = A.whById(it.wh) || { name: it.wh || "—" };
+      var bts = [];
+      try { bts = (A.batchInfo(it.id, it.wh) || []).filter(function (b) { return b.qty > 0; }); } catch (e) {}
+      var bHtml = bts.length ? '<div class="rd-bts">' + bts.map(function (b) {
+        return '<span class="rd-bt"><b class="num">' + esc(b.batch || "—") + "</b> · متاح " + fmt(b.qty) +
+          (b.pexp ? " · ينتهي " + A.fmtDate(b.pexp) : "") + (b.pdate ? " · إنتاج " + A.fmtDate(b.pdate) : "") + "</span>";
+      }).join("") + "</div>" : "";
+      return '<div class="rd-rec"><div class="rd-line"><b>' + esc(w.name) + "</b>" +
+        '<span class="num">الكمية ' + fmt(A.itemStock(it)) + "</span>" +
+        "<span>إنتاج " + (it.prod ? A.fmtDate(it.prod) : "—") + "</span>" +
+        "<span>انتهاء " + (it.exp ? A.fmtDate(it.exp) : "—") + "</span>" +
+        '<a class="rd-open" href="#/item/' + esc(it.id) + '" data-nav>افتح الصنف</a></div>' + bHtml + "</div>";
+    }).join("");
+    return '<div class="rd-wrap">' + rows + "</div>";
+  }
   V.reports = function (r) {
     if (!A.canReports()) return { html: A.shell("غير متاح", "", '<div class="empty"><div class="ico">' + icon("lock") + '</div>التقارير مش ضمن صلاحياتك</div>') };
     needAll();
@@ -819,7 +836,11 @@
             var it = repItemOf(g);
             var rd = repDates(g, dmap);
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
-            return "<tr><td class='st-name'>" + esc(g.name) + "</td>" +
+            var nRec = (g.items || []).length;
+            var open = !!(S.ui.repOpen && S.ui.repOpen[g.key]);
+            var colspan = 12 + A.visibleWarehouses().length;
+            return "<tr class='rep-row" + (open ? " open" : "") + "' data-act='rep-expand' data-key='" + esc(g.key) + "'>" +
+              "<td class='st-name'>" + esc(g.name) + (nRec > 1 ? " <span class='chip line num'>" + nRec + " تواريخ</span>" : "") + "</td>" +
               "<td class='b'>" + fmt(g.bal) + "</td>" +
               "<td class='n'>" + esc(g.code || "\u2014") + bchip(it) + "</td>" +
               "<td class='n'>" + esc(it && it.barcode ? it.barcode : "\u2014") + "</td>" +
@@ -828,7 +849,7 @@
               "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
               A.visibleWarehouses().map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
               "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td><td class='b'>" + fmt(g.bal) + "</td>" +
-              "</tr>";
+              "</tr>" + (open ? "<tr class='rep-detail'><td colspan='" + colspan + "'>" + repDetailHtml(g) + "</td></tr>" : "");
           }).join("") +
           "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
       }
@@ -2216,5 +2237,11 @@
     t.status = "rejected"; t.by2 = S.user.name; t.actAt = A.todayISO(); t.actTime = A.nowStamp();
     rdoc.trStatus = "rejected";
     A.save(); if (A.invalidate) A.invalidate(); A.toast("اترفض التحويل · مفيش أي تغيير في الأرصدة", "ok"); A.render();
+  };
+  ACT["rep-expand"] = function (el) {
+    var k = el.getAttribute("data-key");
+    S.ui.repOpen = S.ui.repOpen || {};
+    S.ui.repOpen[k] = !S.ui.repOpen[k];
+    A.render();
   };
 })();
