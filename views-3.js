@@ -579,6 +579,22 @@
     return list;
   }
   window.__stockRows = stockRows;
+
+  /* كاش لصفوف تقرير المخزون: نفس الفلاتر + نفس إصدار البيانات = نفس النتيجة،
+     فمش بنعيد حساب الأصناف والحركات في كل رسمة (ده كان أبطأ جزء في التقارير) */
+  var _repCache = { sig: "", rows: null, dmap: null };
+  function repCacheSig(scope) {
+    var f = (S.ui && S.ui.flt) || {};
+    return [scope, f.kind || "", f.stock || "", f.cat || "", f.item || "", f.from || "", f.to || "",
+      (S.ui && S.ui.q) || "", (S.ui && S.ui.itemQ) || "", A.stateRev()].join("|");
+  }
+  function repCacheGet(scope) {
+    var sig = repCacheSig(scope);
+    if (_repCache.sig === sig && _repCache.rows) return _repCache;
+    _repCache = { sig: sig, rows: stockRows(), dmap: repDateMap() };
+    return _repCache;
+  }
+
   /* تواريخ الإنتاج والانتهاء في التقارير: بتتجاب من الباتشات (سطور الحركات) زي شاشة المخزن،
      وبعدها تاريخ الصنف نفسه. خريطة واحدة لكل رسمة عشان تفضل سريعة. */
   function repDateMap() {
@@ -749,8 +765,9 @@
         "</div>";
       html += '<div class="section-title" style="margin:20px 0 10px"><h2>حسب المخزن</h2></div>' + (window.__whCards ? window.__whCards() : "");
     } else if (tab === "stock") {
-      var rows = stockRows();
-      var dmap = repDateMap();
+      var _rc = repCacheGet(scope);
+      var rows = _rc.rows;
+      var dmap = _rc.dmap;
       var totIn = rows.reduce(function (s, g) { return s + g.inQ; }, 0);
       var totOut = rows.reduce(function (s, g) { return s + g.outQ; }, 0);
       var totBal = rows.reduce(function (s, g) { return s + g.bal; }, 0);
