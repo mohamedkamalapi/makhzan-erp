@@ -848,6 +848,9 @@
         window.addEventListener("online", function () { setStatus("syncing"); sync(); flush(); poll(); });
         window.addEventListener("offline", function () { setStatus("offline"); });
         if (navigator.onLine === false) setStatus("offline");
+        /* من غير جلسة سيرفر القراءة بترجع صفر صفوف، فالبرنامج بيشتغل محلي:
+           الشريحة تقول الحقيقة من أول لحظة بدل «متزامن» */
+        if (!authTok) setStatus("auth");
       })
       .catch(function (e) {
         ready = true;
