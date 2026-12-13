@@ -403,7 +403,8 @@
 
   /* PDF: the same sheet saved as a file he opens and prints from */
   function loadPdfLib() {
-    if (window.html2canvas && window.jspdf) return Promise.resolve();
+    /* المكتبة اللي في الموقع بتعرّف window.html2pdf بس، مش html2canvas ولا jspdf */
+    if (window.html2pdf) return Promise.resolve();
     if (window.__pdfLib) return window.__pdfLib;
     window.__pdfLib = new Promise(function (res, rej) {
       var s = document.createElement("script");
@@ -427,30 +428,23 @@
       host.style.cssText = "position:fixed;top:0;left:-99999px;width:794px;background:#fff";
       host.innerHTML = "<style>" + window.PS.css(o.landscape) + "</style>" + body;
       document.body.appendChild(host);
-      var sheets = Array.prototype.slice.call(host.querySelectorAll(".sheet"));
-      if (!sheets.length) sheets = [host];
       var land = !!o.landscape;
-      var pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: land ? "l" : "p" });
-      var pw = land ? 297 : 210, ph = land ? 210 : 297;
-      var chain = Promise.resolve();
-      sheets.forEach(function (sh, i) {
-        chain = chain.then(function () {
-          return window.html2canvas(sh, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
-            .then(function (cv) {
-              var img = cv.toDataURL("image/jpeg", 0.96);
-              if (i) pdf.addPage();
-              var w = pw, h = cv.height * pw / cv.width;
-              if (h > ph) { h = ph; w = cv.width * ph / cv.height; }
-              pdf.addImage(img, "JPEG", (pw - w) / 2, 0, w, h);
-            });
-        });
-      });
-      return chain.then(function () {
+      return window.html2pdf().set({
+        margin: 0,
+        filename: filename,
+        image: { type: "jpeg", quality: 0.96 },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false },
+        jsPDF: { unit: "mm", format: "a4", orientation: land ? "l" : "p" },
+        /* كل ورقة .sheet بتبدأ صفحة جديدة، وده اللي بيخلي كل صفحة لوحدها */
+        pagebreak: { mode: ["css", "legacy"] }
+      }).from(host).save().then(function () {
         host.remove();
-        pdf.save(filename);
         A.toast("\u0627\u062a\u0646\u0632\u0644 \u0627\u0644\u0640PDF", "ok");
       });
-    }).catch(function () { A.toast("\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0640PDF", "err"); });
+    }).catch(function (e) {
+      if (window.console) console.warn("pdf failed", e && e.message);
+      A.toast("\u062a\u0639\u0630\u0631 \u062a\u062c\u0647\u064a\u0632 \u0627\u0644\u0640PDF", "err");
+    });
   }
   ACT["xl-items-pdf-file"] = function (el) {
     var wh = A.whById(el.getAttribute("data-wh")); if (!wh) return;
