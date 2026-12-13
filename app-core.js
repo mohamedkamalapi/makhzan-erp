@@ -1763,7 +1763,10 @@
   }
   ACTIONS["go-back"] = function () {
     if (__routeStack.length > 1) {
-      __routeStack.pop();
+      var left = __routeStack.pop();
+      /* من شاشة تعديل الصنف الرجوع بيروح لصفحة الأصناف مباشرة، مش لصفحة الصنف */
+      var mm = String(left || "").match(/^#\/item\/([^\/]+)\/edit$/);
+      if (mm && __routeStack.length > 1 && __routeStack[__routeStack.length - 1] === "#/item/" + mm[1]) __routeStack.pop();
       var target = __routeStack[__routeStack.length - 1] || "#/";
       backFlag = true;
       go(target);
