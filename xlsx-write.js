@@ -131,8 +131,10 @@
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<sheetPr><outlinePr summaryBelow="1" summaryRight="1"/></sheetPr>' + pane + cols + "<sheetData>" + rows + "</sheetData>" +
-      (opts.logo ? '<drawing r:id="rId1"/>' : "") +
+      /* ترتيب العناصر جوه ورقة إكسل ثابت في المعيار: pageMargins قبل drawing.
+         لو الـ drawing جه قبلها إكسل بيرفض الملف ويصلّحه لورقة فاضية، وده اللي كان بيحصل */
       '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>' +
+      (opts.logo ? '<drawing r:id="rId1"/>' : "") +
       "</worksheet>";
   }
 
