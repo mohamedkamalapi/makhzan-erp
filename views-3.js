@@ -579,6 +579,18 @@
     return list;
   }
   window.__stockRows = stockRows;
+  /* الصنف اللي بيتعرض في التقارير: اللي له تاريخ إنتاج أو انتهاء (وأكبر رصيد لو فيه أكتر من واحد) */
+  function repItemOf(g) {
+    var list = (g && g.items) || [], best = null, bestQ = -1;
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      if (!x || (!x.prod && !x.exp)) continue;
+      var q = A.itemStock(x);
+      if (!best || q > bestQ) { best = x; bestQ = q; }
+    }
+    return best || list[0] || null;
+  }
+
   function repRows(list, emptyMsg) {
     if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
     return '<div class="rows doc-grid">' + list.map(function (d) {
@@ -730,7 +742,7 @@
       if (sv === "cards") {
         /* نفس كارت الأصناف اللي في شاشة المخازن بالحرف: نفس الكلاسات والتصميم */
         html += '<div class="mobile-cards mc-grid items-cards">' + (rows.length ? rows.map(function (g) {
-          var it = (g.items && g.items[0]) || null;
+          var it = repItemOf(g);
           var ex = it ? A.expState(it) : null;
           return '<div class="icell"><a class="item-row" href="#/item/' + (it ? it.id : "") + '" data-nav>' +
             '<div class="ir-top"><div class="ir-name">' + esc(g.name) + "</div>" +
@@ -754,7 +766,7 @@
           A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
           '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th><th>الإجمالي المتاح</th></tr></thead><tbody>' +
           rows.map(function (g) {
-            var it = (g.items && g.items[0]) || null;
+            var it = repItemOf(g);
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
             return "<tr><td class='st-name'>" + esc(g.name) + "</td>" +
               "<td class='b'>" + fmt(g.bal) + "</td>" +

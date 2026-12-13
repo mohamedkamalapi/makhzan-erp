@@ -1243,6 +1243,25 @@
       (fltActive() ? '<button type="button" class="flt-ico" data-act="flt-clear" title="مسح الفلتر">' + icon("x") + "</button>" : "") +
       "</div>";
   }
+  /* قائمة اقتراحات الصنف: بتتحسب لوحدها من غير إعادة رسم الصفحة كلها */
+  function itemPicksFor(whId, q) {
+    var its = whId ? whItems(whId) : (S.db.items || []);
+    var qq = String(q || "").trim(), ql = qq.toLowerCase(), out = [], seen = {};
+    if (!ql) return out;
+    for (var i = 0; i < its.length && out.length < 8; i++) {
+      var it = its[i], code = String(it.code || "").toLowerCase(), bc = String(it.barcode || ""), nm = String(it.name || "").toLowerCase();
+      if (code.indexOf(ql) >= 0 || (bc && bc.indexOf(qq) >= 0) || nm.indexOf(ql) >= 0) {
+        if (!seen[it.id]) { seen[it.id] = 1; out.push(it); }
+      }
+    }
+    return out;
+  }
+  function pickListHtml(picks, q) {
+    if (!picks || !picks.length) return String(q || "").trim() ? '<div class="ip-list"><div class="ip-none">\u0645\u0641\u064a\u0634 \u0635\u0646\u0641 \u0628\u0627\u0644\u0643\u0648\u062f \u0623\u0648 \u0627\u0644\u0627\u0633\u0645 \u062f\u0647</div></div>' : "";
+    return '<div class="ip-list">' + picks.map(function (i) {
+      return '<button type="button" class="ip-row" data-act="pick-item" data-id="' + esc(i.id) + '"><span class="ip-nm">' + esc(i.name) + '</span><span class="ip-cd num">' + esc(i.code || i.barcode || "") + "</span></button>";
+    }).join("") + "</div>";
+  }
   function filterBar(whId, withKind, withStock) {
     var f = S.ui.flt;
     var its = whId ? whItems(whId) : S.db.items;
@@ -1278,12 +1297,11 @@
         }
       });
     }
-    var pickHtml = '<div class="item-pick">' +
+    var pickHtml = '<div class="item-pick" data-wh="' + esc(whId || "") + '">' +
+      '<span class="ip-ico">' + icon("search") + "</span>" +
       '<input class="input" data-itemq="1" dir="auto" autocomplete="off" placeholder="اكتب كود أو اسم الصنف" value="' + esc(typed) + '">' +
       (curItem ? '<button type="button" class="ip-x" data-act="item-clear" title="مسح">' + icon("x") + "</button>" : "") +
-      (picks.length ? '<div class="ip-list">' + picks.map(function (i) {
-        return '<button type="button" class="ip-row" data-act="pick-item" data-id="' + esc(i.id) + '"><span class="ip-nm">' + esc(i.name) + '</span><span class="ip-cd num">' + esc(i.code || i.barcode || "") + "</span></button>";
-      }).join("") + "</div>" : (pickQl && !curItem ? '<div class="ip-list"><div class="ip-none">مفيش صنف بالكود أو الاسم ده</div></div>' : "")) +
+      (curItem ? "" : pickListHtml(picks, pickQ)) +
       "</div>";
     return '<div class="flt-bar">' +
       (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
@@ -1319,11 +1337,15 @@
     _iqTimer = setTimeout(function () {
       S.ui.itemQ = v;
       if (!String(v).trim()) S.ui.flt.item = "";
-      keepScroll = true;
-      render();
-      var el = document.querySelector("[data-itemq]");
-      if (el) { try { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } catch (e2) {} }
-    }, 220);
+      /* تحديث قائمة الاقتراحات بس، من غير إعادة رسم الصفحة كلها */
+      var host = document.querySelector(".item-pick");
+      if (!host) { keepScroll = true; render(); return; }
+      var oldList = host.querySelector(".ip-list");
+      if (oldList && oldList.parentNode) oldList.parentNode.removeChild(oldList);
+      var html2 = pickListHtml(itemPicksFor(host.getAttribute("data-wh") || "", v), v);
+      if (html2) host.insertAdjacentHTML("beforeend", html2);
+      try { t.focus(); } catch (e3) {}
+    }, 140);
   });
   document.addEventListener("change", function (e) {
     var t = e.target.closest ? e.target.closest("[data-chg=\"flt\"]") : null;
