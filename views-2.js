@@ -366,13 +366,11 @@
   };
 
   /* combined page: suppliers & customers */
+  /* شاشتين مستقلتين: الموردون لوحدهم، والعملاء لوحدهم — مفيش تبديل جوه الشاشة */
   V.parties = function (r) {
-    var tab = r.q.tab === "customers" ? "customers" : "suppliers";
-    var html = '<div class="seg" style="margin-bottom:16px">' +
-      segLink("#/parties", "الموردون", tab === "suppliers") +
-      segLink("#/parties?tab=customers", "العملاء", tab === "customers") + "</div>";
-    html += partiesView(tab === "suppliers" ? "supplier" : "customer");
-    return { html: A.shell("الموردون والعملاء", "", html) };
+    var isCust = r.q.tab === "customers";
+    var html = partiesView(isCust ? "customer" : "supplier");
+    return { html: A.shell(isCust ? "العملاء" : "الموردون", "", html) };
   };
 
   /* purchases */
