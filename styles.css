@@ -1237,9 +1237,9 @@ a.row{text-decoration:none;color:inherit}
 .stock-table td.b{font-weight:400;color:#4B2FBF;font-size:13px}
 .stock-table td.n{font-variant-numeric:tabular-nums}
 .stock-table tbody tr:nth-child(even) td{background:#FAF9FF}
-.stock-table .st-name{text-align:start;font-weight:400;font-size:13px;color:var(--ink);position:sticky;inset-inline-start:0;background:#fff;z-index:1;min-width:130px;max-width:170px;white-space:normal;line-height:1.35}
+.stock-table .st-name{text-align:right;direction:rtl;font-weight:400;font-size:13px;color:var(--ink);position:sticky;inset-inline-start:0;background:#fff;z-index:1;min-width:130px;max-width:170px;white-space:normal;line-height:1.35}
 .stock-table tbody tr:nth-child(even) td.st-name{background:#FAF9FF}
-.stock-table th.st-name{position:sticky;inset-inline-start:0;top:0;z-index:4;background:#F1EEFF;text-align:start}
+.stock-table th.st-name{position:sticky;inset-inline-start:0;top:0;z-index:4;background:#F1EEFF;text-align:right}
 .sr-code b{color:var(--ink-2);font-weight:800}
 
 /* ===== full document cards ===== */
@@ -1767,8 +1767,8 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 }
 
 /* ---------- أزرار الطباعة والتصدير: لون هادي ---------- */
-.xl-bar .btn.ghost{background:#F2F5F9;color:var(--ink);border:1px solid var(--line-2,#e3e8ef);font-weight:700}
-.xl-bar .btn.ghost:hover{background:#E9EEF5}
+.xl-bar .btn.ghost{background:#FFFFFF !important;color:var(--ink) !important;border:1px solid #D8DFE8 !important;font-weight:600 !important;box-shadow:none !important}
+.xl-bar .btn.ghost:hover{background:#F4F7FB !important}
 
 /* ---------- عرض الأصناف ككروت ---------- */
 .stock-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
@@ -1787,4 +1787,10 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
   .stock-scroll{max-height:60vh}
   .stock-table{font-size:13px}
   .stock-table td{font-size:13px}
+}
+
+/* على الموبايل: خانة بحث الصنف تاخد سطر كامل بدل ما تسيب فراغ */
+@media (max-width:760px){
+  .flt{flex:1 1 calc(50% - 10px);max-width:none}
+  .flt-pick{flex:1 1 100%;max-width:none;min-width:0}
 }

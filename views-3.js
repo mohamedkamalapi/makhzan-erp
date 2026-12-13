@@ -728,19 +728,22 @@
       html += '<div class="xl-bar" style="margin-top:12px"><button class="btn ghost" data-act="xl-stock-pdf">' + icon("receipt") + "طباعة PDF</button>" +
         '<button class="btn ghost" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
       if (sv === "cards") {
-        html += '<div class="stock-cards">' + (rows.length ? rows.map(function (g) {
+        /* نفس كارت الأصناف اللي في شاشة المخازن بالحرف: نفس الكلاسات والتصميم */
+        html += '<div class="mobile-cards mc-grid items-cards">' + (rows.length ? rows.map(function (g) {
           var it = (g.items && g.items[0]) || null;
-          var p2 = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
           var ex = it ? A.expState(it) : null;
-          return '<div class="st-card"><div class="st-top"><div><div class="st-nm">' + esc(g.name) + '</div>' +
-            '<div class="st-cd num">' + esc(g.code || "—") + '</div></div>' +
-            (ex && ex.cls && ex.cls !== "green" ? '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span>" : "") + "</div>" +
-            '<div class="st-bal num">' + fmt(g.bal) + "<i>قطعة</i></div>" +
-            '<div class="st-parts"><span>كرتونة <b class="num">' + fmt(p2.cartons) + "</b></span>" +
-            "<span>علبة <b class='num'>" + fmt(p2.boxes) + "</b></span>" +
-            "<span>قطعة <b class='num'>" + fmt(p2.pieces) + "</b></span></div>" +
-            '<div class="st-foot"><span>' + (it ? A.fmtDateShort(it.exp) : "—") + "</span>" +
-            "<span>وارد <b class='num'>" + fmt(g.inQ) + "</b> · صادر <b class='num'>" + fmt(g.outQ) + "</b></span></div></div>";
+          return '<div class="icell"><a class="item-row" href="#/item/' + (it ? it.id : "") + '" data-nav>' +
+            '<div class="ir-top"><div class="ir-name">' + esc(g.name) + "</div>" +
+              '<div class="ir-qty"><b class="num q-num">' + fmt(g.bal) + "</b><span>قطعة</span></div></div>" +
+            '<div class="ir-meta num"><span>كود ' + esc(g.code || "—") + "</span>" +
+              (it && it.barcode ? '<span class="bc">' + esc(it.barcode) + "</span>" : "") + "</div>" +
+            '<div class="ir-fields">' +
+              (it ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(it.prod) + "</b></div>" : "") +
+              (it ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(it) + "</b></div>" : "") +
+            "</div>" +
+            '<div class="ir-foot">' + (it ? A.qtyEqBig(it, g.bal) : "") +
+              '<span class="ir-chips">' + (ex ? '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span>" : "") + "</span></div>" +
+            "</a></div>";
         }).join("") : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>";
       } else {
       html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
