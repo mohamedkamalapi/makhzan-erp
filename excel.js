@@ -425,7 +425,7 @@
       var html = window.PS.html(o);
       var body = html.replace(/^[\s\S]*<body>/i, "").replace(/<\/body>[\s\S]*$/i, "");
       /* الورقة نفسها لازم تفضل في التدفق العادي (static):
-         html2canvas اللي في المكتبة بيرجّع ارتفاع صفر لأي عنصر متحدد الموضع، والملف بيطلع فاضي */
+         html2canvas اللي في المكتبة بيرجّع ارتفاع صفر لأي عنصر متحدد الموضع */
       var wrap = document.createElement("div");
       wrap.style.cssText = "position:absolute;top:0;left:-99999px;width:794px";
       var host = document.createElement("div");
@@ -434,16 +434,46 @@
       wrap.appendChild(host);
       document.body.appendChild(wrap);
       var land = !!o.landscape;
-      return window.html2pdf().set({
+      var pw = land ? 297 : 210, ph = land ? 210 : 297;
+      var sheets = Array.prototype.slice.call(host.querySelectorAll(".sheet"));
+      if (!sheets.length) sheets = [host];
+      var cfg = {
         margin: 0,
-        filename: filename,
         image: { type: "jpeg", quality: 0.96 },
         html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false },
-        jsPDF: { unit: "mm", format: "a4", orientation: land ? "l" : "p" },
-        /* كل ورقة .sheet بتبدأ صفحة جديدة، وده اللي بيخلي كل صفحة لوحدها */
-        pagebreak: { mode: ["css", "legacy"] }
-      }).from(host).save().then(function () {
+        jsPDF: { unit: "mm", format: "a4", orientation: land ? "l" : "p" }
+      };
+      /* صفحة لكل ورقة بالظبط: بنصوّر كل ورقة لوحدها وبعدين نحطها في صفحتها */
+      var probe = document.createElement("div");
+      probe.style.cssText = "width:10px;height:10px";
+      wrap.appendChild(probe);
+      var w0 = window.html2pdf().set(cfg).from(probe);
+      var pdf = null;
+      return w0.toPdf().then(function () {
+        pdf = w0.prop.pdf;
+        try { pdf.deletePage(1); } catch (e) {}
+        probe.remove();
+        var chain = Promise.resolve();
+        sheets.forEach(function (sh) {
+          chain = chain.then(function () {
+            var w = window.html2pdf().set(cfg).from(sh);
+            return w.toCanvas().then(function () {
+              var cv = w.prop.canvas;
+              var img = cv.toDataURL("image/jpeg", 0.96);
+              pdf.addPage();
+              var ww = pw, hh = cv.height * pw / cv.width;
+              if (hh > ph) { hh = ph; ww = cv.width * ph / cv.height; }
+              pdf.addImage(img, "JPEG", (pw - ww) / 2, 0, ww, hh);
+            });
+          });
+        });
+        return chain;
+      }).then(function () {
+        if (pdf.getNumberOfPages() > sheets.length) {
+          try { pdf.deletePage(1); } catch (e) {}
+        }
         wrap.remove();
+        pdf.save(filename);
         A.toast("\u0627\u062a\u0646\u0632\u0644 \u0627\u0644\u0640PDF", "ok");
       });
     }).catch(function (e) {
