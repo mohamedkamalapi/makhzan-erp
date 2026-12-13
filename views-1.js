@@ -298,7 +298,7 @@
     var all = whs.length ? S.db.items.filter(function (i) { return whs.some(function (w) { return w.id === i.wh; }); }) : S.db.items;
     var totalPieces = all.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
     var low = all.filter(function (i) { return (i.min || 0) > 0 && A.availByCode(i.code || i.barcode || i.name) < i.min; });
-    var nearExp = all.filter(function (i) { return A.expState(i).cls !== "green"; });
+    var nearExp = all.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; });
     var monthDamages = S.db.docs.filter(function (d) {
       return d.type === "damage" && A.daysLeft(d.date) > -30 && inScope(d);
     }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
@@ -340,7 +340,7 @@
     function sumQty(list) { return list.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0); }
     /* أقرب انتهاء: كل اللي داخل حدود التنبيه (120/90/60/30 يوم)، ولو مفيش بنقول أقرب تاريخ عندنا */
     var soon = all.filter(function (i) {
-      return i.exp && A.expState(i).cls !== "green";
+      return A.expAlert(i).alert && A.itemStock(i) > 0;
     }).sort(function (a, b) { return A.expState(a).days - A.expState(b).days; }).slice(0, 10);
     var nearestExp = all.filter(function (i) { return i.exp; }).sort(function (a, b) { return A.expState(a).days - A.expState(b).days; })[0] || null;
     function expNote() {
@@ -357,7 +357,7 @@
       '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
       '<div class="divider"></div>' +
-      '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء · حدود التنبيه ' + fmt(A.expiryLimits()[0]) + ' يوم</div>' +
+      '<div class="small muted" style="font-weight:700;margin-bottom:6px">أقرب أصناف للانتهاء · مدة التنبيه بتتحدد لكل صنف</div>' +
       (soon.length ? "" : '<div class="small muted" style="margin-bottom:6px">مفيش أصناف جوه حدود التنبيه دلوقتي. ' + esc(expNote()) + '</div>') +
       (soon.length ? '<div class="list-plain">' + soon.map(function (i) {
         var ex = A.expState(i), q = A.itemStock(i);
@@ -374,7 +374,7 @@
       var items = A.whItems(w.id);
       var fin = items.filter(function (i) { return i.kind !== "raw"; });
       var raw = items.filter(function (i) { return i.kind === "raw"; });
-      var exp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
+      var exp = items.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; }).length;
       return '<a class="wh-card" href="#/wh/' + w.id + '" data-nav><span class="bar" style="background:' + w.color + '"></span>' +
         '<div class="top">' + whMark(w) + '<div><div class="nm">' + esc(w.name) + '</div><div class="cd num">' + esc(w.code) + "</div></div>" +
         (exp ? '<span class="chip orange" style="margin-inline-start:auto">' + exp + " تنبيه</span>" : "") + "</div>" +
@@ -479,7 +479,7 @@
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><div class="wh-main">';
     if (tab === "items") {
-      var nearExp = items.filter(function (i) { return A.expState(i).cls !== "green"; }).length;
+      var nearExp = items.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; }).length;
       var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
       html += '<div class="kpis compact4">' +
         kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +

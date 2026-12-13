@@ -31,7 +31,7 @@
       }, 0);
     };
     var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
-    var exp = items.filter(function (i) { return A.expState(i).cls !== "green" && A.itemStock(i) > 0; }).length;
+    var exp = items.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; }).length;
     return '<a class="wh-card" href="#/wh/' + w.id + '?tab=items" data-nav>' +
       '<div class="wh-card-top"><span class="wh-dot" style="background:' + w.color + '"></span><b>' + esc(w.name) + "</b><span class=\"spacer\"></span>" + icon("chevron") + "</div>" +
       '<div class="wh-card-num"><b class="num">' + fmt(pieces) + "</b><span>قطعة في المخزن</span></div>" +
@@ -52,7 +52,7 @@
     var all = S.db.items.filter(A.itemPass);
     var low = all.filter(function (i) { return A.stockState(i).cls !== "green"; });
     /* قرب الانتهاء: بس اللي له رصيد فعلي، زي قسم أقرب انتهاء في المخزن */
-    var exp = all.filter(function (i) { return A.expState(i).cls !== "green" && A.itemStock(i) > 0; });
+    var exp = all.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; });
     var html = '<div class="kpis">' +
       kpi("أذون صرف", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت") +
       kpi("فواتير توريد", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت") +
@@ -692,7 +692,7 @@
       var stockNow = scopedItems.reduce(function (s, i) { return s + A.itemStock(i); }, 0);
       var scopedDocs = S.db.docs.filter(function (d) { return A.docPass(d) && (repScope() === "all" || d.wh === repScope()); });
       var lowItems = scopedItems.filter(function (i) { return A.stockState(i).cls !== "green"; });
-      var nearItems = scopedItems.filter(function (i) { return A.expState(i).cls !== "green"; });
+      var nearItems = scopedItems.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; });
       var adjDocs = repDocs(["adjust"]);
       html += '<div class="kpis" style="margin-top:12px">' +
         kpi("الداخل للمخازن", fmt(inAll), "قطعة") +
