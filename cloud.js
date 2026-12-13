@@ -26,6 +26,9 @@
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
+  /* الحالة "متزامن" كانت بتظهر حتى من غير جلسة سيرفر، والقراءة بترجع صفر صفوف بهدوء:
+     من غير توكن البرنامج بيشتغل على النسخة المحلية بس، فلازم الشريحة تقول الحقيقة */
+  function okStatus() { setStatus(authTok ? "ok" : "auth"); }
   function toast(msg) {
     try { if (window.A && A.toast) A.toast(msg, "ok"); } catch (e) {}
   }
@@ -426,7 +429,7 @@
   function flush() {
     if (flushing || !cfg() || !authTok) return;
     var keys = Object.keys(outbox);
-    if (!keys.length) { setStatus("ok"); return; }
+    if (!keys.length) { okStatus(); return; }
     if (navigator.onLine === false) { setStatus("offline"); return; }
     flushing = true; setStatus("syncing");
     var i = 0, wrote = false;
@@ -693,7 +696,7 @@
       noteAt(all);
       var changed = applyRows(all, false);
       if (changed) { persistDb(); safeRender(); toast("وصل تحديث من مستخدم تاني"); }
-      if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+      if (Object.keys(outbox).length) { flush(); } else { okStatus(); }
       if (Date.now() - lastReconcile > RECONCILE_MS) pullAll();
     }).catch(function () { pullAll(); });
   }
@@ -708,7 +711,7 @@
         var changed = applyRows(rows, true, true);
         lastReconcile = Date.now();
         if (changed) { persistDb(); safeRender(); toast("وصل تحديث من مستخدم تاني"); }
-        if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+        if (Object.keys(outbox).length) { flush(); } else { okStatus(); }
       })
       .catch(function () { setStatus("offline"); });
   }
@@ -720,7 +723,7 @@
     if (hasPendingNo()) assignPending();
     readVer().then(function (n) {
       if (n !== lastVer) { lastVer = n; pullDelta(); return; }
-      if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+      if (Object.keys(outbox).length) { flush(); } else { okStatus(); }
     }).catch(function () { setStatus("offline"); });
   }
 
@@ -1063,7 +1066,7 @@
       applyRows(rows, true, true);
       lastReconcile = Date.now();
       persistDb();
-      if (Object.keys(outbox).length) { flush(); } else { setStatus("ok"); }
+      if (Object.keys(outbox).length) { flush(); } else { okStatus(); }
       return true;
     }).catch(function (err) {
       setStatus("offline");
