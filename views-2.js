@@ -573,12 +573,25 @@
     var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2></div>' +
       '<div class="card-body"><p>المعلّق مش حركة مخزون، ملوش رقم ومبيغيّرش الرصيد. المسودات تظهر على أجهزتك بنفس الحساب بعد المزامنة.</p>' +
       (draftStatus[owner] === false ? '<p class="muted">المزامنة مش متاحة دلوقتي؛ دي النسخ الموجودة على الجهاز ده.</p>' : "") + '</div>';
-    html += rows.length ? '<div class="rows">' + rows.map(function (r) {
+    /* كل مسودة بتظهر بشكل مستند من برّه وجنبه قلم، والقلم بيفتحها للتعديل */
+    html += rows.length ? '<div class="draft-cards">' + rows.map(function (r) {
       var d = r.payload, w = A.whById(d.wh);
-      return '<div class="row"><div class="grow"><div class="title"><span class="chip line">معلّق</span> ' + esc(A.docMeta(d.type).full) + ' · ' + esc(w ? w.name : "") + '</div>' +
-        '<div class="sub">' + esc(d.date || "") + (r.pending ? ' · على الجهاز، في انتظار المزامنة' : ' · متزامن') + (r.conflict ? ' · نسخة إضافية بعد تعديل من جهاز تاني' : '') + '</div></div>' +
-        '<button class="btn sm" data-act="draft-open" data-id="' + esc(r.id) + '">كمّل</button></div>';
-    }).join("") + '</div>' : '<div class="empty">مفيش مستندات معلّقة</div>';
+      var its = (d.lines || []).map(function (l) { var it = A.itemById(l.item); return (it ? it.name : "—") + " × " + fmt(l.qty || 0); });
+      var totQty = (d.lines || []).reduce(function (x, l) { return x + (l.qty || 0); }, 0);
+      var party = d.type === "damage" ? "" : (A.partyName(d) || "");
+      return '<div class="draft-doc">' +
+        '<div class="dd-head"><span class="chip line">معلّق</span><b>' + esc(A.docMeta(d.type).full) + '</b>' +
+          '<span class="dd-no">بدون رقم</span><span class="spacer"></span>' +
+          '<button class="btn icon sm primary" data-act="draft-open" data-id="' + esc(r.id) + '" title="تعديل المستند" aria-label="تعديل المستند">' + icon("edit") + "</button></div>" +
+        '<div class="dd-meta"><span>' + esc(w ? w.name : "") + '</span><span class="num">' + esc(d.date || "") + "</span>" +
+          (party ? "<span>" + esc(party) + "</span>" : "") + '<span class="num">' + fmt(totQty) + " قطعة</span></div>" +
+        '<div class="dd-lines">' + its.slice(0, 4).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") +
+          (its.length > 4 ? '<span class="muted">+' + (its.length - 4) + " صنف</span>" : "") + "</div>" +
+        '<div class="dd-foot"><span class="small muted">' + (r.pending ? "على الجهاز، في انتظار المزامنة" : "متزامن") +
+          (r.conflict ? " · نسخة إضافية بعد تعديل من جهاز تاني" : "") + '</span><span class="spacer"></span>' +
+          '<button class="btn sm" data-act="draft-open" data-id="' + esc(r.id) + '">كمّل</button></div>' +
+      "</div>";
+    }).join("") + "</div>" : '<div class="empty">مفيش مستندات معلّقة</div>';
     return { html: A.shell("المعلّق", "", html + '</div>') };
   };
   ACT["draft-reload"] = function () { syncDrafts(draftOwner()).then(showDraftList); };
