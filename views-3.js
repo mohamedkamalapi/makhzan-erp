@@ -54,8 +54,8 @@
     /* قرب الانتهاء: بس اللي له رصيد فعلي، زي قسم أقرب انتهاء في المخزن */
     var exp = all.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; });
     var html = '<div class="kpis">' +
-      kpi("أذون صرف", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت") +
-      kpi("فواتير توريد", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت") +
+      kpi("مستندات الوارد", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت") +
+      kpi("مستندات الصادر", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت") +
       kpi("مرتجعات", fmt(t.ret.c) + " مرتجع", fmt(t.ret.q) + " قطعة") +
       kpi("هوالك", fmt(t.dmg.c) + " تسجيل", fmt(t.dmg.q) + " قطعة", t.dmg.q ? "var(--red)" : "") +
       "</div>";
@@ -526,10 +526,10 @@
   };
 
   /* ---------------- reports (owner + accountant) ---------------- */
-  var REP_TABS = [["overview", "نظرة عامة"], ["stock", "الأصناف"], ["out", "أذون الصرف"], ["in", "فواتير التوريد"], ["ret", "المرتجعات"], ["damage", "الهوالك"]];
+  var REP_TABS = [["overview", "نظرة عامة"], ["stock", "الأصناف"], ["out", "مستندات الوارد"], ["in", "مستندات الصادر"], ["ret", "المرتجعات"], ["damage", "الهوالك"]];
   var REP_GROUPS = {
-    out: { label: "أذون الصرف", types: ["sale"], word: "قطعة خرجت" },
-    in: { label: "فواتير التوريد", types: ["purchase"], word: "قطعة دخلت" },
+    out: { label: "مستندات الوارد", types: ["sale"], word: "قطعة خرجت" },
+    in: { label: "مستندات الصادر", types: ["purchase"], word: "قطعة دخلت" },
     ret: { label: "المرتجعات", types: ["ret_customer", "ret_supplier"], word: "قطعة" },
     damage: { label: "الهوالك", types: ["damage"], word: "قطعة" }
   };
@@ -782,8 +782,8 @@
     if (tab === "overview") {
       var g = { out: repDocs(REP_GROUPS.out.types), inn: repDocs(REP_GROUPS.in.types), ret: repDocs(REP_GROUPS.ret.types), damage: repDocs(REP_GROUPS.damage.types) };
       html += '<div class="kpis">' +
-        repLink("out", "أذون الصرف", fmt(g.out.length) + " إذن", fmt(repQty(g.out)) + " قطعة خرجت") +
-        repLink("in", "فواتير التوريد", fmt(g.inn.length) + " فاتورة", fmt(repQty(g.inn)) + " قطعة دخلت") +
+        repLink("out", "مستندات الوارد", fmt(g.out.length) + " إذن", fmt(repQty(g.out)) + " قطعة خرجت") +
+        repLink("in", "مستندات الصادر", fmt(g.inn.length) + " فاتورة", fmt(repQty(g.inn)) + " قطعة دخلت") +
         repLink("ret", "المرتجعات", fmt(g.ret.length) + " مرتجع", fmt(repQty(g.ret)) + " قطعة") +
         repLink("damage", "الهوالك", fmt(g.damage.length) + " تسجيل", fmt(repQty(g.damage)) + " قطعة", g.damage.length ? "var(--red)" : "") +
         "</div>";
@@ -937,7 +937,7 @@
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
 
     var html = '<div class="page-head"><div class="ttl"><h1>سجل الحركات</h1></div></div>' + A.filterBar("");
-    var chips = [["all", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"]];
+    var chips = [["all", "الكل"], ["sale", "وارد"], ["purchase", "صادر"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"]];
     html += '<div class="tabs-row"><div class="seg">' + chips.map(function (c) {
       return '<a href="#/movements?type=' + c[0] + (whFilter ? "&wh=" + whFilter : "") + '" data-nav class="' + (filter === c[0] ? "active" : "") + '">' + c[1] + "</a>";
     }).join("") + "</div><span class=\"spacer\"></span>" +
@@ -1140,8 +1140,8 @@
   };
   var PERMS = [
     ["stock", "إدارة المخزون", "box"],
-    ["purchases", "المشتريات", "truck"],
-    ["sales", "المبيعات", "cart"],
+    ["purchases", "الصادر", "truck"],
+    ["sales", "الوارد", "cart"],
     ["accounting", "الحسابات", "wallet"],
     ["settings", "الإعدادات", "settings"]
   ];
