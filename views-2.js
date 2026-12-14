@@ -487,6 +487,17 @@
     savedDrafts[owner] = rows;
   }
   function revisionId() { return window.crypto.randomUUID(); }
+  /* عدد المسودات المعلقة لنوع معيّن في مخزن: بيستخدمه زر «معلقة» جوه أقسام المخزن */
+  window.__draftCount = function (wh, types) {
+    try {
+      var owner = draftOwner(); if (!owner) return 0;
+      var rows = getDraftStore(owner);
+      return Object.keys(rows).filter(function (k) {
+        var r = rows[k];
+        return r && !r.closed && r.payload && r.payload.wh === wh && types.indexOf(r.payload.type) > -1;
+      }).length;
+    } catch (e) { return 0; }
+  };
   function draftAllowed(d) {
     if (!d || !A.canEditWh(d.wh)) return false;
     var perm = { purchase: "purchases", ret_supplier: "purchases", sale: d.wh === "wprod" ? "stock" : "sales", ret_customer: "sales", damage: "stock" }[d.type];
@@ -548,16 +559,23 @@
     return syncingDrafts[owner];
   }
   function showDraftList() { if (A.route().name === "drafts") A.render(); }
-  V.drafts = function () {
+  V.drafts = function (r) {
     var owner = draftOwner();
-    var rows = Object.values(getDraftStore(owner)).filter(function (r) { return !r.closed && draftAllowed(r.payload); });
+    var fWh = r && r.q ? (r.q.wh || "") : "";
+    var fTypes = r && r.q && r.q.type ? String(r.q.type).split(",").filter(Boolean) : [];
+    var rows = Object.values(getDraftStore(owner)).filter(function (x) {
+      if (x.closed || !draftAllowed(x.payload)) return false;
+      if (fWh && x.payload.wh !== fWh) return false;
+      if (fTypes.length && fTypes.indexOf(x.payload.type) < 0) return false;
+      return true;
+    });
     rows.sort(function (a,b) { return String(b.updated_at).localeCompare(String(a.updated_at)); });
     var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2></div>' +
       '<div class="card-body"><p>المعلّق مش حركة مخزون، ملوش رقم ومبيغيّرش الرصيد. المسودات تظهر على أجهزتك بنفس الحساب بعد المزامنة.</p>' +
       (draftStatus[owner] === false ? '<p class="muted">المزامنة مش متاحة دلوقتي؛ دي النسخ الموجودة على الجهاز ده.</p>' : "") + '</div>';
     html += rows.length ? '<div class="rows">' + rows.map(function (r) {
       var d = r.payload, w = A.whById(d.wh);
-      return '<div class="row"><div class="grow"><div class="title">' + esc(A.docMeta(d.type).full) + ' · ' + esc(w ? w.name : "") + '</div>' +
+      return '<div class="row"><div class="grow"><div class="title"><span class="chip line">معلّق</span> ' + esc(A.docMeta(d.type).full) + ' · ' + esc(w ? w.name : "") + '</div>' +
         '<div class="sub">' + esc(d.date || "") + (r.pending ? ' · على الجهاز، في انتظار المزامنة' : ' · متزامن') + (r.conflict ? ' · نسخة إضافية بعد تعديل من جهاز تاني' : '') + '</div></div>' +
         '<button class="btn sm" data-act="draft-open" data-id="' + esc(r.id) + '">كمّل</button></div>';
     }).join("") + '</div>' : '<div class="empty">مفيش مستندات معلّقة</div>';
@@ -700,7 +718,6 @@
       '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
       '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
       (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
-      '<a class="btn ghost" href="#/drafts" data-nav>المعلّق</a>' +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
     return A.shell(title, "", html, { wh: draft.wh });
   }

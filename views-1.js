@@ -590,9 +590,14 @@
         kpi("المخزن", esc(w.name), esc(w.code)) +
         "</div>";
 
+      /* زر «معلقة»: مستندات معلقة من نوع القسم ده في المخزن ده */
+      var draftTypes = { in: ["purchase"], out: ["sale"], ret: ["ret_customer", "ret_supplier"], damages: ["damage"] }[tab];
+      var dCount = (draftTypes && window.__draftCount) ? window.__draftCount(w.id, draftTypes) : 0;
+      var draftBtn = draftTypes ? '<a class="btn sm" href="#/drafts?wh=' + w.id + '&type=' + draftTypes.join(",") + '" data-nav>' + icon("clock") + "معلقة <span class=\"num\">" + fmt(dCount) + "</span></a>" : "";
       html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + titles[tab] + '</h2>' +
         '<span class="chip line num">' + fmt(docs.length) + " حركة" +
           (A.filterActive && A.filterActive() && allDocs.length !== docs.length ? " · من " + fmt(allDocs.length) : "") + '</span><span class="spacer"></span>' +
+        draftBtn +
         (isProdWh && tab === "in" && canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="prod-in">' + icon("in") + "إضافة وارد</button>" : "") +
         (tab === "out" && canEdit && A.canEdit("stock") && A.canEditWh(w.id) ? '<a class="btn sm primary" href="#/transfer-new?from=' + w.id + '" data-nav>' + icon("plus") + "تحويل لمخزن</a>" : "") +
         (canEdit && adds[tab] && (isProdWh || addOk[tab]) ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
