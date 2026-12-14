@@ -325,7 +325,8 @@
     var dateLine = A.fmtDate(A.todayISO()) + " · " + ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][d.getDay()];
 
     var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : (u.role === "accountant" ? "حسابات" : u.name);
-    var html = '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
+    var html = '<div class="home-sticky">';
+    html += '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
       "</div>" +
       '<div style="display:flex;gap:8px">' +
         (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "صادر جديد</a>" : "") +
@@ -339,6 +340,8 @@
       kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
       "</div>";
+    /* الترحيب والتاريخ والكروت بيفضلوا ثابتين فوق وانت بتنزل في الصفحة */
+    html += "</div>";
 
     if (S.user && S.user.role === "accountant" && window.__whCards) {
       html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>' + window.__whCards();
@@ -449,7 +452,6 @@
         (S.user && S.user.role === "keeper" ? "" :
           '<span class="chip line num">' + (w.id === "wprod" ? "المخازن " + fmt(whQty) : "الإنتاج " + fmt(prodQty)) + "</span>") +
       "</div></div>";
-    var allWhs = A.visibleWarehouses();
     var xlMini = (tab === "items")
       ? '<div class="xl-mini">' +
           '<button class="btn sm ghost" data-act="items-view" title="تبديل العرض">' + icon("layers") + (A.itemsView() === "cards" ? "عرض صفوف" : "عرض كروت") + "</button>" +
@@ -458,16 +460,8 @@
           '<button class="btn sm ghost" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "إكسل</button>" +
         "</div>"
       : "";
-    if (allWhs.length > 1 || xlMini) {
-      html += '<div class="wh-tabs-row">';
-      if (allWhs.length > 1) {
-        html += '<div class="wh-switch" role="tablist">' + allWhs.map(function (x) {
-          return '<a href="#/wh/' + x.id + '" data-nav class="wh-sw' + (x.id === w.id ? " active" : "") + '" role="tab">' +
-            '<span class="wh-dot" style="background:' + esc(x.color || "#0A6BFF") + '"></span>' + esc(x.short || x.name) + "</a>";
-        }).join("") + "</div>";
-      }
-      html += xlMini + "</div>";
-    }
+    /* اختصارات المخازن اتشالت من الشاشات: المخازن في القايمة الجانبية بس */
+    if (xlMini) html += '<div class="wh-tabs-row">' + xlMini + "</div>";
     /* الفلاتر فوق شرائط الفئة عشان تبان كلها في صف واحد واضح */
     html += (tab === "items" ? A.filterBarCompact(w.id, kind) : "") + segHtml + "</div>";
 
