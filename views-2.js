@@ -571,7 +571,6 @@
 
     html += '<form data-form="doc-save">';
     html += '<div class="card pad doc-fields"><div class="row-3">' +
-      '<div class="field"><label>المخزن</label><div class="input" style="display:flex;align-items:center">' + esc((A.whById(draft.wh) || {}).name || "") + '</div></div>' +
       (type === "damage"
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
         : isProdOut ? destField() : partyField(type)) +
@@ -580,7 +579,7 @@
 
     html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
       '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
-      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة سطر" + "</button></div>" +
+      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف" + "</button></div>" +
       '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
 
     if (type !== "damage") {
@@ -592,7 +591,7 @@
       '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
       '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
-    return A.shell(title, "حركة مخزنية", html);
+    return A.shell(title, "", html, { wh: draft.wh });
   }
 
   function unitText(it, q) {
@@ -626,7 +625,9 @@
           '<span class="dim">' + (isNear ? "الأقرب انتهاءً" : "مش الأقرب · الأقرب " + A.fmtDate(near.exp)) + "</span></span>";
       }
     }
-    return '<span class="avail-chip"><span class="ac-lbl">المخزن</span><b>' + esc((A.whById(lwh) || {}).name || "") + "</b></span>" + dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
+    /* المخزن التاني بيظهر كمعلومة بس، واللي في نفس المخزن مش محتاج تكرار */
+    var otherWh = lwh !== draft.wh ? '<span class="avail-chip"><span class="ac-lbl">في</span><b>' + esc((A.whById(lwh) || {}).name || "") + "</b></span>" : "";
+    return otherWh + dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, avail) + "</span></span>" +
       '<span class="avail-chip rest' + (bad ? " bad" : "") + '"><span class="ac-lbl">' + (out ? "هيتبقى" : "هيبقى بعد الإضافة") + '</span><b class="num">' + fmt(Math.abs(rem)) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, Math.abs(rem)) + "</span></span>" +
