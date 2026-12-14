@@ -552,7 +552,7 @@
     var owner = draftOwner();
     var rows = Object.values(getDraftStore(owner)).filter(function (r) { return !r.closed && draftAllowed(r.payload); });
     rows.sort(function (a,b) { return String(b.updated_at).localeCompare(String(a.updated_at)); });
-    var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2><span class="spacer"></span><button class="btn sm" type="button" data-act="draft-reload">تحديث القايمة</button></div>' +
+    var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2></div>' +
       '<div class="card-body"><p>المعلّق مش حركة مخزون، ملوش رقم ومبيغيّرش الرصيد. المسودات تظهر على أجهزتك بنفس الحساب بعد المزامنة.</p>' +
       (draftStatus[owner] === false ? '<p class="muted">المزامنة مش متاحة دلوقتي؛ دي النسخ الموجودة على الجهاز ده.</p>' : "") + '</div>';
     html += rows.length ? '<div class="rows">' + rows.map(function (r) {
