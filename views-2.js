@@ -576,7 +576,7 @@
 
     html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
       '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
-      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف</button></div>" +
+      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + (type === "purchase" ? "إضافة صنف" : "إضافة سطر") + "</button></div>" +
       '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
 
     if (type !== "damage") {
@@ -622,7 +622,7 @@
           '<span class="dim">' + (isNear ? "الأقرب انتهاءً" : "مش الأقرب · الأقرب " + A.fmtDate(near.exp)) + "</span></span>";
       }
     }
-    return dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
+    return '<span class="avail-chip"><span class="ac-lbl">المخزن</span><b>' + esc((A.whById(lwh) || {}).name || "") + "</b></span>" + dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, avail) + "</span></span>" +
       '<span class="avail-chip rest' + (bad ? " bad" : "") + '"><span class="ac-lbl">' + (out ? "هيتبقى" : "هيبقى بعد الإضافة") + '</span><b class="num">' + fmt(Math.abs(rem)) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, Math.abs(rem)) + "</span></span>" +
@@ -656,8 +656,9 @@
   }
 
   function lineWhs() {
-    if (draft.type === "sale" && draft.wh === "wprod") return [A.whById("wprod")];
-    return A.visibleWarehouses().filter(function (w) { return w.id !== "wprod"; });
+    if (draft.type === "sale" && draft.wh === "wprod") return [A.whById("wprod")].filter(Boolean);
+    var visible = new Set(A.visibleWarehouses().map(function (w) { return w.id; }));
+    return A.editableWarehouses().filter(function (w) { return w.id !== "wprod" && visible.has(w.id); });
   }
   function renderLines() {
     var box = document.getElementById("lines");
@@ -678,7 +679,6 @@
     return A.lineMeta({ it: it, qty: q }) + A.convNote(it);
   }
   function linesHTML() {
-    var whOpts = lineWhs();
     return draft.lines.map(function (l, i) {
       var it = l.item ? A.itemById(l.item) : null;
       var u = it ? A.uomOf(it) : null;
@@ -694,11 +694,8 @@
         '<div class="conv" data-role="conv" data-i="' + i + '">' + convHTML(it, l) + "</div>" +
         batchFieldHTML(l, i, it) +
         '<div class="avail" data-role="avail" data-i="' + i + '">' + availHTML(i) + "</div>" +
-        '<button type="button" class="add-mini" data-act="item-quick" data-i="' + i + '">+ \u0635\u0646\u0641 \u062c\u062f\u064a\u062f</button>' +
+        (draft.type === "purchase" ? '<button type="button" class="add-mini" data-act="item-quick" data-i="' + i + '">+ صنف جديد</button>' : "") +
         '<button class="del-btn" type="button" data-act="line-del" data-i="' + i + '" title="\u062d\u0630\u0641">' + icon("trash") + "</button>" +
-        '<div class="field"><label>المخزن</label><select class="input" data-role="line-wh" data-i="' + i + '">' +
-          whOpts.map(function (w) { return '<option value="' + w.id + '"' + (w.id === lwh ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") +
-        "</select></div>" +
         "</div>";
     }).join("");
   }
@@ -718,32 +715,35 @@
     return pool[0] || it;
   }
   function searchLine(i, term) {
-    var lwh = draft.lines[i].wh || draft.wh;
-    return A.findItems(A.whItems(lwh), term);
+    var allowed = new Set(lineWhs().map(function (w) { return w.id; }));
+    var pool = S.db.items.filter(function (it) { return allowed.has(it.wh); });
+    return A.findItems(pool, term);
   }
   function pickList(i, term) {
     var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
     if (!box) return;
     var out = A.docMeta(draft.type).sign < 0;
-    var lwh = draft.lines[i].wh || draft.wh;
-    var hits = searchLine(i, term).items.slice(0, 8);
+    if (!String(term || "").trim()) { box.innerHTML = ""; box.classList.remove("open"); return; }
+    var hits = searchLine(i, term).items;
     box.innerHTML = hits.length ? hits.map(function (it) {
-      var near = out ? fefoOf(it, lwh) : it;
-      var many = siblings(it, lwh).length > 1;
+      var w = A.whById(it.wh);
+      var near = out ? fefoOf(it, it.wh) : it;
+      var many = siblings(it, it.wh).length > 1;
       return '<button type="button" class="pick-row" data-act="line-pick" data-i="' + i + '" data-id="' + it.id + '">' +
         '<span class="pick-name">' + esc(it.name) +
           (it.exp ? ' <span class="pick-exp num">' + A.fmtDate(it.exp) + "</span>" : "") +
           (many && near.id === it.id ? ' <span class="pick-near">الأقرب</span>' : "") +
-        '</span><span class="pick-code num">' + esc(it.barcode) + "</span></button>";
+        '<br><span class="small muted">' + esc(w ? w.name : "") + " · متاح " + fmt(A.stockOf(it.id, it.wh)) + " قطعة</span>" +
+        '</span><span class="pick-code num">' + esc(it.barcode || it.code || "") + "</span></button>";
     }).join("") : '<div class="pick-empty">مفيش نتائج</div>';
     box.classList.add("open");
   }
   function pickItem(i, id) {
     var it = A.itemById(id);
     if (!it) return;
-    var lwh = draft.lines[i].wh || draft.wh;
+    var lwh = it.wh;
     var out = A.docMeta(draft.type).sign < 0;
-    if (it.wh !== lwh) return;
+    if (!lineWhs().some(function (w) { return w.id === lwh; })) return;
     draft.lines[i].item = it.id;
     draft.lines[i].q = it.name;
     draft.lines[i].wh = lwh;
@@ -762,14 +762,14 @@
         var l = draft.lines[i], value = el.value;
         l.q = value;
         if (l.item) {
-          l.item = ""; l.qty = 0; l.batch = ""; l.fromExp = "";
+          l.item = ""; l.qty = 0; l.batch = ""; l.fromExp = ""; l.wh = draft.wh;
           var start = el.selectionStart, end = el.selectionEnd;
           renderLines();
           var fresh = document.querySelector('[data-role="search"][data-i="' + i + '"]');
           if (fresh) { fresh.focus(); fresh.setSelectionRange(start, end); }
         }
         var result = searchLine(i, value);
-        if (result.kind === "barcode" && result.items.length === 1) { pickItem(i, result.items[0].id); return; }
+        if (result.kind === "barcode" && result.items.length === 1 && result.items[0].wh === draft.wh) { pickItem(i, result.items[0].id); return; }
         pickList(i, value);
       });
       el.addEventListener("keydown", function (e) {
@@ -786,14 +786,6 @@
         setTimeout(function () {
           if (!pick.contains(document.activeElement)) { list.innerHTML = ""; list.classList.remove("open"); }
         }, 200);
-      });
-    });
-    document.querySelectorAll('[data-role="line-wh"]').forEach(function (el) {
-      var i = parseInt(el.getAttribute("data-i"), 10);
-      el.addEventListener("change", function () {
-        var l = draft.lines[i];
-        l.wh = el.value; l.item = ""; l.qty = 0; l.q = ""; l.batch = ""; l.fromExp = "";
-        renderLines();
       });
     });
     document.querySelectorAll('[data-role="batch"]').forEach(function (el) {
@@ -977,6 +969,9 @@
       return row;
     });
     if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
+    if (lines.some(function (l) { return !A.canEditWh(l.wh) || A.itemById(l.item).wh !== l.wh; })) {
+      A.toast("راجع المخزن الخاص بكل صنف", "err"); return;
+    }
     if (draft.type !== "damage" && !draft.party) { A.toast("اختار الطرف", "err"); return; }
 
     if (A.docMeta(draft.type).sign < 0) {
@@ -1026,9 +1021,10 @@
       A.go("#/transfers");
       return;
     }
-    var gotNo = await A.assignNo(draft.type, draft.wh);
+    var docWh = lines.some(function (l) { return l.wh === draft.wh; }) ? draft.wh : lines[0].wh;
+    var gotNo = await A.assignNo(draft.type, docWh);
     var doc = {
-      id: A.uid("d"), at: A.nowStamp(), no: gotNo || null, type: draft.type, wh: draft.wh,
+      id: A.uid("d"), at: A.nowStamp(), no: gotNo || null, type: draft.type, wh: docWh,
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
       by: S.user.name, lines: lines
     };
