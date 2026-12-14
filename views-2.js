@@ -375,34 +375,34 @@
 
   /* purchases */
   V.purchases = function (r) {
-    if (!A.can("purchases")) return { html: A.shell("غير متاح", "", denied("المشتريات مش ضمن صلاحياتك")) };
+    if (!A.can("purchases")) return { html: A.shell("غير متاح", "", denied("الصادر مش ضمن صلاحياتك")) };
     var tab = r.tab || "suppliers";
-    var html = '<div class="page-head"><div class="ttl"><h1>إدارة المشتريات</h1><p>الموردين والوارد والمرتجعات</p></div>' +
-      (A.canEdit("purchases") ? '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "فاتورة توريد</a></div>" : "") + "</div>";
+    var html = '<div class="page-head"><div class="ttl"><h1>إدارة الصادر</h1><p>الموردين والصادر والمرتجعات</p></div>' +
+      (A.canEdit("purchases") ? '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "مستند صادر</a></div>" : "") + "</div>";
     html += '<div class="seg" style="margin-bottom:16px">' +
       segLink("#/purchases/suppliers", "الموردين", tab === "suppliers") +
-      segLink("#/purchases/in", "الوارد", tab === "in") +
+      segLink("#/purchases/in", "الصادر", tab === "in") +
       segLink("#/purchases/returns", "مرتجع موردين", tab === "returns") + "</div>";
     if (tab === "suppliers") html += partiesView("supplier");
-    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش فواتير توريد") + "</div>";
+    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش مستندات صادر") + "</div>";
     else html += '<div class="card"><div class="card-head"><h2>مرتجع موردين</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_supplier">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_supplier"), "مفيش مرتجعات") + "</div>";
-    return { html: A.shell("إدارة المشتريات", "", html) };
+    return { html: A.shell("إدارة الصادر", "", html) };
   };
 
   /* sales */
   V.sales = function (r) {
-    if (!A.can("sales")) return { html: A.shell("غير متاح", "", denied("المبيعات مش ضمن صلاحياتك")) };
+    if (!A.can("sales")) return { html: A.shell("غير متاح", "", denied("الوارد مش ضمن صلاحياتك")) };
     var tab = r.tab || "customers";
-    var html = '<div class="page-head"><div class="ttl"><h1>إدارة المبيعات</h1><p>العملاء والصادر ومرتجعات العملاء</p></div>' +
-      (A.canEdit("sales") ? '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "أمر صرف</a></div>" : "") + "</div>";
+    var html = '<div class="page-head"><div class="ttl"><h1>إدارة الوارد</h1><p>العملاء والوارد ومرتجعات العملاء</p></div>' +
+      (A.canEdit("sales") ? '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "مستند وارد</a></div>" : "") + "</div>";
     html += '<div class="seg" style="margin-bottom:16px">' +
       segLink("#/sales/customers", "العملاء", tab === "customers") +
-      segLink("#/sales/out", "الصادر", tab === "out") +
+      segLink("#/sales/out", "الوارد", tab === "out") +
       segLink("#/sales/returns", "مرتجع عملاء", tab === "returns") + "</div>";
     if (tab === "customers") html += partiesView("customer");
-    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش أذون صرف") + "</div>";
+    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش مستندات وارد") + "</div>";
     else html += '<div class="card"><div class="card-head"><h2>مرتجع عملاء</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_customer">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_customer"), "مفيش مرتجعات") + "</div>";
-    return { html: A.shell("إدارة المبيعات", "", html) };
+    return { html: A.shell("إدارة الوارد", "", html) };
   };
 
   function segLink(href, label, on) {
@@ -472,6 +472,12 @@
   /* ---------------- new document ---------------- */
   var draft = null;
 
+  function draftOwner() { return S.user && S.user.username ? String(S.user.username).toLowerCase() : ""; }
+  function draftAllowed(d) {
+    if (!d || !A.canEditWh(d.wh)) return false;
+    var perm = { purchase: "purchases", ret_supplier: "purchases", sale: d.wh === "wprod" ? "stock" : "sales", ret_customer: "sales", damage: "stock" }[d.type];
+    return !!(perm && A.canEdit(perm) && Array.isArray(d.lines) && d.lines.length && d.lines.every(function (l) { return l && (!l.wh || l.wh === d.wh); }));
+  }
   V["new-doc"] = function (r) {
     var type = ["purchase", "sale", "ret_supplier", "ret_customer", "damage"].indexOf(r.parts[1]) > -1 ? r.parts[1] : "purchase";
     var needPerm = (type === "purchase" || type === "ret_supplier") ? "purchases" : type === "damage" ? "stock" : "sales";
@@ -479,15 +485,18 @@
     var preItem = r.q.item ? A.itemById(r.q.item) : null;
     var whs = A.editableWarehouses();
     if (!whs.length) return { html: A.shell("غير متاح", "", denied("مفيش مخزن مسموح لك بالتسجيل فيه")) };
-    var wh = (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || whs[0];
-    if (!A.canEditWh(wh.id)) wh = whs[0];
+    var wh = (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || A.defaultWh() || whs[0];
+    if (!A.canEditWh(wh.id) || (r.q.wh && r.q.wh !== wh.id)) return { html: A.shell("غير متاح", "", denied("المخزن ده مش من صلاحياتك")) };
+    if (preItem && preItem.wh !== wh.id) preItem = null;
     var isProdOut = type === "sale" && wh.id === "wprod";
     if (!A.canEdit(isProdOut ? "stock" : needPerm)) return { html: A.shell("غير متاح", "", denied("العملية دي مش ضمن صلاحياتك")) };
+    var owner = draftOwner();
     var meta = A.docMeta(type);
-    var keep = draft && draft.type === type && !preItem && (!r.q.wh || r.q.wh === draft.wh);
+    var keep = draft && draft.owner === owner && draft.routeKey === location.hash;
     if (!keep) {
       var dests0 = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; });
       draft = {
+        owner: owner,
         type: type,
         wh: wh.id,
         party: type === "damage" ? null : (isProdOut ? ((dests0[0] || {}).id || "") : ""),
@@ -496,6 +505,7 @@
         lines: [{ item: preItem ? preItem.id : "", qty: 0, q: preItem ? preItem.name : "" }]
       };
     }
+    draft.routeKey = location.hash;
     return { html: docForm(meta), after: docAfter };
   };
 
@@ -511,9 +521,8 @@
     var kind = partyKindOf(type);
     var sel = partySel();
     return '<div class="field"><label>' + (kind === "supplier" ? "المورد" : "العميل") + '</label>' +
-      '<div class="pick"><input class="input" data-role="party-search" value="' + esc(sel ? sel.name : "") + '" placeholder="ابحث بالاسم أو التليفون" autocomplete="off">' +
+      '<div class="pick"><input class="input" data-role="party-search" value="' + esc(draft.partyQuery != null ? draft.partyQuery : (sel ? sel.name : "")) + '" placeholder="ابحث بالاسم أو التليفون" autocomplete="off">' +
       '<div class="pick-list" data-role="party-list"></div></div>' +
-      '<button type="button" class="add-mini" data-act="party-quick" data-kind="' + kind + '">+ ' + (kind === "supplier" ? "مورد" : "عميل") + " جديد</button>" +
       "</div>";
   }
   function partyPickList(term) {
@@ -527,19 +536,18 @@
     box.innerHTML = hits.length ? hits.map(function (p) {
       return '<button type="button" class="pick-row" data-act="party-pick" data-id="' + p.id + '">' +
         '<span class="pick-name">' + esc(p.name) + '</span><span class="pick-code num">' + esc(p.phone || "") + "</span></button>";
-    }).join("") : '<div class="pick-empty">مفيش نتائج · اضغط «+ ' + (kind === "supplier" ? "مورد" : "عميل") + ' جديد»</div>';
+    }).join("") : '<div class="pick-empty">مفيش نتائج</div>';
     box.classList.add("open");
   }
   ACT["party-pick"] = function (el) {
     var p = partyById(partyKindOf(draft.type), el.getAttribute("data-id"));
     if (!p) return;
-    draft.party = p.id;
+    draft.party = p.id; draft.partyQuery = p.name;
     var ps = document.querySelector('[data-role="party-search"]');
     if (ps) ps.value = p.name;
     var box = document.querySelector('[data-role="party-list"]');
     if (box) { box.innerHTML = ""; box.classList.remove("open"); }
   };
-  ACT["party-quick"] = function (el) { partyModal(el.getAttribute("data-kind")); };
   function itemOptions(wh, selected) {
     return '<option value="">اختر الصنف</option>' + S.db.items.filter(function (i) { return i.wh === wh; }).map(function (i) {
       return '<option value="' + i.id + '"' + (i.id === selected ? " selected" : "") + ">" + esc(i.name) + " · " + (i.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</option>";
@@ -550,12 +558,10 @@
     if (location.hash.indexOf("#/new-doc/") !== 0) draft = null;
   });
 
-  var printAfterSave = false;
+  var finalizing = false;
   function docForm(meta) {
-    printAfterSave = false;
     var type = draft.type;
     var isProdOut = type === "sale" && draft.wh === "wprod";
-    var whs = isProdOut ? [A.whById("wprod")] : A.visibleWarehouses().filter(function (w) { return w.id !== "wprod"; });
     var title = "تسجيل " + meta.full;
     var code = "يتحدد عند الحفظ";
     var html = '<div class="page-head"><div class="ttl">' +
@@ -565,9 +571,7 @@
 
     html += '<form data-form="doc-save">';
     html += '<div class="card pad doc-fields"><div class="row-3">' +
-      '<div class="field"><label>المخزن الافتراضي</label><select class="select" name="wh">' + whs.map(function (w) {
-        return '<option value="' + w.id + '"' + (w.id === draft.wh ? " selected" : "") + ">" + esc(w.name) + "</option>";
-      }).join("") + "</select></div>" +
+      '<div class="field"><label>المخزن</label><div class="input" style="display:flex;align-items:center">' + esc((A.whById(draft.wh) || {}).name || "") + '</div></div>' +
       (type === "damage"
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
         : isProdOut ? destField() : partyField(type)) +
@@ -576,7 +580,7 @@
 
     html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
       '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
-      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + (type === "purchase" ? "إضافة صنف" : "إضافة سطر") + "</button></div>" +
+      '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة سطر" + "</button></div>" +
       '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
 
     if (type !== "damage") {
@@ -585,8 +589,8 @@
     }
 
     html += '<div class="doc-save-row">' +
-      '<button class="btn primary" type="submit" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
-      '<button class="btn" type="submit">' + icon("check") + "حفظ فقط</button>" +
+      '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
+      '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
     return A.shell(title, "حركة مخزنية", html);
   }
@@ -715,9 +719,11 @@
     return pool[0] || it;
   }
   function searchLine(i, term) {
+    var local = A.findItems(A.whItems(draft.wh), term);
+    if (!String(term || "").trim() || local.items.length) return local;
     var allowed = new Set(lineWhs().map(function (w) { return w.id; }));
-    var pool = S.db.items.filter(function (it) { return allowed.has(it.wh); });
-    return A.findItems(pool, term);
+    var other = A.findItems(S.db.items.filter(function (it) { return it.wh !== draft.wh && allowed.has(it.wh); }), term);
+    return { kind: "other", items: other.items };
   }
   function pickList(i, term) {
     var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
@@ -729,12 +735,13 @@
       var w = A.whById(it.wh);
       var near = out ? fefoOf(it, it.wh) : it;
       var many = siblings(it, it.wh).length > 1;
-      return '<button type="button" class="pick-row" data-act="line-pick" data-i="' + i + '" data-id="' + it.id + '">' +
+      var local = it.wh === draft.wh;
+      return (local ? '<button type="button" class="pick-row" data-act="line-pick" data-i="' + i + '" data-id="' + esc(it.id) + '">' : '<div class="pick-row" aria-disabled="true">') +
         '<span class="pick-name">' + esc(it.name) +
           (it.exp ? ' <span class="pick-exp num">' + A.fmtDate(it.exp) + "</span>" : "") +
           (many && near.id === it.id ? ' <span class="pick-near">الأقرب</span>' : "") +
-        '<br><span class="small muted">' + esc(w ? w.name : "") + " · متاح " + fmt(A.stockOf(it.id, it.wh)) + " قطعة</span>" +
-        '</span><span class="pick-code num">' + esc(it.barcode || it.code || "") + "</span></button>";
+        '<br><span class="small muted">' + (local ? "" : "موجود في " ) + esc(w ? w.name : "") + " · متاح " + fmt(A.stockOf(it.id, it.wh)) + " قطعة</span>" +
+        '</span><span class="pick-code num">' + esc(it.barcode || it.code || "") + "</span>" + (local ? "</button>" : "</div>");
     }).join("") : '<div class="pick-empty">مفيش نتائج</div>';
     box.classList.add("open");
   }
@@ -743,7 +750,7 @@
     if (!it) return;
     var lwh = it.wh;
     var out = A.docMeta(draft.type).sign < 0;
-    if (!lineWhs().some(function (w) { return w.id === lwh; })) return;
+    if (lwh !== draft.wh || !A.canEditWh(lwh)) return;
     draft.lines[i].item = it.id;
     draft.lines[i].q = it.name;
     draft.lines[i].wh = lwh;
@@ -923,14 +930,13 @@
   function bindParty() {
     var ps = document.querySelector('[data-role="party-search"]');
     if (!ps) return;
-    ps.addEventListener("focus", function () { partyPickList(""); });
-    ps.addEventListener("input", function () { partyPickList(ps.value); });
+    ps.addEventListener("focus", function () { partyPickList(ps.value); });
+    ps.addEventListener("input", function () { draft.party = ""; draft.partyQuery = ps.value; partyPickList(ps.value); });
     ps.addEventListener("blur", function () {
       setTimeout(function () {
         var box = document.querySelector('[data-role="party-list"]');
         if (box) { box.innerHTML = ""; box.classList.remove("open"); }
-        var sel = partySel();
-        ps.value = sel ? sel.name : "";
+
       }, 180);
     });
   }
@@ -938,25 +944,34 @@
   function docAfter() {
     var f = document.querySelector('form[data-form="doc-save"]');
     if (!f) return;
-    f.wh.addEventListener("change", function () {
-      draft.wh = f.wh.value;
-      draft.lines.forEach(function (l) { l.wh = draft.wh; l.item = ""; l.qty = 0; l.q = ""; l.batch = ""; });
-      renderLines();
-    });
     bindParty();
     var dsel = f.querySelector("[data-role='dest']");
     if (dsel) dsel.addEventListener("change", function () { draft.party = dsel.value; });
-    var pb = f.querySelector("[data-print]");
-    if (pb) pb.addEventListener("click", function () { printAfterSave = true; });
-    f.date.addEventListener("change", function () { draft.date = f.date.value; });
+    if (draft.dateText != null) f.querySelector(".dtf-txt").value = draft.dateText;
+    f.querySelector(".dtf-txt").addEventListener("input", function (e) { draft.dateText = e.target.value; });
+    if (f.note) f.note.addEventListener("input", function () { draft.note = f.note.value; });
+    f.date.addEventListener("change", function () { draft.date = f.date.value; if (f.date.value) draft.dateText = null; });
     bindLines();
   }
-  ACT["form:doc-save"] = async function (f) {
-    if (!A.canEditWh(f.wh.value)) { A.toast("المخزن ده مش من صلاحياتك", "err"); return; }
-    draft.wh = f.wh.value;
+  function readDocForm(f) {
+    if (!f || !draft || draft.owner !== draftOwner()) return false;
+    draft.date = f.date.value; draft.note = f.note ? f.note.value : "";
+    return draftAllowed(draft);
+  }
+  ACT["doc-final"] = async function (el) {
+    var f = el.closest("form");
+    if (finalizing || !readDocForm(f)) return;
+    var doPrint = el.hasAttribute("data-print");
+    finalizing = true;
+    try { await finalizeDoc(f, doPrint); }
+    catch (err) { A.toast("تعذر حفظ الحركة. راجع الحركات قبل إعادة المحاولة", "err"); }
+    finally { finalizing = false; }
+  };
+  async function finalizeDoc(f, doPrint) {
     draft.date = f.date.value;
     draft.note = f.note ? f.note.value.trim() : "";
 
+    if (!draft.date) { A.toast("اكتب تاريخ صحيح", "err"); return; }
     var lines = draft.lines.filter(function (l) {
       var it = l.item ? A.itemById(l.item) : null;
       return it && (l.qty || 0) > 0;
@@ -969,7 +984,7 @@
       return row;
     });
     if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
-    if (lines.some(function (l) { return !A.canEditWh(l.wh) || A.itemById(l.item).wh !== l.wh; })) {
+    if (lines.some(function (l) { return l.wh !== draft.wh || !A.canEditWh(l.wh) || A.itemById(l.item).wh !== l.wh; })) {
       A.toast("راجع المخزن الخاص بكل صنف", "err"); return;
     }
     if (draft.type !== "damage" && !draft.party) { A.toast("اختار الطرف", "err"); return; }
@@ -1002,6 +1017,8 @@
         return;
       }
     }
+    var snapshot = draft;
+    var owner = draftOwner();
     if (draft.type === "sale" && draft.wh === "wprod") {
       var destW = A.whById(draft.party);
       if (!destW) { A.toast("اختار المخزن المستلم", "err"); return; }
@@ -1012,17 +1029,19 @@
       var tr = { id: A.uid("t"), at: A.nowStamp(), no: tno + 1, from: "wprod", to: draft.party, date: draft.date, by: S.user.name, status: "pending", note: draft.note || "", lines: lines.map(function (l) { var row = { item: l.item, qty: l.qty, batch: l.batch || "" }, sn = snap(l.item); for (var k in sn) row[k] = sn[k]; return row; }) };
       tl.push(tr);
       var outNo = await A.assignNo("transfer", "wprod");
+      if (owner !== draftOwner() || draft !== snapshot) { var ix = tl.indexOf(tr); if (ix >= 0) tl.splice(ix, 1); return; }
       var outDoc = { id: A.uid("dT"), at: A.nowStamp(), no: outNo || null, type: "transfer", wh: "wprod", party: draft.party, date: draft.date, note: "تحويل إلى " + destW.name, by: S.user.name, trStatus: "pending", transferId: tr.id, lines: lines.map(function (l) { return { item: l.item, qty: l.qty, batch: l.batch || "" }; }) };
       tr.docId = outDoc.id;
       S.db.docs.push(outDoc);
       A.save(); A.invalidate();
       A.toast("اتسجل التحويل · منتظر استلام " + destW.name, "ok");
-      if (printAfterSave) { printAfterSave = false; location.replace("#/print/doc/" + outDoc.id); return; }
+      if (doPrint) { location.replace("#/print/doc/" + outDoc.id); return; }
       A.go("#/transfers");
       return;
     }
-    var docWh = lines.some(function (l) { return l.wh === draft.wh; }) ? draft.wh : lines[0].wh;
+    var docWh = draft.wh;
     var gotNo = await A.assignNo(draft.type, docWh);
+    if (owner !== draftOwner() || draft !== snapshot) return;
     var doc = {
       id: A.uid("d"), at: A.nowStamp(), no: gotNo || null, type: draft.type, wh: docWh,
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
@@ -1035,7 +1054,7 @@
       : "اتحفظ " + A.docMeta(draft.type).full + " — بانتظار الرقم، هياخده أول ما النت يرجع", "ok");
     var back = draft.type === "purchase" ? "#/purchases/in" : draft.type === "sale" ? "#/sales/out"
       : draft.type === "ret_supplier" ? "#/purchases/returns" : draft.type === "ret_customer" ? "#/sales/returns" : "#/damages";
-    if (printAfterSave) { printAfterSave = false; location.replace("#/print/doc/" + doc.id); return; }
+    if (doPrint) { location.replace("#/print/doc/" + doc.id); return; }
     A.go(back);
-  };
+  }
 })();
