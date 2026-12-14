@@ -430,15 +430,8 @@
     var raw = items.filter(function (i) { return i.kind === "raw"; });
     var finVis = fin.filter(A.stockPass), rawVis = raw.filter(A.stockPass);
     var shown = (kind === "raw" ? rawVis : finVis).filter(A.itemPass);
-    var q = String((A.uiQ && A.uiQ()) || r.q.q || "").trim();
-    if (q) {
-      /* every word must appear somewhere: «زبدة طبيعية» finds «زبدة طبيعية (25 كيلو)» */
-      var qt = q.toLowerCase().split(/\s+/).filter(Boolean);
-      shown = shown.filter(function (i) {
-        var hay = ((i.name || "") + " " + (i.code || "") + " " + (i.barcode || "") + " " + (i.cat || "")).toLowerCase();
-        return qt.every(function (t) { return hay.indexOf(t) > -1; });
-      });
-    }
+    var q = A.uiQ();
+    if (q.trim()) shown = A.findItems(shown, q).items;
 
     var prodQty = A.whStock("wprod");
     var whQty = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; }).reduce(function (t2, x) { return t2 + A.whStock(x.id); }, 0);

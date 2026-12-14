@@ -1229,8 +1229,7 @@
     var f = S.ui.flt;
     function opt(v, l, cur) { return '<option value="' + esc(v) + '"' + (cur === v ? " selected" : "") + ">" + esc(l) + "</option>"; }
     /* the box keeps what was typed: the live search stores it in S.ui.q, so a re-render never empties it */
-    var curQ = S.ui.q || "";
-    if (!curQ) { try { var mm = String(location.hash).match(/[?&]q=([^&]*)/); if (mm) curQ = decodeURIComponent(mm[1]); } catch (e) {} }
+    var curQ = warehouseQuery();
     return '<div class="flt-compact">' +
       '<select class="flt-sel" data-chg="flt" data-k="stock" title="الرصيد">' +
         opt("all", "الكل", stockFilterGet()) + opt("has", "رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + "</select>" +
@@ -1243,18 +1242,26 @@
       (fltActive() ? '<button type="button" class="flt-ico" data-act="flt-clear" title="مسح الفلتر">' + icon("x") + "</button>" : "") +
       "</div>";
   }
-  /* قائمة اقتراحات الصنف: بتتحسب لوحدها من غير إعادة رسم الصفحة كلها */
+  function searchText(value) {
+    return String(value == null ? "" : value).trim().toLowerCase().replace(/[٠-٩۰-۹]/g, function (d) {
+      return String(d.charCodeAt(0) - (d <= "٩" ? 1632 : 1776));
+    }).replace(/\s+/g, " ");
+  }
+  function findItems(items, query) {
+    var q = searchText(query);
+    if (!q) return { kind: "all", items: items };
+    var matched = items.filter(function (it) { return searchText(it.barcode) === q; });
+    if (matched.length) return { kind: "barcode", items: matched };
+    matched = items.filter(function (it) { return searchText(it.code) === q; });
+    if (matched.length) return { kind: "code", items: matched };
+    if (/^[0-9]+$/.test(q)) return { kind: "none", items: [] };
+    matched = items.filter(function (it) { return searchText(it.name) === q; });
+    if (matched.length) return { kind: "name-exact", items: matched };
+    return { kind: "name", items: items.filter(function (it) { return searchText(it.name).indexOf(q) !== -1; }) };
+  }
   function itemPicksFor(whId, q) {
-    var its = whId ? whItems(whId) : (S.db.items || []);
-    var qq = String(q || "").trim(), ql = qq.toLowerCase(), out = [], seen = {};
-    if (!ql) return out;
-    for (var i = 0; i < its.length && out.length < 8; i++) {
-      var it = its[i], code = String(it.code || "").toLowerCase(), bc = String(it.barcode || ""), nm = String(it.name || "").toLowerCase();
-      if (code.indexOf(ql) >= 0 || (bc && bc.indexOf(qq) >= 0) || nm.indexOf(ql) >= 0) {
-        if (!seen[it.id]) { seen[it.id] = 1; out.push(it); }
-      }
-    }
-    return out;
+    if (!String(q || "").trim()) return [];
+    return findItems(whId ? whItems(whId) : (S.db.items || []), q).items.slice(0, 8);
   }
   function pickListHtml(picks, q) {
     if (!picks || !picks.length) return String(q || "").trim() ? '<div class="ip-list"><div class="ip-none">\u0645\u0641\u064a\u0634 \u0635\u0646\u0641 \u0628\u0627\u0644\u0643\u0648\u062f \u0623\u0648 \u0627\u0644\u0627\u0633\u0645 \u062f\u0647</div></div>' : "";
@@ -1285,18 +1292,7 @@
     var curItem = f.item ? (its.filter(function (i) { return i.id === f.item; })[0] || null) : null;
     var typed = (S.ui.itemQ != null && S.ui.itemQ !== "") ? S.ui.itemQ : (curItem ? curItem.name : "");
     var pickQ = String(S.ui.itemQ || "").trim();
-    var pickQl = pickQ.toLowerCase();
-    var picks = [];
-    if (pickQl && !curItem) {
-      var seenP = {};
-      its.forEach(function (i) {
-        if (picks.length >= 8) return;
-        var code = String(i.code || "").toLowerCase(), bc = String(i.barcode || ""), nm = String(i.name || "").toLowerCase();
-        if (code.indexOf(pickQl) >= 0 || (bc && bc.indexOf(pickQ) >= 0) || nm.indexOf(pickQl) >= 0) {
-          if (!seenP[i.id]) { seenP[i.id] = 1; picks.push(i); }
-        }
-      });
-    }
+    var picks = curItem ? [] : itemPicksFor(whId, pickQ);
     var pickHtml = '<div class="item-pick" data-wh="' + esc(whId || "") + '">' +
       '<span class="ip-ico">' + icon("search") + "</span>" +
       '<input class="input" data-itemq="1" dir="auto" autocomplete="off" placeholder="اكتب كود أو اسم الصنف" value="' + esc(typed) + '">' +
@@ -1314,14 +1310,21 @@
       '<label class="flt flt-pick"><span>الصنف</span>' + pickHtml + "</label>" +
       (fltActive() ? '<button type="button" class="btn sm" data-act="flt-clear">مسح الفلتر</button>' : "") + "</div>";
   }
+  function warehouseQuery() { return S.ui.qHash === location.hash ? S.ui.q : (route().q.q || ""); }
   var _qTimer = null;
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (!t || !t.matches || !t.matches('.search-mini input[name="q"]')) return;
     clearTimeout(_qTimer);
     var v = t.value;
+    if (!v.trim() && route().q.q) {
+      var hash = location.hash.replace(/([?&])q=[^&]*&?/, function (m, prefix) { return /&$/.test(m) ? prefix : ""; });
+      history.replaceState(history.state, "", hash);
+    }
+    S.ui.q = v; S.ui.qHash = location.hash;
+    var h = location.hash;
     _qTimer = setTimeout(function () {
-      S.ui.q = v;
+      if (location.hash !== h) return;
       keepScroll = true;
       render();
       var el = document.querySelector('.search-mini input[name="q"]');
@@ -1336,7 +1339,13 @@
     var v = t.value;
     _iqTimer = setTimeout(function () {
       S.ui.itemQ = v;
-      if (!String(v).trim()) S.ui.flt.item = "";
+      if (!t.isConnected) return;
+      if (S.ui.flt.item) {
+        S.ui.flt.item = ""; keepScroll = true; render();
+        var field = document.querySelector("[data-itemq]");
+        if (field) { field.focus(); field.setSelectionRange(v.length, v.length); }
+        return;
+      }
       /* تحديث قائمة الاقتراحات بس، من غير إعادة رسم الصفحة كلها */
       var host = document.querySelector(".item-pick");
       if (!host) { keepScroll = true; render(); return; }
@@ -1922,7 +1931,7 @@
     daysLeft: daysLeft, relDays: relDays, parseD: parseD,
     whById: whById, itemById: itemById, userById: userById, partyName: partyName, partyLabel: partyLabel,
     uid: uid, assignNo: assignNo, nowStamp: nowStamp, fmtTime: fmtTime, docStamp: docStamp, docWhen: docWhen, plainWhen: plainWhen, whReport: function () { return (window.CloudSync && window.CloudSync.whReport) ? window.CloudSync.whReport() : null; }, appVersion: appVersion, docMeta: docMeta, docNo: docNo, docHasParty: docHasParty, docTitle: docTitle, docLabel: docLabel, docHead: docHead, docItems: docItems, stockOf: stockOf, itemStock: itemStock, whStock: whStock, whItems: whItems,
-    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, filterBarCompact: filterBarCompact, itemsView: function () { return S.ui.itemsView || "list"; }, uiQ: function () { return S.ui.q || ""; }, setUiQ: function (v) { S.ui.q = v || ""; }, filterActive: function () { return fltActive() || !!(route().q.q); }, catPass: catPass, CAT_FILTERS: CAT_FILTERS, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, stateRev: stateRev, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
+    docPass: docPass, itemPass: itemPass, stockPass: stockPass, stockFilterGet: stockFilterGet, filterBar: filterBar, filterBarCompact: filterBarCompact, itemsView: function () { return S.ui.itemsView || "list"; }, uiQ: warehouseQuery, findItems: findItems, setUiQ: function (v) { S.ui.q = v || ""; S.ui.qHash = location.hash; }, filterActive: function () { return fltActive() || !!(route().q.q); }, catPass: catPass, CAT_FILTERS: CAT_FILTERS, docQty: docQty, uomOf: uomOf, uomQty: uomQty, uomText: uomText, lineWh: lineWh, kindPass: kindPass, lineKind: lineKind, expiryLimits: expiryLimits, expiryWarnDays: expiryWarnDays, dateField: dateField, lineMeta: lineMeta, fmtDMY: fmtDMY, isoFromDMY: isoFromDMY, expiryColor: expiryColor, stockMap: stockMap, stateRev: stateRev, docNet: docNet, balKey: balKey, docInc: docInc, balDelta: balDelta, balFromDocs: balFromDocs, balNormalize: balNormalize, balBatches: balBatches, batchInfo: batchInfo, batchQty: batchQty, parts: parts, qtyWords: qtyWords, qtyEq: qtyEq, qtyEqBig: qtyEqBig, qtyChips: qtyChips, convNote: convNote,
     cats: cats, catKind: catKind, catName: catName, USER_COLORS: USER_COLORS, userColor: userColor,
     pwHash: pwHash, pwSalt: pwSalt, setPassword: setPassword, needsUpgrade: needsUpgrade, upgradePasswords: upgradePasswords,
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,
