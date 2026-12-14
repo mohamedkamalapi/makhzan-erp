@@ -552,7 +552,7 @@
     var owner = draftOwner();
     var rows = Object.values(getDraftStore(owner)).filter(function (r) { return !r.closed && draftAllowed(r.payload); });
     rows.sort(function (a,b) { return String(b.updated_at).localeCompare(String(a.updated_at)); });
-    var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2><span class="spacer"></span><button class="btn sm" type="button" data-act="draft-reload">تحديث المعلّق</button></div>' +
+    var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2><span class="spacer"></span><button class="btn sm" type="button" data-act="draft-reload">تحديث القايمة</button></div>' +
       '<div class="card-body"><p>المعلّق مش حركة مخزون، ملوش رقم ومبيغيّرش الرصيد. المسودات تظهر على أجهزتك بنفس الحساب بعد المزامنة.</p>' +
       (draftStatus[owner] === false ? '<p class="muted">المزامنة مش متاحة دلوقتي؛ دي النسخ الموجودة على الجهاز ده.</p>' : "") + '</div>';
     html += rows.length ? '<div class="rows">' + rows.map(function (r) {
@@ -699,7 +699,7 @@
     html += '<div class="doc-save-row">' +
       '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
       '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
-      (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "حفظ وتعليق</button>" : "") +
+      (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
       '<a class="btn ghost" href="#/drafts" data-nav>المعلّق</a>' +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
     return A.shell(title, "", html, { wh: draft.wh });
