@@ -1251,10 +1251,21 @@
     var q = searchText(query);
     if (!q) return { kind: "all", items: items };
     var matched = items.filter(function (it) { return searchText(it.barcode) === q; });
-    if (matched.length) return { kind: "barcode", items: matched };
+    var numeric = /^[0-9]+$/.test(q);
+    function longerBarcode(it) {
+      var barcode = searchText(it.barcode);
+      return barcode.length > q.length && barcode.indexOf(q) === 0;
+    }
+    if (matched.length) {
+      var longer = numeric ? items.filter(longerBarcode) : [];
+      return { kind: "barcode", items: matched.concat(longer), exact: matched };
+    }
     matched = items.filter(function (it) { return searchText(it.code) === q; });
+    if (numeric) return { kind: "partial-id", items: matched.concat(items.filter(function (it) {
+      var code = searchText(it.code);
+      return code !== q && (longerBarcode(it) || code.indexOf(q) === 0);
+    })) };
     if (matched.length) return { kind: "code", items: matched };
-    if (/^[0-9]+$/.test(q)) return { kind: "none", items: [] };
     matched = items.filter(function (it) { return searchText(it.name) === q; });
     if (matched.length) return { kind: "name-exact", items: matched };
     return { kind: "name", items: items.filter(function (it) { return searchText(it.name).indexOf(q) !== -1; }) };
