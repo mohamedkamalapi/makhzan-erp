@@ -1611,6 +1611,24 @@
     });
   }
 
+  /* اسم المخزن بيتكتب فوق كعنوان في كل صفحة، والسطر اللي جوه المستند بقى للطرف والتاريخ بس */
+  function activeWhName(opts) {
+    try {
+      var r = route();
+      if (r.name === "login") return "";
+      var id = (opts && opts.wh) || r.q.wh || (r.name === "wh" ? r.id : "");
+      var w = id ? whById(id) : null;
+      if (!w) w = defaultWh();
+      return w ? w.name : "";
+    } catch (e) { return ""; }
+  }
+  function crumbHTML(subtitle, opts) {
+    var name = activeWhName(opts);
+    var sub = subtitle || "";
+    if (sub && (sub === name || sub === esc(name))) sub = "";
+    if (!name) return sub;
+    return "<b>" + esc(name) + "</b>" + (sub ? ' <span style="color:var(--muted)">· ' + sub + "</span>" : "");
+  }
   function shell(title, subtitle, inner, opts) {
     opts = opts || {};
     var html = '<div class="shell">' +
@@ -1618,7 +1636,7 @@
         '<div class="main">' +
           '<header class="topbar">' +
             '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
-            "<div>" + (subtitle ? '<div class="crumb">' + subtitle + "</div>" : "") + "<h1>" + title + "</h1></div>" +
+            "<div>" + (crumbHTML(subtitle, opts) ? '<div class="crumb">' + crumbHTML(subtitle, opts) + "</div>" : "") + "<h1>" + title + "</h1></div>" +
             '<div class="spacer"></div>' +
             '<div class="topbar-actions">' +
               '<span class="sync-when num" id="sync-when"></span>' +
