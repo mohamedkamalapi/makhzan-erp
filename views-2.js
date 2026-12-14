@@ -768,6 +768,8 @@
           var fresh = document.querySelector('[data-role="search"][data-i="' + i + '"]');
           if (fresh) { fresh.focus(); fresh.setSelectionRange(start, end); }
         }
+        var result = searchLine(i, value);
+        if (result.kind === "barcode" && result.items.length === 1) { pickItem(i, result.items[0].id); return; }
         pickList(i, value);
       });
       el.addEventListener("keydown", function (e) {
@@ -775,7 +777,8 @@
         e.preventDefault();
         if (draft.lines[i].item) return;
         var result = searchLine(i, el.value);
-        if (result.items.length === 1 && /^(barcode|code|name-exact)$/.test(result.kind)) pickItem(i, result.items[0].id);
+        if (result.kind === "barcode" && result.exact.length === 1) pickItem(i, result.exact[0].id);
+        else if (result.kind === "name-exact" && result.items.length === 1) pickItem(i, result.items[0].id);
         else pickList(i, el.value);
       });
       var pick = el.closest(".pick"), list = pick.querySelector(".pick-list");
