@@ -1623,6 +1623,10 @@
     };
   };
 
+  function docCanCancel(doc) {
+    return doc && !doc.cancelled && ["sale", "ret_supplier", "ret_customer"].indexOf(doc.type) < 0;
+  }
+
   /* ---------- full-screen invoice (same sheet as the paper) ---------- */
   V.doc = function (r) {
     var id = r.parts[1] || "";
@@ -1632,7 +1636,7 @@
     var inner = (doc.cancelled ? '<div class="notice grey" style="margin-bottom:10px">' + icon("info") + '<div>\u0645\u0644\u063a\u064a \u00b7 ' + esc(doc.cancelReason || "") + (doc.cancelledBy ? " \u00b7 " + esc(doc.cancelledBy) : "") + "</div></div>" : "") +
       '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
-      (S.user && S.user.role === "owner" && !doc.cancelled
+      (S.user && S.user.role === "owner" && docCanCancel(doc)
         ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">\u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0633\u062a\u0646\u062f</button>'
         : "") +
       (S.user && S.user.role === "owner" && doc.cancelled
@@ -1644,8 +1648,7 @@
   ACT["doc-cancel"] = function (el) {
     if (!S.user || S.user.role !== "owner") { A.toast("\u0627\u0644\u0625\u0644\u063a\u0627\u0621 \u0644\u0644\u0645\u0627\u0644\u0643 \u0628\u0633", "err"); return; }
     var doc = S.db.docs.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
-    if (!doc) return;
-    if (doc.cancelled) { A.toast("\u0627\u0644\u0645\u0633\u062a\u0646\u062f \u0645\u0644\u063a\u064a \u0628\u0627\u0644\u0641\u0639\u0644", "err"); return; }
+    if (!docCanCancel(doc)) return;
     A.openModal({
       title: "\u0625\u0644\u063a\u0627\u0621 " + A.docNo(doc),
       body: '<div class="notice grey" style="margin-bottom:12px">' + icon("info") +
@@ -1658,7 +1661,7 @@
   ACT["doc-cancel-do"] = function (el) {
     if (!S.user || S.user.role !== "owner") { A.toast("\u0627\u0644\u0625\u0644\u063a\u0627\u0621 \u0644\u0644\u0645\u0627\u0644\u0643 \u0628\u0633", "err"); return; }
     var doc = S.db.docs.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
-    if (!doc) return;
+    if (!docCanCancel(doc)) return;
     var f = document.getElementById("cancel-form");
     var reason = f && f.reason ? String(f.reason.value || "").trim() : "";
     if (!reason) { A.toast("\u0627\u0643\u062a\u0628 \u0633\u0628\u0628 \u0627\u0644\u0625\u0644\u063a\u0627\u0621", "err"); return; }
