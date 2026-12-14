@@ -287,8 +287,8 @@
   }
 
   var DOC_META = {
-    purchase: { label: "وارد", full: "فاتورة توريد", tone: "green", sign: 1, prefix: "و", icon: "in" },
-    sale: { label: "صادر", full: "أمر صرف", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
+    purchase: { label: "صادر", full: "مستند صادر", tone: "green", sign: 1, prefix: "و", icon: "in" },
+    sale: { label: "وارد", full: "مستند وارد", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
     ret_supplier: { label: "مرتجع مورد", full: "مرتجع للمورد", tone: "violet", sign: -1, prefix: "رم", icon: "ret" },
     ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
     damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" },
@@ -719,7 +719,7 @@
   function catName(c) { return typeof c === "string" ? c : c.name; }
 
   /* permissions */
-  var SECTIONS = [["stock", "المخزون"], ["purchases", "المشتريات"], ["sales", "المبيعات"], ["accounting", "الحسابات"], ["settings", "الإعدادات"]];
+  var SECTIONS = [["stock", "المخزون"], ["purchases", "الصادر"], ["sales", "الوارد"], ["accounting", "الحسابات"], ["settings", "الإعدادات"]];
   function secLevel(u, key) {
     if (!u) return "none";
     if (u.role === "owner") return "edit";
@@ -796,13 +796,13 @@
   var EN = {
     "لوحة التحكم": "Dashboard", "إدارة المخزون": "Inventory", "الحسابات": "Accounts", "الإعدادات": "Settings",
     "خروج": "Sign out", "المخازن": "Inventory", "الحركات": "Movements", "الرئيسية": "Home",
-    "الأصناف": "Items", "مشتريات": "Purchases", "مبيعات": "Sales", "مرتجعات": "Returns", "حركات": "Log", "هوالك": "Waste",
+    "الأصناف": "Items", "مرتجعات": "Returns", "حركات": "Log", "هوالك": "Waste",
     "الإصدار": "Version", "تحديث": "Refresh", "بيتم التحديث…": "Refreshing…",
     "لو الشاشة مش بتظهر آخر نسخة، اضغط «تحديث» عشان يمسح الكاش وينزّل النسخة الجديدة.": "If the app is not showing the latest release, press Refresh to clear the cache and download the new one.",
     "منتج نهائي": "Finished goods", "مواد خام": "Raw materials", "إجمالي القطع": "Total pieces", "في المخزن": "In stock",
     "تنبيهات": "Alerts", "إجمالي الأصناف": "Total items", "أصناف محتاجة متابعة": "Items to watch",
-    "هوالك آخر 30 يوم": "Waste, last 30 days", "تقارير سريعة": "Quick reports", "فواتير التوريد": "Supply invoices",
-    "أذون الصرف": "Issue notes", "المرتجعات": "Returns", "الهوالك": "Waste", "أقرب أصناف للانتهاء": "Nearest expiry",
+    "هوالك آخر 30 يوم": "Waste, last 30 days", "تقارير سريعة": "Quick reports", "مستندات الصادر": "Supply invoices",
+    "مستندات الوارد": "Issue notes", "المرتجعات": "Returns", "الهوالك": "Waste", "أقرب أصناف للانتهاء": "Nearest expiry",
     "آخر الحركات": "Recent movements", "تنبيهات المخزون": "Stock alerts", "الكل": "All", "صنف جديد": "New item",
     "طباعة": "Print", "تعديل": "Edit", "وارد": "In", "صادر": "Out", "الباركود": "Barcode", "كود الصنف": "Item code",
     "اسم الصنف": "Item name", "الكمية بالقطعة": "Quantity (pieces)", "تاريخ الإنتاج": "Production date",
@@ -821,7 +821,7 @@
     "التصنيف": "Category", "الوحدات والتحويل": "Units & conversion", "بيانات الصنف": "Item details",
     "حركة الصنف": "Item movements", "حد الطلب": "Reorder point", "العلبة": "Box", "الكرتونة": "Carton",
     "الكمية الحالية": "Current quantity", "الباقي للانتهاء": "Days left", "حفظ الصنف": "Save item",
-    "رصيد افتتاحي": "Opening balance", "تسجيل فاتورة توريد": "New supply invoice", "تسجيل صادر": "New issue note",
+    "رصيد افتتاحي": "Opening balance", "تسجيل مستند صادر": "New supply invoice", "تسجيل صادر": "New issue note",
     "تسجيل مرتجع": "New return", "رجوع": "Back", "الكل": "All", "عملية": "operations", "حركة": "movements",
     "مفيش حركات": "No movements", "قطعة دخلت": "pieces in", "قطعة خرجت": "pieces out", "الصافي": "Net",
     "مرتجع من عملاء": "From customers", "مرتجع لموردين": "To suppliers", "عدد المرتجعات": "Returns",
@@ -919,7 +919,7 @@
     "المستخدمين والصلاحيات والعرض والطباعة": "Users, permissions, display & printing",
     "بالأيام": "In days",
     "بيتحفظ تلقائي": "Saves automatically",
-    "تسجيل أمر صرف": "New issue note",
+    "تسجيل مستند وارد": "New issue note",
     "تسجيل مرتجع للمورد": "New supplier return",
     "تسجيل مرتجع من عميل": "New customer return",
     "تصدير إكسل": "Export Excel",
@@ -1427,7 +1427,7 @@
     var canStock = can("stock"), canBuy = can("purchases"), canSell = can("sales");
     var defs = w.prod
       ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock], ["damages", "الهوالك", "damage", canStock]]
-      : [["items", "الأصناف", "layers", canStock], ["in", "مشتريات", "in", canBuy], ["out", "مبيعات", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
+      : [["items", "الأصناف", "layers", canStock], ["in", "صادر", "in", canBuy], ["out", "وارد", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
     return defs.filter(function (t) { return t[3]; });
   }
   function whChildren(w, active) {
