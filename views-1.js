@@ -325,7 +325,8 @@
     var dateLine = A.fmtDate(A.todayISO()) + " · " + ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][d.getDay()];
 
     var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : (u.role === "accountant" ? "حسابات" : u.name);
-    var html = '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
+    var html = '<div class="home-sticky">';
+    html += '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
       "</div>" +
       '<div style="display:flex;gap:8px">' +
         (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "صادر جديد</a>" : "") +
@@ -339,6 +340,8 @@
       kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
       kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
       "</div>";
+    /* الترحيب والتاريخ والكروت بيفضلوا ثابتين فوق وانت بتنزل في الصفحة */
+    html += "</div>";
 
     if (S.user && S.user.role === "accountant" && window.__whCards) {
       html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>' + window.__whCards();
