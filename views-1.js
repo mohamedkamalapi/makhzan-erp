@@ -328,8 +328,8 @@
     var html = '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
       "</div>" +
       '<div style="display:flex;gap:8px">' +
-        (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
-        (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
+        (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "صادر جديد</a>" : "") +
+        (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "وارد جديد</a>" : "") +
       "</div></div>";
 
     html += '<div class="home-date">' + dateLine + '</div>';
@@ -363,8 +363,8 @@
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
-      '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'فواتير التوريد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
-      '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'أذون الصرف</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
+      '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'مستندات الصادر</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
+      '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'مستندات الوارد</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
       '<div class="rep r-violet"><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></div>' +
       '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
@@ -422,7 +422,7 @@
     /* اسم الشاشة اللي بيتكتب في الشريط العلوي — نفس أسماء القائمة الجانبية بالظبط */
     var TAB_LABEL = isProdWh
       ? { items: "الأصناف", in: "وارد", out: "صادر", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" }
-      : { items: "الأصناف", in: "مشتريات", out: "مبيعات", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" };
+      : { items: "الأصناف", in: "صادر", out: "وارد", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" };
     var tabLabel = TAB_LABEL[tab] || "الأصناف";
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var items = A.whItems(w.id);
@@ -474,7 +474,7 @@
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh
       ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock], ["damages", "الهوالك", "damage", canStock]]
-      : [["items", "الأصناف", "layers", canStock], ["in", "مشتريات", "in", canBuy], ["out", "مبيعات", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
+      : [["items", "الأصناف", "layers", canStock], ["in", "صادر", "in", canBuy], ["out", "وارد", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
     var tabs = allTabs.filter(function (t) { return t[3]; });
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><div class="wh-main">';
@@ -575,15 +575,15 @@
 
       var titles = isProdWh
         ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج", damages: "هوالك الإنتاج" }
-        : { in: "وارد المخزن", out: "صادر المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
+        : { in: "صادر المخزن", out: "وارد المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
       var adds = isProdWh
         ? { damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] }
-        : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "توريد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
+        : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "صادر جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "وارد جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
       var addOk = { in: A.canEdit("purchases"), out: A.canEdit("sales"), ret: A.canEdit("sales") || A.canEdit("purchases"), damages: A.canEdit("stock") };
 
       if (tab === "moves") {
         html += '<div class="tabs-row"><div class="seg">' +
-          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"], ["damage", "هوالك"], ["transfer", "تحويلات"]].map(function (c) {
+          [["", "الكل"], ["sale", "وارد"], ["purchase", "صادر"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"], ["damage", "هوالك"], ["transfer", "تحويلات"]].map(function (c) {
             return '<a href="#/wh/' + w.id + '?tab=moves' + (c[0] ? "&t=" + c[0] : "") + '" data-nav class="' + (tf === c[0] ? "active" : "") + '">' + c[1] + "</a>";
           }).join("") + "</div></div>";
       }
@@ -829,8 +829,8 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<a class="btn" href="#/print/item/' + it.id + '">' + icon("receipt") + "طباعة</a>" +
         (A.canEditWh(it.wh) ? '<a class="btn" href="#/item/' + it.id + '/edit">' + icon("edit") + "تعديل</a>" : "") +
-        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "وارد</a>" : "") +
-        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "صادر</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "صادر</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "وارد</a>" : "") +
         (A.canEditWh(it.wh) ? '<a class="btn danger" href="#/new-doc/damage?item=' + it.id + '">' + icon("damage") + "هوالك</a>" : "") +
       "</div></div>";
 
