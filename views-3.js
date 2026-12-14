@@ -373,7 +373,7 @@
         '<button class="btn" data-act="count-print" data-id="' + c.id + '">' + icon("receipt") + "طباعة الجرد</button>" +
         (canEdit ? '<button class="btn" data-act="count-save" data-id="' + c.id + '">' + icon("check") + "حفظ الجرد</button>" +
         '<button class="btn primary" data-act="count-settle" data-id="' + c.id + '">' + icon("download") + "تسوية</button>" +
-        '<button class="btn" data-act="count-item-quick" data-id="' + c.id + '">' + icon("plus") + "صنف جديد</button>" : "") +
+        "" : "") +
         "</div></div>";
 
     html += '<div class="kpis compact4">' +
