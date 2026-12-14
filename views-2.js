@@ -717,16 +717,16 @@
     pool.sort(function (a, b) { return String(a.exp || "9999-12-31").localeCompare(String(b.exp || "9999-12-31")); });
     return pool[0] || it;
   }
+  function searchLine(i, term) {
+    var lwh = draft.lines[i].wh || draft.wh;
+    return A.findItems(A.whItems(lwh), term);
+  }
   function pickList(i, term) {
     var box = document.querySelector('[data-role="list"][data-i="' + i + '"]');
     if (!box) return;
-    var t = (term || "").trim().toLowerCase();
-    if (!t) { box.innerHTML = ""; box.classList.remove("open"); return; }
     var out = A.docMeta(draft.type).sign < 0;
     var lwh = draft.lines[i].wh || draft.wh;
-    var hits = S.db.items.filter(function (it) { return it.wh === lwh; }).filter(function (it) {
-      return it.barcode === t || it.code === t || (it.name + " " + it.barcode + " " + it.code).toLowerCase().indexOf(t) > -1;
-    }).slice(0, 8);
+    var hits = searchLine(i, term).items.slice(0, 8);
     box.innerHTML = hits.length ? hits.map(function (it) {
       var near = out ? fefoOf(it, lwh) : it;
       var many = siblings(it, lwh).length > 1;
@@ -743,34 +743,45 @@
     if (!it) return;
     var lwh = draft.lines[i].wh || draft.wh;
     var out = A.docMeta(draft.type).sign < 0;
-    var best = out ? fefoOf(it, lwh) : it;
-    var switched = best.id !== it.id;
-    draft.lines[i].item = best.id;
-    draft.lines[i].q = best.name;
+    if (it.wh !== lwh) return;
+    draft.lines[i].item = it.id;
+    draft.lines[i].q = it.name;
     draft.lines[i].wh = lwh;
-    draft.lines[i].fromExp = switched ? (it.exp || "") : "";
-    var bts0 = A.batchInfo(best.id, lwh).filter(function (b) { return b.qty > 0; });
+    draft.lines[i].fromExp = "";
+    var bts0 = A.batchInfo(it.id, lwh).filter(function (b) { return b.qty > 0; });
     draft.lines[i].batch = (out && bts0.length === 1) ? bts0[0].batch : "";
     renderLines();
-    if (switched) A.toast("الصنف له أكتر من تاريخ: السحب من " + A.fmtDate(best.exp) + " (الأقرب انتهاءً) مش من " + A.fmtDate(it.exp), "ok");
     var qEl = document.querySelector('[data-role="qty"][data-i="' + i + '"]');
     if (qEl) qEl.focus();
   }
   function bindLines() {
     document.querySelectorAll('[data-role="search"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
+      el.addEventListener("focus", function () { if (!draft.lines[i].item) pickList(i, el.value); });
       el.addEventListener("input", function () {
-        draft.lines[i].q = el.value;
-        pickList(i, el.value);
-        var v = el.value.trim();
-        var lwh = draft.lines[i].wh || draft.wh;
-        var exact = S.db.items.filter(function (it) { return it.wh === lwh && (it.barcode === v || it.code === v); })[0];
-        if (exact) pickItem(i, exact.id);
+        var l = draft.lines[i], value = el.value;
+        l.q = value;
+        if (l.item) {
+          l.item = ""; l.qty = 0; l.batch = ""; l.fromExp = "";
+          var start = el.selectionStart, end = el.selectionEnd;
+          renderLines();
+          var fresh = document.querySelector('[data-role="search"][data-i="' + i + '"]');
+          if (fresh) { fresh.focus(); fresh.setSelectionRange(start, end); }
+        }
+        pickList(i, value);
       });
-      el.addEventListener("blur", function () {
+      el.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.isComposing) return;
+        e.preventDefault();
+        if (draft.lines[i].item) return;
+        var result = searchLine(i, el.value);
+        if (result.items.length === 1 && /^(barcode|code|name-exact)$/.test(result.kind)) pickItem(i, result.items[0].id);
+        else pickList(i, el.value);
+      });
+      var pick = el.closest(".pick"), list = pick.querySelector(".pick-list");
+      pick.addEventListener("focusout", function () {
         setTimeout(function () {
-          var b = document.querySelector('[data-role="list"][data-i="' + i + '"]');
-          if (b) { b.innerHTML = ""; b.classList.remove("open"); }
+          if (!pick.contains(document.activeElement)) { list.innerHTML = ""; list.classList.remove("open"); }
         }, 200);
       });
     });
@@ -807,7 +818,7 @@
   }
   var quickCtx = null;
   function itemQuickModal(i) {
-    quickCtx = { wh: draft.wh, onSaved: function (id) { pickItem(i, id); } };
+    quickCtx = { wh: draft.lines[i].wh || draft.wh, onSaved: function (id) { pickItem(i, id); } };
     openItemQuick();
   }
   window.__itemQuick = function (wh, cb) {
