@@ -1083,6 +1083,53 @@
     });
   }
 
+  function draftRequest(query, options) {
+    var uid = authUid;
+    if (!cfg() || !uid || navigator.onLine === false) return Promise.reject(new Error("offline"));
+    return ensureToken().then(function (token) {
+      if (!token || uid !== authUid) throw new Error("auth");
+      var opts = options || {};
+      return fetch(base() + "drafts?" + query, {
+        method: opts.method || "GET", cache: "no-store",
+        headers: hdr({ Prefer: "return=representation" }), body: opts.data ? JSON.stringify(opts.data) : undefined
+      }).then(function (r) {
+        if (!r.ok) { var e = new Error("drafts " + r.status); e.status = r.status; throw e; }
+        return r.json();
+      });
+    });
+  }
+  function readDrafts() {
+    return draftRequest("select=id,payload,revision,closed,updated_at&order=updated_at.desc,id.asc");
+  }
+  function writeDraft(entry, prior) {
+    var data = { revision: entry.revision, payload: entry.closed ? {} : entry.payload,
+      closed: !!entry.closed, updated_at: new Date().toISOString() };
+    return draftRequest(prior ? "id=eq." + encodeURIComponent(entry.id) + "&revision=eq." + encodeURIComponent(prior) : "", {
+      method: prior ? "PATCH" : "POST", data: prior ? data : Object.assign({ id: entry.id }, data)
+    }).then(function (rows) { return rows[0] || null; });
+  }
+
+  function finishDocDraft(id, revision, doc) {
+    var who = authUid;
+    if (!who || navigator.onLine === false) return Promise.reject(new Error("offline"));
+    return rpcCall("finish_doc_draft", {p_id:id, p_revision:revision, p_doc:doc}).then(function (res) {
+      if (!res || !res.doc || who !== authUid) throw new Error("no document returned");
+      if (res.bal !== undefined && S && S.db) {
+        var k = "doc/" + res.doc.id;
+        applyToDb(k, res.doc); snap[k] = JSON.stringify(res.doc); revs[k] = res.rev;
+        S.db.bal = res.bal; snap["state/bal"] = JSON.stringify(res.bal); revs["state/bal"] = res.brev;
+        persistDb();
+        if (window.App) App.invalidate();
+        bumpVer();
+      } else {
+        /* An earlier request succeeded even though its response was lost. */
+        var k0 = "doc/" + res.doc.id;
+        return fetchPaged("select=k,v,rev,at&k=eq." + encodeURIComponent(k0)).then(function (rows) { applyRows(rows, false, true); return refreshNow(); }).then(function () { return res.doc; });
+      }
+      return res.doc;
+    });
+  }
+
   window.CloudSync = {
     start: start, push: push, refreshNow: refreshNow,
     enabled: function () { return !!cfg(); },
@@ -1100,6 +1147,7 @@
     parkOutbox: parkOutbox, restoreParked: restoreParked,
     transferReceive: function (id) { return rpcCall("transfer_receive", { p_id: id }); },
     addParty: addParty, updateParty: updateParty, deleteParty: deleteParty, auditFeed: auditFeed, auditUsers: auditUsers,
+    readDrafts: readDrafts, writeDraft: writeDraft, finishDocDraft: finishDocDraft,
     _slices: slices, _assemble: assemble
   };
 })();

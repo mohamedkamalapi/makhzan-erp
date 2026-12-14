@@ -1453,6 +1453,7 @@
       '<div class="nav-scroll">';
 
     html += navItem("#/", "home", "لوحة التحكم", r.name === "home");
+    if (editableWarehouses().length && (canEdit("stock") || canEdit("sales") || canEdit("purchases"))) html += navItem("#/drafts", "clock", "المعلّق", r.name === "drafts");
 
     if (can("stock") && u.role === "production") {
       var pw = whs.filter(function (w) { return w.id === "wprod"; })[0] || whs[0];

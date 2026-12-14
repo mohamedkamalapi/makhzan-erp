@@ -472,12 +472,116 @@
   /* ---------------- new document ---------------- */
   var draft = null;
 
+  var savedDrafts = Object.create(null), syncingDrafts = Object.create(null);
   function draftOwner() { return S.user && S.user.username ? String(S.user.username).toLowerCase() : ""; }
+  function draftStore(owner) { return "makhzan_drafts_v1:" + owner; }
+  function getDraftStore(owner) {
+    if (!savedDrafts[owner]) {
+      try { savedDrafts[owner] = JSON.parse(localStorage.getItem(draftStore(owner)) || "{}"); }
+      catch (err) { savedDrafts[owner] = {}; }
+    }
+    return savedDrafts[owner];
+  }
+  function storeDrafts(owner, rows) {
+    localStorage.setItem(draftStore(owner), JSON.stringify(rows));
+    savedDrafts[owner] = rows;
+  }
+  function revisionId() { return window.crypto.randomUUID(); }
   function draftAllowed(d) {
     if (!d || !A.canEditWh(d.wh)) return false;
     var perm = { purchase: "purchases", ret_supplier: "purchases", sale: d.wh === "wprod" ? "stock" : "sales", ret_customer: "sales", damage: "stock" }[d.type];
     return !!(perm && A.canEdit(perm) && Array.isArray(d.lines) && d.lines.length && d.lines.every(function (l) { return l && (!l.wh || l.wh === d.wh); }));
   }
+  function mergeDraftRows(owner, server) {
+    var local = getDraftStore(owner), merged = {};
+    server.forEach(function (row) {
+      row.prior = row.revision; row.pending = false;
+      if (!row.closed) merged[row.id] = row;
+    });
+    Object.keys(local).forEach(function (id) {
+      var row = local[id];
+      if (!row.pending) return;
+      var remote = server.find(function (r) { return r.id === id; });
+      if (remote && remote.revision === row.revision) return;
+      if (remote && remote.closed) return;
+      if (remote && remote.revision !== row.prior) {
+        if (!row.closed) {
+          var copyId = A.uid("draft");
+          merged[copyId] = Object.assign({}, row, { id: copyId, revision: revisionId(), prior: null, conflict: true });
+        }
+        return;
+      }
+      merged[id] = row;
+    });
+    storeDrafts(owner, merged);
+  }
+  var draftStatus = Object.create(null);
+  function syncDrafts(owner) {
+    if (!owner || !window.CloudSync || !CloudSync.readDrafts) return Promise.resolve(false);
+    if (syncingDrafts[owner]) return syncingDrafts[owner];
+    syncingDrafts[owner] = (async function () {
+      try {
+        var server = await CloudSync.readDrafts();
+        if (owner !== draftOwner()) return false;
+        mergeDraftRows(owner, server);
+        var local = getDraftStore(owner);
+        for (var id of Object.keys(local)) {
+          var row = local[id];
+          if (!row.pending || owner !== draftOwner()) continue;
+          var res = await CloudSync.writeDraft(row, row.prior);
+          if (!res) throw new Error("stale");
+          var latest = getDraftStore(owner);
+          var current = latest[id];
+          if (current && current.revision === row.revision) {
+            var next = Object.assign({}, latest);
+            if (res.closed) delete next[id];
+            else next[id] = Object.assign({}, res, { prior: res.revision, conflict: row.conflict });
+            storeDrafts(owner, next);
+          }
+        }
+        return true;
+      } catch (err) { return false; }
+    })().then(function (ok) {
+      delete syncingDrafts[owner]; draftStatus[owner] = ok;
+      return ok;
+    });
+    return syncingDrafts[owner];
+  }
+  function showDraftList() { if (A.route().name === "drafts") A.render(); }
+  V.drafts = function () {
+    var owner = draftOwner();
+    var rows = Object.values(getDraftStore(owner)).filter(function (r) { return !r.closed && draftAllowed(r.payload); });
+    rows.sort(function (a,b) { return String(b.updated_at).localeCompare(String(a.updated_at)); });
+    var html = '<div class="card"><div class="card-head"><h2>المستندات المعلّقة</h2><span class="spacer"></span><button class="btn sm" type="button" data-act="draft-reload">تحديث المعلّق</button></div>' +
+      '<div class="card-body"><p>المعلّق مش حركة مخزون، ملوش رقم ومبيغيّرش الرصيد. المسودات تظهر على أجهزتك بنفس الحساب بعد المزامنة.</p>' +
+      (draftStatus[owner] === false ? '<p class="muted">المزامنة مش متاحة دلوقتي؛ دي النسخ الموجودة على الجهاز ده.</p>' : "") + '</div>';
+    html += rows.length ? '<div class="rows">' + rows.map(function (r) {
+      var d = r.payload, w = A.whById(d.wh);
+      return '<div class="row"><div class="grow"><div class="title">' + esc(A.docMeta(d.type).full) + ' · ' + esc(w ? w.name : "") + '</div>' +
+        '<div class="sub">' + esc(d.date || "") + (r.pending ? ' · على الجهاز، في انتظار المزامنة' : ' · متزامن') + (r.conflict ? ' · نسخة إضافية بعد تعديل من جهاز تاني' : '') + '</div></div>' +
+        '<button class="btn sm" data-act="draft-open" data-id="' + esc(r.id) + '">كمّل</button></div>';
+    }).join("") + '</div>' : '<div class="empty">مفيش مستندات معلّقة</div>';
+    return { html: A.shell("المعلّق", "", html + '</div>') };
+  };
+  ACT["draft-reload"] = function () { syncDrafts(draftOwner()).then(showDraftList); };
+  ACT["draft-open"] = function (el) {
+    var row = getDraftStore(draftOwner())[el.getAttribute("data-id")];
+    if (!row || row.closed || !draftAllowed(row.payload)) return;
+    A.go("#/new-doc/" + row.payload.type + "?wh=" + encodeURIComponent(row.payload.wh) + "&draft=" + encodeURIComponent(row.id));
+  };
+  function retryPendingDrafts() {
+    var owner = draftOwner();
+    if (owner && Object.values(getDraftStore(owner)).some(function (r) { return r.pending; })) syncDrafts(owner).then(showDraftList);
+  }
+  window.addEventListener("online", retryPendingDrafts);
+  window.addEventListener("storage", function (e) {
+    var owner = draftOwner();
+    if (owner && e.key === draftStore(owner)) { delete savedDrafts[owner]; showDraftList(); }
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) retryPendingDrafts(); });
+  window.addEventListener("hashchange", function () { if (A.route().name === "drafts") syncDrafts(draftOwner()).then(showDraftList); });
+  window.addEventListener("DOMContentLoaded", function () { if (A.route().name === "drafts") syncDrafts(draftOwner()).then(showDraftList); });
+
   V["new-doc"] = function (r) {
     var type = ["purchase", "sale", "ret_supplier", "ret_customer", "damage"].indexOf(r.parts[1]) > -1 ? r.parts[1] : "purchase";
     var needPerm = (type === "purchase" || type === "ret_supplier") ? "purchases" : type === "damage" ? "stock" : "sales";
@@ -491,12 +595,17 @@
     var isProdOut = type === "sale" && wh.id === "wprod";
     if (!A.canEdit(isProdOut ? "stock" : needPerm)) return { html: A.shell("غير متاح", "", denied("العملية دي مش ضمن صلاحياتك")) };
     var owner = draftOwner();
+    var existing = r.q.draft ? getDraftStore(owner)[r.q.draft] : null;
+    if (r.q.draft && (!existing || existing.closed || !draftAllowed(existing.payload) || existing.payload.type !== type || existing.payload.wh !== wh.id)) {
+      return { html: A.shell("المعلّق", "", denied("المسودة مش متاحة. ارجع للمعلّق واضغط تحديث.") + '<a class="btn" href="#/drafts" data-nav>المعلّق</a>') };
+    }
     var meta = A.docMeta(type);
     var keep = draft && draft.owner === owner && draft.routeKey === location.hash;
-    if (!keep) {
+    if (!keep && existing) draft = Object.assign(JSON.parse(JSON.stringify(existing.payload)), { id: existing.id, owner: owner, revision: existing.revision });
+    else if (!keep) {
       var dests0 = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; });
       draft = {
-        owner: owner,
+        id: "", owner: owner,
         type: type,
         wh: wh.id,
         party: type === "damage" ? null : (isProdOut ? ((dests0[0] || {}).id || "") : ""),
@@ -590,6 +699,8 @@
     html += '<div class="doc-save-row">' +
       '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
       '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
+      (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "حفظ وتعليق</button>" : "") +
+      '<a class="btn ghost" href="#/drafts" data-nav>المعلّق</a>' +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
     return A.shell(title, "", html, { wh: draft.wh });
   }
@@ -959,6 +1070,20 @@
     draft.date = f.date.value; draft.note = f.note ? f.note.value : "";
     return draftAllowed(draft);
   }
+  ACT["doc-hold"] = function (el) {
+    if (finalizing || !readDocForm(el.closest("form")) || draft.wh === "wprod") return;
+    var owner = draftOwner(), local = getDraftStore(owner);
+    var id = draft.id || A.uid("draft"), prev = local[id];
+    if (draft.id && (!prev || prev.revision !== draft.revision)) { A.toast("المسودة اتغيّرت. افتحها تاني من المعلّق", "err"); return; }
+    var payload = { type: draft.type, wh: draft.wh, date: draft.date, dateText: draft.dateText, party: draft.party, partyQuery: draft.partyQuery, note: draft.note, lines: draft.lines };
+    var row = { id: id, revision: revisionId(), prior: prev ? (prev.prior || null) : null, updated_at: new Date().toISOString(), payload: JSON.parse(JSON.stringify(payload)), pending: true };
+    try { storeDrafts(owner, Object.assign({}, local, { [id]: row })); }
+    catch (err) { A.toast("الحفظ المحلي فشل؛ المسودة لسه مفتوحة", "err"); return; }
+    draft = null;
+    A.toast("اتحفظ في المعلّق من غير تسجيل حركة", "ok");
+    A.go("#/drafts");
+    syncDrafts(owner).then(showDraftList);
+  };
   ACT["doc-final"] = async function (el) {
     var f = el.closest("form");
     if (finalizing || !readDocForm(f)) return;
@@ -1020,6 +1145,36 @@
     }
     var snapshot = draft;
     var owner = draftOwner();
+    if (snapshot.id) {
+      var committed;
+      var cached = getDraftStore(owner)[snapshot.id];
+      if (cached && cached.pending) {
+        if (!await syncDrafts(owner) || owner !== draftOwner() || draft !== snapshot) {
+          A.toast("وصّل النت عشان تزامن المسودة قبل تسجيل الحركة", "err"); return;
+        }
+        cached = getDraftStore(owner)[snapshot.id];
+        if (!cached || cached.revision !== snapshot.revision) {
+          A.toast("المسودة اتغيّرت. راجع قائمة المعلّق قبل الحفظ", "err"); return;
+        }
+      }
+      var commitWh = snapshot.wh;
+      try {
+        committed = await CloudSync.finishDocDraft(snapshot.id, snapshot.revision, {
+          type: snapshot.type, wh: commitWh, party: snapshot.party, date: snapshot.date, note: snapshot.note, by: S.user.name, lines: lines
+        });
+      } catch (err) {
+        A.toast("ما اتأكدش حفظ الحركة؛ جرّب تاني من نفس الشاشة، أو راجع المعلّق بعد المزامنة", "err");
+        return;
+      }
+      if (owner !== draftOwner()) return;
+      try { var next = Object.assign({}, getDraftStore(owner)); delete next[snapshot.id]; storeDrafts(owner, next); } catch (err) {}
+      if (draft === snapshot) {
+        draft = null;
+        A.toast("تم تسجيل الحركة · " + A.docNo(committed), "ok");
+        A.go(doPrint ? "#/print/doc/" + committed.id : "#/doc/" + committed.id);
+      }
+      return;
+    }
     if (draft.type === "sale" && draft.wh === "wprod") {
       var destW = A.whById(draft.party);
       if (!destW) { A.toast("اختار المخزن المستلم", "err"); return; }
