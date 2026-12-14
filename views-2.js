@@ -690,7 +690,7 @@
       var qty = l.qty || 0;
       var lwh = l.wh || draft.wh;
       var shown = (u && u.on) ? (qty / u.ppu) : qty;
-      return '<div class="line-edit" data-line="' + i + '">' +
+      return '<div class="line-edit' + (draft.type === "purchase" ? " has-new" : "") + '" data-line="' + i + '">' +
         '<div class="field pick"><label>الصنف بالاسم أو الباركود</label>' +
           '<input class="input" data-role="search" data-i="' + i + '" value="' + esc(l.q || "") + '" placeholder="اكتب الاسم أو امسح الباركود" autocomplete="off">' +
           '<div class="pick-list" data-role="list" data-i="' + i + '"></div></div>' +
