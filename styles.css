@@ -1991,3 +1991,14 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .doc-grid .row .grow{min-width:0;overflow:visible}
 .doc-grid .row .title,.doc-grid .row .sub{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}
 .doc-grid .row .end{flex:0 0 auto}
+
+/* ===== الطباعة: فاتورة 11 سطر وأكتر تطلع على ورقة A4 واحدة ===== */
+@media print{
+  @page{size:A4;margin:8mm}
+  .inv-table th{padding:3px 5px;font-size:9.5px;line-height:1.2}
+  .inv-table td{padding:3px 5px;font-size:9.5px;line-height:1.22}
+  .inv-block{padding:2px 4px}
+  .inv-blocks{font-size:9.5px;gap:4px}
+  .inv-head,.inv-title{font-size:15px}
+  .inv-foot{font-size:8.5px}
+  }
