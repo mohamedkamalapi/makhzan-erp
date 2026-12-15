@@ -1622,13 +1622,10 @@
       cells.push("<td class='c n'>" + esc(barcodeOf(it)) + "</td>");
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
-      /* تعبئة مش مضبوطة (رقم الجرام اتسجل كعدد قطع في العلبة): مانطبعش كراتين وهمية —
-         بنطبع الكمية كلها في عمود القطعة، والكرتونة والعلبة شرطة */
-      var badPack = !!(it && Number(it.ppb) >= 100 && /(\u062c\u0645|\u0643\u064a\u0644\u0648)/.test(String(it.name || "")));
-      var br = (it && it.ppb && it.bpc && !badPack) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
-      cells.push("<td class='c n'>" + (badPack ? "—" : fmt(br.cartons)) + "</td>");
-      cells.push("<td class='c n'>" + (badPack ? "—" : fmt(br.boxes)) + "</td>");
-      cells.push("<td class='c n b'>" + fmt(badPack ? l.qty : br.pieces) + "</td>");
+      var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
+      cells.push("<td class='c n'>" + fmt(br.cartons) + "</td>");
+      cells.push("<td class='c n'>" + fmt(br.boxes) + "</td>");
+      cells.push("<td class='c n b'>" + fmt(br.pieces) + "</td>");
       /* عمود التنبيه: نفس كلام لوحة التحكم (باقي كام يوم / منتهي) بدل رقم الحد الأدنى */
       var expLbl = "—";
       if (expv) { var exv = A.expState({ exp: expv }); expLbl = exv.label; }
