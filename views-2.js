@@ -718,7 +718,7 @@
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "sale" ? "out" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
       "<h1>" + title + "</h1></div>" +
-      '<div class="doc-code"><span>كود الفاتورة</span><b class="num">' + code + "</b></div></div>";
+      "</div>";
 
     html += '<form data-form="doc-save">';
     html += '<div class="card pad doc-fields"><div class="row-3">' +
@@ -1151,7 +1151,7 @@
     var selB = l && l.batch ? bts.filter(function (b) { return b.batch === l.batch; })[0] : null;
     var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
     var exp = (selB && selB.pexp) || it.exp || "";
-    var bits = fmt(br.cartons) + " كرتونة · " + fmt(br.boxes) + " علبة · " + fmt(br.pieces) + " قطعة";
+    var leftQty = Math.max(0, avail - q);
     return '<tr class="sale-row' + (q > 0 ? " on" : "") + '" data-id="' + esc(it.id) + '">' +
       '<td class="st-nm">' + esc(it.name) +
         (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
@@ -1159,9 +1159,12 @@
       "</td>" +
       '<td class="num st-bc">' + esc(bc || "—") + "</td>" +
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
-      '<td class="num st-br">' + esc(bits) + "</td>" +
-      '<td class="num st-min ' + (it.min > 0 ? (avail < it.min ? "low" : "ok") : "none") + '">' + (it.min > 0 ? fmt(it.min) : "—") + "</td>" +
+      '<td class="num st-min">' + (it.min > 0
+        ? '<span class="min-badge ' + (avail < it.min ? "low" : "ok") + '">' + fmt(it.min) + "</span>"
+        : '<span class="min-badge none">—</span>') + "</td>" +
+      '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, avail) + "</div></td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
+      '<td class="st-left"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
       "</tr>";
   }
   function saleListHTML() {
@@ -1178,7 +1181,7 @@
     /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
       '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
-      '<th class="st-br">كرتونة/علبة/قطعة</th><th class="st-min">التنبيه</th><th class="st-q">الكمية</th></tr></thead><tbody>' +
+      '<th class="st-min">التنبيه</th><th class="st-br">الموجود</th><th class="st-q">الكمية</th><th class="st-left">المتبقي</th></tr></thead><tbody>' +
       items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
@@ -1190,6 +1193,14 @@
       saleSetQty(el.getAttribute("data-id"), el.value);
       var row = el.closest(".sale-row");
       if (row) row.classList.toggle("on", (parseInt(el.value, 10) || 0) > 0);
+      /* المتبقي بيتحدّث مع كل رقم بيكتبه */
+      var it0 = A.itemById(el.getAttribute("data-id"));
+      var leftCell = row && row.querySelector(".st-left");
+      if (it0 && leftCell) {
+        var q0 = Math.max(0, parseInt(el.value, 10) || 0);
+        var left0 = Math.max(0, A.stockOf(it0.id, draft.wh) - q0);
+        leftCell.innerHTML = '<div class="qty-units">' + A.qtyChips(it0, left0) + "</div>";
+      }
     });
     box.addEventListener("change", function (e) {
       var el = e.target;
