@@ -1257,6 +1257,15 @@
     }
     document.documentElement.style.setProperty("--sale-top", topOff + "px");
     if (sticky0) document.documentElement.style.setProperty("--sale-stick-h", sticky0.offsetHeight + "px");
+    /* إنتر في خانة الكمية ينزّل على خانة الصنف اللي بعده، والقيمة تفضل زي ما هي */
+    box.addEventListener("keydown", function (e) {
+      var el = e.target;
+      if (e.key !== "Enter" || el.getAttribute("data-role") !== "sale-qty") return;
+      e.preventDefault();
+      var all = [].slice.call(box.querySelectorAll('[data-role="sale-qty"]'));
+      var i = all.indexOf(el);
+      if (i > -1 && all[i + 1]) { all[i + 1].focus(); all[i + 1].select(); }
+    });
     box.addEventListener("input", function (e) {
       var el = e.target;
       if (el.getAttribute("data-role") !== "sale-qty") return;
