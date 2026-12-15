@@ -1211,6 +1211,13 @@
     if (!box) return;
     /* ارتفاع البلوك المثبت فوق: عناوين الأعمدة بتثبت تحته بالظبط */
     var sticky0 = document.querySelector(".sale-sticky");
+    var tb0 = document.querySelector(".topbar");
+    var topOff = 64;
+    if (tb0) {
+      var cs0 = window.getComputedStyle(tb0);
+      if (cs0.position === "fixed" || cs0.position === "sticky") topOff = Math.round(tb0.getBoundingClientRect().height);
+    }
+    document.documentElement.style.setProperty("--sale-top", topOff + "px");
     if (sticky0) document.documentElement.style.setProperty("--sale-stick-h", sticky0.offsetHeight + "px");
     box.addEventListener("input", function (e) {
       var el = e.target;
