@@ -1585,12 +1585,11 @@
     if (show("name")) cols.push("اسم الصنف");
     cols.push("باركود الصنف");
     cols.push("تاريخ الانتهاء");
-    /* الكمية بتتقسم على تلات عواميد: كرتونة / علبة / قطعة */
+    /* إجمالي قطع السطر الأول، وبعده التفصيل (كرتونة / علبة / قطعة) */
+    cols.push("الكمية (قطعة)");
     cols.push("كرتونة");
     cols.push("علبة");
     cols.push("قطعة");
-    /* إجمالي قطع السطر: كرتونة × تعبئة + علبة × قطع العلبة + قطعة */
-    cols.push("الكمية (قطعة)");
     cols.push("التنبيه");
 
     /* الباركود: باركود الصنف نفسه؛ لو الخانة فاضية بنقرا الرقم اللي هو كاتبه في آخر اسم الصنف.
@@ -1625,10 +1624,10 @@
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
       var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
+      cells.push("<td class='c n b'>" + fmt(l.qty) + "</td>");
       cells.push("<td class='c n'>" + fmt(br.cartons) + "</td>");
       cells.push("<td class='c n'>" + fmt(br.boxes) + "</td>");
       cells.push("<td class='c n b'>" + fmt(br.pieces) + "</td>");
-      cells.push("<td class='c n b'>" + fmt(l.qty) + "</td>");
       /* عمود التنبيه: نفس كلام لوحة التحكم (باقي كام يوم / منتهي) بدل رقم الحد الأدنى */
       var expLbl = "—";
       if (expv) { var exv = A.expState({ exp: expv }); expLbl = exv.label; }
