@@ -1547,6 +1547,7 @@ a.row{text-decoration:none;color:inherit}
 
 /* شاشة الصادر: أصناف تحت بعض + فلتر فئة ورصيد */
 .sale-filters{display:grid;grid-template-columns:minmax(0,1fr) 165px 130px 155px;gap:8px;align-items:center;margin:6px 0 0}
+.doc-save-row.top-row{margin:0 0 12px;padding-top:0}
 .sale-sticky{position:sticky;top:var(--sale-top,64px);z-index:7;background:var(--bg);padding:2px 0 8px}
 .sale-head{margin-top:0;padding-top:0;margin-bottom:2px}
 .sale-head .ttl h1{margin:0;font-size:21px}
