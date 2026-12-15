@@ -1548,18 +1548,38 @@ a.row{text-decoration:none;color:inherit}
 /* شاشة الصادر: أصناف تحت بعض + فلتر فئة ورصيد */
 .sale-filters{display:grid;grid-template-columns:minmax(0,1fr) 190px 190px;gap:8px;align-items:center;margin-bottom:8px}
 .sale-list{display:flex;flex-direction:column}
-.sale-row{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line-2)}
-.sale-row.on{background:#F4FBF7}
-.sale-row .sr-main{flex:1;min-width:0}
-.sale-row .sr-nm{font-size:12.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}
-.sale-row .sr-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:700;line-height:1.5}
-.sale-row .sr-meta i{font-style:normal;color:#94A3B8;font-weight:700}
-.sale-row .sr-meta b{color:var(--ink);font-weight:800}
-.sale-row .sr-br{color:#475569}
-.sale-row .sr-qty{width:78px;text-align:center;height:32px;padding:0 6px}
-.sale-row .sr-batch{width:132px;height:32px}
-.sale-row .sr-unit{font-size:11px;color:var(--muted);min-width:36px;text-align:start}
-@media (max-width:760px){.sale-filters{grid-template-columns:1fr 1fr}.sale-row .sr-batch{display:none}.sale-row .sr-meta{font-size:10.5px;gap:8px}}
+.sale-table-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sale-table{width:100%;border-collapse:collapse;table-layout:fixed}
+.sale-table thead th{font-size:11px;font-weight:800;color:var(--muted);background:#F8FAFF;text-align:start;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.sale-table td{padding:5px 8px;border-bottom:1px solid var(--line-2);font-size:12px;color:var(--ink);vertical-align:middle}
+.sale-table tbody tr:last-child td{border-bottom:0}
+.sale-table tr.on{background:#F4FBF7}
+.sale-table .st-nm{width:35%;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.sale-table th.st-bc,.sale-table td.st-bc{width:15%;text-align:center}
+.sale-table th.st-exp,.sale-table td.st-exp{width:15%;text-align:center;white-space:nowrap}
+.sale-table th.st-br,.sale-table td.st-br{width:22%;text-align:center;white-space:nowrap}
+.sale-table th.st-q,.sale-table td.st-q{width:13%;text-align:center}
+.sale-table thead th.st-bc,.sale-table thead th.st-exp,.sale-table thead th.st-br,.sale-table thead th.st-q{text-align:center}
+.sale-table .q-wrap{display:flex;align-items:center;justify-content:center;gap:5px}
+.sale-table .sr-qty{width:74px;text-align:center;height:30px;padding:0 4px}
+.sale-table .sr-unit{font-size:10px;color:var(--muted);font-weight:700;white-space:nowrap}
+.sale-table .sr-batch{width:100%;height:28px;margin-top:3px;font-size:10.5px}
+@media (max-width:760px){
+ .sale-filters{grid-template-columns:1fr 1fr}
+ /* الموبايل: نفس الأعمدة بس بخط أصغر والأسماء بتلف على سطرين */
+ .sale-table-wrap{overflow-x:hidden}
+ .sale-table{min-width:0}
+ .sale-table td,.sale-table thead th{font-size:9.5px;padding:5px 3px}
+ .sale-table thead th{font-size:9px;white-space:normal;line-height:1.15;text-align:center}
+ .sale-table .st-nm{width:31%;white-space:normal;word-break:break-word;overflow:visible;text-overflow:clip;line-height:1.3}
+ .sale-table th.st-bc,.sale-table td.st-bc{width:18%;font-size:9px}
+ .sale-table th.st-exp,.sale-table td.st-exp{width:19%;white-space:normal;line-height:1.2}
+ .sale-table th.st-br,.sale-table td.st-br{width:20%;white-space:normal;line-height:1.2}
+ .sale-table th.st-q,.sale-table td.st-q{width:12%}
+ .sale-table .q-wrap{gap:0}
+ .sale-table .sr-qty{width:100%;min-width:0;height:30px;font-size:11px;padding:0 2px}
+ .sale-table .sr-unit{display:none}
+}
 
 /* بطاقات المستندات المعلقة: شكل مستند من برّه + قلم للتعديل */
 .draft-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;padding:14px}
