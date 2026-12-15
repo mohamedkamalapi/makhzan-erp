@@ -287,8 +287,8 @@
   }
 
   var DOC_META = {
-    purchase: { label: "صادر", full: "مستند صادر", tone: "green", sign: 1, prefix: "و", icon: "in" },
-    sale: { label: "وارد", full: "مستند وارد", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
+    purchase: { label: "وارد", full: "مستند وارد", tone: "green", sign: 1, prefix: "و", icon: "in" },
+    sale: { label: "صادر", full: "مستند صادر", tone: "blue", sign: -1, prefix: "ص", icon: "out" },
     ret_supplier: { label: "مرتجع مورد", full: "مرتجع للمورد", tone: "violet", sign: -1, prefix: "رم", icon: "ret" },
     ret_customer: { label: "مرتجع عميل", full: "مرتجع من عميل", tone: "teal", sign: 1, prefix: "رع", icon: "ret" },
     damage: { label: "هوالك", full: "هوالك", tone: "red", sign: -1, prefix: "هـ", icon: "damage" },
