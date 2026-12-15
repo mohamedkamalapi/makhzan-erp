@@ -744,7 +744,7 @@
             cats0.map(function (c) { return '<option value="' + esc(c) + '"' + (saleF.cat === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
           "</select>" +
           '<select class="select" data-role="sale-stock">' +
-            [["has", "اللي له رصيد"], ["all", "كل الأصناف"], ["none", "اللي مفيهوش رصيد"]].map(function (o) {
+            [["all", "الكل"], ["has", "رصيد"], ["none", "بدون رصيد"]].map(function (o) {
               return '<option value="' + o[0] + '"' + (saleF.stock === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
             }).join("") +
           "</select>" +
@@ -1120,7 +1120,7 @@
   }
 
   /* ---------- شاشة الصادر: كل الأصناف تحت بعض وكل واحد قدامه خانة كمية ---------- */
-  var saleF = { q: "", cat: "", stock: "has" };
+  var saleF = { q: "", cat: "", stock: "all" };
   function saleLineOf(id) {
     for (var i = 0; i < draft.lines.length; i++) if (draft.lines[i].item === id) return draft.lines[i];
     return null;
@@ -1152,21 +1152,16 @@
     var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
     var exp = (selB && selB.pexp) || it.exp || "";
     var bits = fmt(br.cartons) + " كرتونة · " + fmt(br.boxes) + " علبة · " + fmt(br.pieces) + " قطعة";
-    return '<div class="sale-row' + (q > 0 ? " on" : "") + '" data-id="' + esc(it.id) + '">' +
-      '<div class="sr-main">' +
-        '<div class="sr-nm">' + esc(it.name) + "</div>" +
-        '<div class="sr-meta">' +
-          '<span class="num"><i>باركود</i> ' + esc(bc || "—") + "</span>" +
-          '<span class="num"><i>انتهاء</i> ' + esc(exp ? A.fmtDate(exp) : "—") + "</span>" +
-          '<span class="num sr-av"><i>متاح</i> <b>' + fmt(avail) + "</b></span>" +
-          '<span class="sr-br num">' + esc(bits) + "</span>" +
-        "</div>" +
-      "</div>" +
-      (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
-        bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
-      '<input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0">' +
-      '<span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span>" +
-      "</div>";
+    return '<tr class="sale-row' + (q > 0 ? " on" : "") + '" data-id="' + esc(it.id) + '">' +
+      '<td class="st-nm">' + esc(it.name) +
+        (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
+          bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
+      "</td>" +
+      '<td class="num st-bc">' + esc(bc || "—") + "</td>" +
+      '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
+      '<td class="num st-br">' + esc(bits) + "</td>" +
+      '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
+      "</tr>";
   }
   function saleListHTML() {
     var t = (saleF.q || "").trim().toLowerCase();
@@ -1174,12 +1169,16 @@
       var st = A.stockOf(it.id, draft.wh);
       if (saleF.stock === "has" && !(st > 0)) return false;
       if (saleF.stock === "none" && st > 0) return false;
-      /* «كل الأصناف»: مفيش فلتر رصيد خالص */
       if (saleF.cat && !A.catPass(it, saleF.cat)) return false;
       if (t && (String(it.name) + " " + String(it.code || "") + " " + String(it.barcode || "")).toLowerCase().indexOf(t) < 0) return false;
       return true;
     });
-    return items.length ? items.map(saleRowHTML).join("") : '<div class="empty">مفيش أصناف مطابقة للفلتر ده</div>';
+    if (!items.length) return '<div class="empty">مفيش أصناف مطابقة للفلتر ده</div>';
+    /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
+    return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
+      '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
+      '<th class="st-br">كرتونة/علبة/قطعة</th><th class="st-q">الكمية</th></tr></thead><tbody>' +
+      items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
     var box = document.getElementById("sale-list");
