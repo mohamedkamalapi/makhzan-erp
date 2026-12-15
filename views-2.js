@@ -1160,6 +1160,7 @@
       '<td class="num st-bc">' + esc(bc || "—") + "</td>" +
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
       '<td class="num st-br">' + esc(bits) + "</td>" +
+      '<td class="num st-min ' + (it.min > 0 ? (avail < it.min ? "low" : "ok") : "none") + '">' + (it.min > 0 ? fmt(it.min) : "—") + "</td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
       "</tr>";
   }
@@ -1177,7 +1178,7 @@
     /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
       '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
-      '<th class="st-br">كرتونة/علبة/قطعة</th><th class="st-q">الكمية</th></tr></thead><tbody>' +
+      '<th class="st-br">كرتونة/علبة/قطعة</th><th class="st-min">التنبيه</th><th class="st-q">الكمية</th></tr></thead><tbody>' +
       items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
