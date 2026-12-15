@@ -1559,7 +1559,10 @@ a.row{text-decoration:none;color:inherit}
 .sale-table tbody tr:last-child td{border-bottom:0}
 .sale-table tr.on{background:#F4FBF7}
 .sale-table .st-nm{width:22%;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.sale-table td.st-bc{color:#0A4FCB;font-weight:800}
+.sale-table td.st-bc span.bc{background:#EAF2FF;border-radius:7px;padding:1px 6px;display:inline-block}
 .sale-table th.st-bc,.sale-table td.st-bc{width:11%;text-align:center}
+.sale-table td.st-exp{color:#0F766E;font-weight:700}
 .sale-table th.st-exp,.sale-table td.st-exp{width:11%;text-align:center;white-space:nowrap}
 .sale-table th.st-br,.sale-table td.st-br{width:17%;text-align:start}
 .sale-table th.st-left,.sale-table td.st-left{width:17%;text-align:start}
