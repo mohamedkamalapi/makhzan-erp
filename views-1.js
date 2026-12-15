@@ -366,8 +366,8 @@
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
-      '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'مستندات الصادر</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
-      '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'مستندات الوارد</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
+      '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'مستندات الوارد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
+      '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'مستندات الصادر</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
       '<div class="rep r-violet"><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></div>' +
       '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
@@ -425,7 +425,7 @@
     /* اسم الشاشة اللي بيتكتب في الشريط العلوي — نفس أسماء القائمة الجانبية بالظبط */
     var TAB_LABEL = isProdWh
       ? { items: "الأصناف", in: "وارد", out: "صادر", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" }
-      : { items: "الأصناف", in: "صادر", out: "وارد", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" };
+      : { items: "الأصناف", in: "وارد", out: "صادر", ret: "مرتجعات", moves: "سجل الحركات", count: "الجرد", damages: "الهوالك" };
     var tabLabel = TAB_LABEL[tab] || "الأصناف";
     var kind = r.q.kind === "raw" ? "raw" : "final";
     var items = A.whItems(w.id);
@@ -577,7 +577,7 @@
 
       if (tab === "moves") {
         html += '<div class="tabs-row"><div class="seg">' +
-          [["", "الكل"], ["sale", "وارد"], ["purchase", "صادر"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"], ["damage", "هوالك"], ["transfer", "تحويلات"]].map(function (c) {
+          [["", "الكل"], ["sale", "صادر"], ["purchase", "وارد"], ["ret_supplier", "مرتجع موردين"], ["ret_customer", "مرتجع عملاء"], ["adjust", "تسوية جرد"], ["damage", "هوالك"], ["transfer", "تحويلات"]].map(function (c) {
             return '<a href="#/wh/' + w.id + '?tab=moves' + (c[0] ? "&t=" + c[0] : "") + '" data-nav class="' + (tf === c[0] ? "active" : "") + '">' + c[1] + "</a>";
           }).join("") + "</div></div>";
       }
@@ -828,8 +828,8 @@
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<a class="btn" href="#/print/item/' + it.id + '">' + icon("receipt") + "طباعة</a>" +
         (A.canEditWh(it.wh) ? '<a class="btn" href="#/item/' + it.id + '/edit">' + icon("edit") + "تعديل</a>" : "") +
-        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "صادر</a>" : "") +
-        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "وارد</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "وارد</a>" : "") +
+        (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "صادر</a>" : "") +
         (A.canEditWh(it.wh) ? '<a class="btn danger" href="#/new-doc/damage?item=' + it.id + '">' + icon("damage") + "هوالك</a>" : "") +
       "</div></div>";
 
