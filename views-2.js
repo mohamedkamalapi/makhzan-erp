@@ -704,6 +704,30 @@
     }).join("");
   }
 
+  /* تصدير شيت الإكسل اللي بيرفع على نارد: الكمية · اسم الصنف · التاريخ · الباركود بس */
+  ACT["sale-xl"] = function () {
+    var lines = (draft && draft.lines ? draft.lines : []).filter(function (l) { return l.item && (parseInt(l.qty, 10) || 0) > 0; });
+    if (!lines.length) { A.toast("مفيش كميات في الصادر", "err"); return; }
+    var rows = [{ h: 24, cells: [{ v: "الكمية", s: 1 }, { v: "اسم الصنف", s: 1 }, { v: "التاريخ", s: 1 }, { v: "الباركود", s: 1 }] }];
+    lines.forEach(function (l) {
+      var it = A.itemById(l.item) || {};
+      var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
+      var bts = A.batchInfo(l.item, draft.wh).filter(function (b) { return b.qty > 0; });
+      var sel = l.batch ? bts.filter(function (b) { return b.batch === l.batch; })[0] : null;
+      var exp = (sel && sel.pexp) || it.exp || "";
+      rows.push({ h: 20, cells: [
+        { v: parseInt(l.qty, 10) || 0, t: "n", s: 12 },
+        { v: it.name || "", s: 3 },
+        { v: exp ? A.fmtDMY(exp) : "", s: 3 },
+        { v: bc, s: 3 }
+      ] });
+    });
+    window.XW.build({ cols: [12, 46, 16, 22], rows: rows }).then(function (blob) {
+      window.XW.save(blob, "صادر-" + A.todayISO() + ".xlsx");
+      A.toast("اتنزّل شيت الإكسل", "ok");
+    }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
+  };
+
   window.addEventListener("hashchange", function () {
     if (location.hash.indexOf("#/new-doc/") !== 0) draft = null;
   });
@@ -724,6 +748,15 @@
     var html = headHtml;
 
     html += '<form data-form="doc-save">';
+    /* الصادر: أزرار الحفظ والطباعة والتعليق فوق، مش تحت */
+    if (type === "sale") {
+      html += '<div class="doc-save-row top-row">' +
+        '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
+        '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
+        (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
+        '<button class="btn" type="button" data-act="sale-xl">' + icon("download") + "تصدير إكسل</button>" +
+        '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div>';
+    }
     var fieldsHtml = '<div class="card pad doc-fields"><div class="row-3">' +
       (type === "damage"
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
@@ -773,11 +806,11 @@
         '<textarea class="textarea" name="note" placeholder="ملاحظة على الحركة (اختياري)">' + esc(draft.note) + "</textarea></div></div>";
     }
 
-    html += '<div class="doc-save-row">' +
+    html += (type === "sale" ? "" : '<div class="doc-save-row">' +
       '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
       '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
       (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
-      '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div></form>';
+      '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div>') + "</form>";
     return A.shell(title, "", html, { wh: draft.wh });
   }
 
