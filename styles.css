@@ -1554,10 +1554,15 @@ a.row{text-decoration:none;color:inherit}
 .sale-table td{padding:5px 8px;border-bottom:1px solid var(--line-2);font-size:12px;color:var(--ink);vertical-align:middle}
 .sale-table tbody tr:last-child td{border-bottom:0}
 .sale-table tr.on{background:#F4FBF7}
-.sale-table .st-nm{width:35%;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
-.sale-table th.st-bc,.sale-table td.st-bc{width:15%;text-align:center}
-.sale-table th.st-exp,.sale-table td.st-exp{width:15%;text-align:center;white-space:nowrap}
-.sale-table th.st-br,.sale-table td.st-br{width:22%;text-align:center;white-space:nowrap}
+.sale-table .st-nm{width:32%;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.sale-table th.st-bc,.sale-table td.st-bc{width:14%;text-align:center}
+.sale-table th.st-exp,.sale-table td.st-exp{width:14%;text-align:center;white-space:nowrap}
+.sale-table th.st-br,.sale-table td.st-br{width:19%;text-align:center;white-space:nowrap}
+.sale-table th.st-min,.sale-table td.st-min{width:9%;text-align:center;font-weight:800}
+.sale-table thead th.st-min{text-align:center}
+.sale-table td.st-min.low{color:#DC2626}
+.sale-table td.st-min.ok{color:#047857}
+.sale-table td.st-min.none{color:#94A3B8;font-weight:700}
 .sale-table th.st-q,.sale-table td.st-q{width:13%;text-align:center}
 .sale-table thead th.st-bc,.sale-table thead th.st-exp,.sale-table thead th.st-br,.sale-table thead th.st-q{text-align:center}
 .sale-table .q-wrap{display:flex;align-items:center;justify-content:center;gap:5px}
@@ -1571,10 +1576,11 @@ a.row{text-decoration:none;color:inherit}
  .sale-table{min-width:0}
  .sale-table td,.sale-table thead th{font-size:9.5px;padding:5px 3px}
  .sale-table thead th{font-size:9px;white-space:normal;line-height:1.15;text-align:center}
- .sale-table .st-nm{width:31%;white-space:normal;word-break:break-word;overflow:visible;text-overflow:clip;line-height:1.3}
- .sale-table th.st-bc,.sale-table td.st-bc{width:18%;font-size:9px}
+ .sale-table .st-nm{width:27%;white-space:normal;word-break:break-word;overflow:visible;text-overflow:clip;line-height:1.3}
+ .sale-table th.st-bc,.sale-table td.st-bc{width:16%;font-size:9px}
+ .sale-table th.st-min,.sale-table td.st-min{width:9%}
  .sale-table th.st-exp,.sale-table td.st-exp{width:19%;white-space:normal;line-height:1.2}
- .sale-table th.st-br,.sale-table td.st-br{width:20%;white-space:normal;line-height:1.2}
+ .sale-table th.st-br,.sale-table td.st-br{width:18%;white-space:normal;line-height:1.2}
  .sale-table th.st-q,.sale-table td.st-q{width:12%}
  .sale-table .q-wrap{gap:0}
  .sale-table .sr-qty{width:100%;min-width:0;height:30px;font-size:11px;padding:0 2px}
