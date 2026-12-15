@@ -329,8 +329,8 @@
     html += '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
       "</div>" +
       '<div style="display:flex;gap:8px">' +
-        (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "صادر جديد</a>" : "") +
-        (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "وارد جديد</a>" : "") +
+        (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
+        (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
       "</div></div>";
 
     html += '<div class="home-date">' + dateLine + '</div>';
@@ -468,7 +468,7 @@
     var canStock = A.can("stock"), canBuy = A.can("purchases"), canSell = A.can("sales");
     var allTabs = isProdWh
       ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock], ["damages", "الهوالك", "damage", canStock]]
-      : [["items", "الأصناف", "layers", canStock], ["in", "صادر", "in", canBuy], ["out", "وارد", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
+      : [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canBuy], ["out", "صادر", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
     var tabs = allTabs.filter(function (t) { return t[3]; });
     function tabHref(t) { return "#/wh/" + w.id + "?tab=" + t[0] + (t[0] === "items" ? "&kind=" + kind : ""); }
     html += '<div class="wh-layout"><div class="wh-main">';
@@ -569,10 +569,10 @@
 
       var titles = isProdWh
         ? { in: "وارد من التصنيع", out: "صادر للمخازن", moves: "سجل حركات الإنتاج", damages: "هوالك الإنتاج" }
-        : { in: "صادر المخزن", out: "وارد المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
+        : { in: "وارد المخزن", out: "صادر المخزن", ret: "مرتجعات المخزن", moves: "سجل حركات المخزن", damages: "هوالك المخزن" };
       var adds = isProdWh
         ? { damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] }
-        : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "صادر جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "وارد جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
+        : { in: ["#/new-doc/purchase?wh=" + w.id, "plus", "وارد جديد"], out: ["#/new-doc/sale?wh=" + w.id, "plus", "صادر جديد"], ret: ["#/new-doc/ret_customer?wh=" + w.id, "ret", "مرتجع جديد"], damages: ["#/new-doc/damage?wh=" + w.id, "damage", "تسجيل هوالك"] };
       var addOk = { in: A.canEdit("purchases"), out: A.canEdit("sales"), ret: A.canEdit("sales") || A.canEdit("purchases"), damages: A.canEdit("stock") };
 
       if (tab === "moves") {
