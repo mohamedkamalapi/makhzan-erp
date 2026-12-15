@@ -1966,3 +1966,28 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
    بقت بتاخد سطر كامل تحت الصنف والكمية */
 .line-edit .field-batch{grid-column:1/-1;grid-row:auto;min-width:0}
 .line-edit .field-batch select{width:100%;min-width:0;font-size:12px;font-weight:700;text-align:start;text-align-last:start}
+
+/* ===== سجل الحركات والقوايم الداخلية: نفس مستوى تابات المخازن اللي بره ===== */
+.seg{display:inline-flex;background:transparent;padding:0;gap:6px;flex-wrap:wrap;border-radius:0}
+.seg a,.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;line-height:1.5}
+.seg a.active,.seg button.active{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(12,21,38,.18)}
+.seg a.active .num,.seg button.active .num{color:#fff;opacity:.9}
+.table th{padding:11px 12px;font-size:12px;line-height:1.45;white-space:nowrap}
+.table td{padding:11px 12px;font-size:12.5px;line-height:1.5;vertical-align:middle;white-space:normal;overflow:visible;text-overflow:clip}
+.table tbody tr:hover{background:#F6F9FF}
+.doc-grid .row{padding:12px 14px;align-items:center}
+.doc-grid .row .title{font-size:13.5px;line-height:1.5;white-space:normal;overflow:visible;text-overflow:clip}
+.doc-grid .row .sub{display:flex;gap:6px;flex-wrap:wrap;line-height:1.5}
+@media (max-width:760px){
+  .seg{gap:5px}
+  .seg a,.seg button{padding:6px 11px;font-size:12px}
+  .table th{padding:9px 10px;font-size:11.5px}
+  .table td{padding:9px 10px;font-size:12px}
+}
+
+/* كروت سجل الحركات: النص يلف بدل ما يتقطع ويتداخل */
+.doc-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.doc-grid .row{gap:12px}
+.doc-grid .row .grow{min-width:0;overflow:visible}
+.doc-grid .row .title,.doc-grid .row .sub{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}
+.doc-grid .row .end{flex:0 0 auto}
