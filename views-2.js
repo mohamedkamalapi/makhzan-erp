@@ -741,7 +741,7 @@
       /* العميل والتاريخ والفلاتر بيفضلوا مثبتين فوق وانت بتنزل في القائمة */
       html += '<div class="sale-sticky">' + fieldsHtml + '<div class="sale-filters">' +
           '<input class="input" data-role="sale-q" placeholder="ابحث بالاسم أو الباركود" autocomplete="off">' +
-          '<select class="select" data-role="sale-cat"><option value="">كل الفئات</option>' +
+          '<select class="select" data-role="sale-cat"><option value="">الكل</option>' +
             cats0.map(function (c) { return '<option value="' + esc(c) + '"' + (saleF.cat === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
           "</select>" +
           '<select class="select" data-role="sale-stock">' +
@@ -750,7 +750,7 @@
             }).join("") +
           "</select>" +
           '<select class="select" data-role="sale-exp">' +
-            [["all", "كل التواريخ"], ["dead", "منتهي"], ["30", "خلال 30 يوم"], ["60", "خلال 60 يوم"], ["90", "خلال 90 يوم"], ["120", "خلال 120 يوم"], ["none", "بدون تاريخ"]].map(function (o) {
+            [["all", "الكل"], ["dead", "منتهي"], ["30", "خلال 30 يوم"], ["60", "خلال 60 يوم"], ["90", "خلال 90 يوم"], ["120", "خلال 120 يوم"], ["none", "بدون تاريخ"]].map(function (o) {
               return '<option value="' + o[0] + '"' + (saleF.exp === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
             }).join("") +
           "</select>" +
@@ -1169,10 +1169,13 @@
       "</td>" +
       '<td class="num st-bc"><span class="bc">' + esc(bc || "—") + "</span></td>" +
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
-      '<td class="num st-min">' + (it.min > 0
-        ? '<span class="min-badge ' + (avail < it.min ? "low" : "ok") + '">' + fmt(it.min) + "</span>"
-        : '<span class="min-badge none">—</span>') + "</td>" +
-      '<td class="num st-pcs">' + fmt(avail) + "</td>" +
+      /* التنبيه: نفس كلام لوحة التحكم بالظبط (باقي كام يوم / منتهي) وبنفس اللون */
+      '<td class="num st-min">' + (function () {
+        if (!exp) return '<span class="min-badge none">—</span>';
+        var ex1 = A.expState({ exp: exp });
+        return '<span class="chip ' + ex1.cls + ' exp-chip">' + esc(ex1.label) + "</span>";
+      })() + "</td>" +
+      '<td class="num st-pcs"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
       '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, avail) + "</div></td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
       '<td class="st-left"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
