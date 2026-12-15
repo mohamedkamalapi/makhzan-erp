@@ -1582,22 +1582,46 @@
 
     var anyBatch = doc.lines.some(function (l) { var it0 = A.itemById(l.item); return !!((l.batch || (it0 && it0.batch))); });
     var cols = ["#"];
-    if (show("name")) cols.push("الصنف");
-    cols.push("المخزن");
+    if (show("name")) cols.push("اسم الصنف");
+    cols.push("باركود الصنف");
+    cols.push("تاريخ الانتهاء");
     cols.push("الكمية");
-    cols.push("الوحدة");
-    if (anyBatch) cols.push("الباتش");
 
+    /* الباركود: باركود الصنف نفسه؛ لو الخانة فاضية بنقرا الرقم اللي هو كاتبه في آخر اسم الصنف.
+       مش بنستخدم كود البرنامج، ومش بنغيّر أي بيانات. */
+    var barcodeOf = function (it) {
+      if (!it) return "";
+      if (it.barcode) return it.barcode;
+      var m = String(it.name || "").match(/(\d{3,})\s*$/);
+      return m ? m[1] : "";
+    };
+    /* تاريخ الانتهاء: تاريخ السطر لو محفوظ، وإلا تاريخ الباتش اللي الحركة شايلاه، وإلا تاريخ الصنف */
+    var expCache = {};
+    var expOf = function (l, it) {
+      if (l && l.pexp) return l.pexp;
+      if (l && l.batch) {
+        var k = l.item + "|" + A.lineWh(doc, l);
+        if (!(k in expCache)) {
+          var b = A.batchInfo(l.item, A.lineWh(doc, l)).filter(function (x) { return x.batch === l.batch; })[0];
+          expCache[k] = (b && b.pexp) || "";
+        }
+        if (expCache[k]) return expCache[k];
+      }
+      return (it && it.exp) || "";
+    };
     var rowOf = function (l, i) {
       var it = A.itemById(l.item);
       var u = it ? A.uomOf(it) : { on: false, ppu: 1, label: function () { return "قطعة"; } };
       var uq = u.on ? (l.uq != null ? l.uq : l.qty / u.ppu) : l.qty;
       var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
       if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "—") + "</td>");
-      cells.push("<td class='c'>" + esc((A.whById(A.lineWh(doc, l)) || {}).name || "—") + "</td>");
-      cells.push("<td class='c b n'>" + fmt(uq) + "</td>");
-      cells.push("<td class='c'>" + esc(u.label(uq)) + "</td>");
-      if (anyBatch) cells.push("<td class='c n'>" + esc(l.batch || (it && it.batch) || "") + "</td>");
+      cells.push("<td class='c n'>" + esc(barcodeOf(it)) + "</td>");
+      var expv = expOf(l, it);
+      cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
+      var br = it ? A.parts(it, l.qty) : null;
+      var bits = br ? [br.cartons ? fmt(br.cartons) + " كرتونة" : "", br.boxes ? fmt(br.boxes) + " علبة" : "", br.pieces ? fmt(br.pieces) + " قطعة" : ""].filter(Boolean).join(" · ") : fmt(l.qty) + " قطعة";
+      var hasConv = !!(br && (br.cartons || br.boxes));
+      cells.push("<td class='c'><b class='n'>" + fmt(l.qty) + "</b>" + (hasConv ? "<div class='inv-br'>" + esc(bits) + "</div>" : "") + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
     };
 
@@ -1619,7 +1643,7 @@
       cols: cols, rows: rows, groups: groups, total: fmt(totQty) + " قطعة",
       sign: show("sign") ? ["أمين المخازن", "المراجع", "المستلم"] : [],
       footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.plainWhen(doc) + (doc.by ? " · " + esc(doc.by) : ""),
-      perPage: 8
+      perPage: 999
     };
   };
 
