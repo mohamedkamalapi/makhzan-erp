@@ -715,13 +715,16 @@
     /* العنوان بنفس كلمة الشاشة اللي هو واقف فيها: الصادر جواه «صادر جديد»، والوارد جواه «وارد جديد» */
     var title = type === "purchase" ? "وارد جديد" : type === "sale" ? "صادر جديد" : "تسجيل " + meta.full;
     var code = "يتحدد عند الحفظ";
-    var html = '<div class="page-head"><div class="ttl">' +
-      '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "sale" ? "out" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
-      "<h1>" + title + "</h1></div>" +
-      "</div>";
+    /* الصادر: مفيش «رجوع» مكرر (السهم اللي فوق كفاية) والصفحة بتبدأ أعلى */
+    var headHtml = type === "sale"
+      ? '<div class="page-head sale-head"><div class="ttl"><h1>' + title + "</h1></div></div>"
+      : '<div class="page-head"><div class="ttl">' +
+        '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
+        "<h1>" + title + "</h1></div></div>";
+    var html = headHtml;
 
     html += '<form data-form="doc-save">';
-    html += '<div class="card pad doc-fields"><div class="row-3">' +
+    var fieldsHtml = '<div class="card pad doc-fields"><div class="row-3">' +
       (type === "damage"
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
         : isProdOut ? destField() : partyField(type)) +
@@ -735,10 +738,8 @@
         var nm = A.catName(c);
         if (nm && cats0.indexOf(nm) < 0) cats0.push(nm);
       });
-      html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2><span class="spacer"></span>' +
-        '<span class="chip line num" id="sale-count">' + fmt(draft.lines.filter(function (x) { return x.item && x.qty > 0; }).length) + "</span></div>" +
-        '<div class="card-body">' +
-        '<div class="sale-filters">' +
+      /* العميل والتاريخ والفلاتر بيفضلوا مثبتين فوق وانت بتنزل في القائمة */
+      html += '<div class="sale-sticky">' + fieldsHtml + '<div class="sale-filters">' +
           '<input class="input" data-role="sale-q" placeholder="ابحث بالاسم أو الباركود" autocomplete="off">' +
           '<select class="select" data-role="sale-cat"><option value="">كل الفئات</option>' +
             cats0.map(function (c) { return '<option value="' + esc(c) + '"' + (saleF.cat === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
@@ -748,10 +749,19 @@
               return '<option value="' + o[0] + '"' + (saleF.stock === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
             }).join("") +
           "</select>" +
-        "</div>" +
+          '<select class="select" data-role="sale-exp">' +
+            [["all", "كل التواريخ"], ["dead", "منتهي"], ["30", "خلال 30 يوم"], ["60", "خلال 60 يوم"], ["90", "خلال 90 يوم"], ["120", "خلال 120 يوم"], ["none", "بدون تاريخ"]].map(function (o) {
+              return '<option value="' + o[0] + '"' + (saleF.exp === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+            }).join("") +
+          "</select>" +
+        "</div></div>" +
+        '<div class="card" style="margin-top:10px"><div class="card-head"><h2>الأصناف</h2><span class="spacer"></span>' +
+        '<span class="chip line num" id="sale-count">' + fmt(draft.lines.filter(function (x) { return x.item && x.qty > 0; }).length) + "</span></div>" +
+        '<div class="card-body">' +
         '<div class="sale-list" id="sale-list">' + saleListHTML() + "</div>" +
         '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
     } else {
+      html += fieldsHtml;
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
         '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
         '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف" + "</button></div>" +
@@ -1120,7 +1130,7 @@
   }
 
   /* ---------- شاشة الصادر: كل الأصناف تحت بعض وكل واحد قدامه خانة كمية ---------- */
-  var saleF = { q: "", cat: "", stock: "all" };
+  var saleF = { q: "", cat: "", stock: "all", exp: "all" };
   function saleLineOf(id) {
     for (var i = 0; i < draft.lines.length; i++) if (draft.lines[i].item === id) return draft.lines[i];
     return null;
@@ -1162,6 +1172,7 @@
       '<td class="num st-min">' + (it.min > 0
         ? '<span class="min-badge ' + (avail < it.min ? "low" : "ok") + '">' + fmt(it.min) + "</span>"
         : '<span class="min-badge none">—</span>') + "</td>" +
+      '<td class="num st-pcs">' + fmt(avail) + "</td>" +
       '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, avail) + "</div></td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
       '<td class="st-left"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
@@ -1174,6 +1185,16 @@
       if (saleF.stock === "has" && !(st > 0)) return false;
       if (saleF.stock === "none" && st > 0) return false;
       if (saleF.cat && !A.catPass(it, saleF.cat)) return false;
+      /* فلتر التواريخ: منتهي / خلال 30-120 يوم / بدون تاريخ */
+      if (saleF.exp && saleF.exp !== "all") {
+        if (saleF.exp === "none") { if (it.exp) return false; }
+        else if (!it.exp) return false;
+        else {
+          var dd = A.daysLeft(it.exp);
+          if (saleF.exp === "dead") { if (dd >= 0) return false; }
+          else if (!(dd >= 0 && dd <= Number(saleF.exp))) return false;
+        }
+      }
       if (t && (String(it.name) + " " + String(it.code || "") + " " + String(it.barcode || "")).toLowerCase().indexOf(t) < 0) return false;
       return true;
     });
@@ -1181,12 +1202,16 @@
     /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
       '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
-      '<th class="st-min">التنبيه</th><th class="st-br">الموجود</th><th class="st-q">الكمية</th><th class="st-left">المتبقي</th></tr></thead><tbody>' +
+      '<th class="st-min">التنبيه</th><th class="st-pcs">الكمية بالقطع</th><th class="st-br">تفصيلي</th>' +
+      '<th class="st-q">الكمية</th><th class="st-left">تفصيلي بعد</th></tr></thead><tbody>' +
       items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
     var box = document.getElementById("sale-list");
     if (!box) return;
+    /* ارتفاع البلوك المثبت فوق: عناوين الأعمدة بتثبت تحته بالظبط */
+    var sticky0 = document.querySelector(".sale-sticky");
+    if (sticky0) document.documentElement.style.setProperty("--sale-stick-h", sticky0.offsetHeight + "px");
     box.addEventListener("input", function (e) {
       var el = e.target;
       if (el.getAttribute("data-role") !== "sale-qty") return;
@@ -1214,6 +1239,8 @@
     if (c) c.addEventListener("change", function () { saleF.cat = c.value; box.innerHTML = saleListHTML(); });
     var st = document.querySelector("[data-role=sale-stock]");
     if (st) st.addEventListener("change", function () { saleF.stock = st.value; box.innerHTML = saleListHTML(); });
+    var ex = document.querySelector("[data-role=sale-exp]");
+    if (ex) ex.addEventListener("change", function () { saleF.exp = ex.value; box.innerHTML = saleListHTML(); });
   }
 
   function docAfter() {
