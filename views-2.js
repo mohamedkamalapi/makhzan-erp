@@ -1204,6 +1204,8 @@
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
       /* التنبيه: نفس كلام لوحة التحكم بالظبط (باقي كام يوم / منتهي) وبنفس اللون */
       '<td class="num st-min">' + (function () {
+        /* صف رصيده صفر: «بدون رصيد» بدل تنبيه انتهاء، عشان الشاشة واللوحة يقولوا نفس المعنى */
+        if (!(avail > 0)) return '<span class="chip line exp-chip no-stock">بدون رصيد</span>';
         if (!exp) return '<span class="min-badge none">—</span>';
         var ex1 = A.expState({ exp: exp });
         return '<span class="chip ' + ex1.cls + ' exp-chip">' + esc(ex1.label) + "</span>";
