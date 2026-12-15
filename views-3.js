@@ -1585,7 +1585,10 @@
     if (show("name")) cols.push("اسم الصنف");
     cols.push("باركود الصنف");
     cols.push("تاريخ الانتهاء");
-    cols.push("الكمية");
+    /* الكمية بتتقسم على تلات عواميد: كرتونة / علبة / قطعة */
+    cols.push("كرتونة");
+    cols.push("علبة");
+    cols.push("قطعة");
 
     /* الباركود: باركود الصنف نفسه؛ لو الخانة فاضية بنقرا الرقم اللي هو كاتبه في آخر اسم الصنف.
        مش بنستخدم كود البرنامج، ومش بنغيّر أي بيانات. */
@@ -1618,10 +1621,10 @@
       cells.push("<td class='c n'>" + esc(barcodeOf(it)) + "</td>");
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
-      var br = it ? A.parts(it, l.qty) : null;
-      var bits = br ? [br.cartons ? fmt(br.cartons) + " كرتونة" : "", br.boxes ? fmt(br.boxes) + " علبة" : "", br.pieces ? fmt(br.pieces) + " قطعة" : ""].filter(Boolean).join(" · ") : fmt(l.qty) + " قطعة";
-      var hasConv = !!(br && (br.cartons || br.boxes));
-      cells.push("<td class='c'><b class='n'>" + fmt(l.qty) + "</b>" + (hasConv ? "<div class='inv-br'>" + esc(bits) + "</div>" : "") + "</td>");
+      var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
+      cells.push("<td class='c n'>" + fmt(br.cartons) + "</td>");
+      cells.push("<td class='c n'>" + fmt(br.boxes) + "</td>");
+      cells.push("<td class='c n b'>" + fmt(br.pieces) + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
     };
 
