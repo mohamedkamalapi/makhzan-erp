@@ -375,32 +375,32 @@
 
   /* purchases */
   V.purchases = function (r) {
-    if (!A.can("purchases")) return { html: A.shell("غير متاح", "", denied("الصادر مش ضمن صلاحياتك")) };
+    if (!A.can("purchases")) return { html: A.shell("غير متاح", "", denied("الوارد مش ضمن صلاحياتك")) };
     var tab = r.tab || "suppliers";
-    var html = '<div class="page-head"><div class="ttl"><h1>إدارة الوارد</h1><p>الموردين والصادر والمرتجعات</p></div>' +
-      (A.canEdit("purchases") ? '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "مستند صادر</a></div>" : "") + "</div>";
+    var html = '<div class="page-head"><div class="ttl"><h1>إدارة الوارد</h1><p>الموردين والوارد والمرتجعات</p></div>' +
+      (A.canEdit("purchases") ? '<div><a class="btn primary" href="#/new-doc/purchase">' + icon("plus") + "مستند وارد</a></div>" : "") + "</div>";
     html += '<div class="seg" style="margin-bottom:16px">' +
       segLink("#/purchases/suppliers", "الموردين", tab === "suppliers") +
-      segLink("#/purchases/in", "الصادر", tab === "in") +
+      segLink("#/purchases/in", "الوارد", tab === "in") +
       segLink("#/purchases/returns", "مرتجع موردين", tab === "returns") + "</div>";
     if (tab === "suppliers") html += partiesView("supplier");
-    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش مستندات صادر") + "</div>";
+    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش مستندات وارد") + "</div>";
     else html += '<div class="card"><div class="card-head"><h2>مرتجع موردين</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_supplier">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_supplier"), "مفيش مرتجعات") + "</div>";
     return { html: A.shell("إدارة الوارد", "", html) };
   };
 
   /* sales */
   V.sales = function (r) {
-    if (!A.can("sales")) return { html: A.shell("غير متاح", "", denied("الوارد مش ضمن صلاحياتك")) };
+    if (!A.can("sales")) return { html: A.shell("غير متاح", "", denied("الصادر مش ضمن صلاحياتك")) };
     var tab = r.tab || "customers";
-    var html = '<div class="page-head"><div class="ttl"><h1>إدارة الصادر</h1><p>العملاء والوارد ومرتجعات العملاء</p></div>' +
-      (A.canEdit("sales") ? '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "مستند وارد</a></div>" : "") + "</div>";
+    var html = '<div class="page-head"><div class="ttl"><h1>إدارة الصادر</h1><p>العملاء والصادر ومرتجعات العملاء</p></div>' +
+      (A.canEdit("sales") ? '<div><a class="btn primary" href="#/new-doc/sale">' + icon("plus") + "مستند صادر</a></div>" : "") + "</div>";
     html += '<div class="seg" style="margin-bottom:16px">' +
       segLink("#/sales/customers", "العملاء", tab === "customers") +
-      segLink("#/sales/out", "الوارد", tab === "out") +
+      segLink("#/sales/out", "الصادر", tab === "out") +
       segLink("#/sales/returns", "مرتجع عملاء", tab === "returns") + "</div>";
     if (tab === "customers") html += partiesView("customer");
-    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش مستندات وارد") + "</div>";
+    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش مستندات صادر") + "</div>";
     else html += '<div class="card"><div class="card-head"><h2>مرتجع عملاء</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_customer">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_customer"), "مفيش مرتجعات") + "</div>";
     return { html: A.shell("إدارة الصادر", "", html) };
   };
@@ -702,7 +702,8 @@
   function docForm(meta) {
     var type = draft.type;
     var isProdOut = type === "sale" && draft.wh === "wprod";
-    var title = "تسجيل " + meta.full;
+    /* العنوان بنفس كلمة الشاشة اللي هو واقف فيها: الصادر جواه «صادر جديد»، والوارد جواه «وارد جديد» */
+    var title = type === "purchase" ? "وارد جديد" : type === "sale" ? "صادر جديد" : "تسجيل " + meta.full;
     var code = "يتحدد عند الحفظ";
     var html = '<div class="page-head"><div class="ttl">' +
       '<a class="back-link" href="#/wh/' + draft.wh + '?tab=' + (type === "purchase" ? "in" : type === "sale" ? "out" : type === "damage" ? "damages" : "ret") + '" data-nav>' + icon("arrowRight") + "رجوع</a>" +
