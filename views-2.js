@@ -1157,7 +1157,7 @@
         (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
           bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
       "</td>" +
-      '<td class="num st-bc">' + esc(bc || "—") + "</td>" +
+      '<td class="num st-bc"><span class="bc">' + esc(bc || "—") + "</span></td>" +
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
       '<td class="num st-min">' + (it.min > 0
         ? '<span class="min-badge ' + (avail < it.min ? "low" : "ok") + '">' + fmt(it.min) + "</span>"
