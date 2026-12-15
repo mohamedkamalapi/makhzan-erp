@@ -719,7 +719,7 @@
   function catName(c) { return typeof c === "string" ? c : c.name; }
 
   /* permissions */
-  var SECTIONS = [["stock", "المخزون"], ["purchases", "الصادر"], ["sales", "الوارد"], ["accounting", "الحسابات"], ["settings", "الإعدادات"]];
+  var SECTIONS = [["stock", "المخزون"], ["purchases", "الوارد"], ["sales", "الصادر"], ["accounting", "الحسابات"], ["settings", "الإعدادات"]];
   function secLevel(u, key) {
     if (!u) return "none";
     if (u.role === "owner") return "edit";
@@ -1427,7 +1427,7 @@
     var canStock = can("stock"), canBuy = can("purchases"), canSell = can("sales");
     var defs = w.prod
       ? [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canStock], ["out", "صادر", "out", canStock], ["moves", "سجل الحركات", "list", canStock], ["count", "الجرد", "check", canStock], ["damages", "الهوالك", "damage", canStock]]
-      : [["items", "الأصناف", "layers", canStock], ["in", "صادر", "in", canBuy], ["out", "وارد", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
+      : [["items", "الأصناف", "layers", canStock], ["in", "وارد", "in", canBuy], ["out", "صادر", "out", canSell], ["ret", "مرتجعات", "ret", canBuy || canSell], ["moves", "سجل الحركات", "list", canStock || canBuy || canSell], ["damages", "هوالك", "damage", canStock], ["count", "الجرد", "check", canStock]];
     return defs.filter(function (t) { return t[3]; });
   }
   function whChildren(w, active) {
