@@ -665,14 +665,24 @@
       '<div class="pick-list" data-role="party-list"></div></div>' +
       "</div>";
   }
+  /* بحث الأطراف: بيوحّد الحروف العربية (أ/إ/آ = ا، ى = ي، ة = ه، ؤ = و، ئ = ي) وبيشيل التشكيل،
+     عشان الاسم يتلاقى لو اتكتب بأي شكل أو لو كتب جزء منه */
+  function arNorm(v) {
+    return String(v || "")
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ـ/g, "")
+      .toLowerCase().trim();
+  }
   function partyPickList(term) {
     var box = document.querySelector('[data-role="party-list"]');
     if (!box) return;
     var kind = partyKindOf(draft.type);
-    var t = (term || "").trim().toLowerCase();
+    var t = arNorm(term);
     var hits = visibleParties(kind).filter(function (p) {
-      return !t || (p.name + " " + (p.phone || "")).toLowerCase().indexOf(t) > -1;
-    }).slice(0, 8);
+      if (!t) return true;
+      return arNorm(p.name).indexOf(t) > -1 || String(p.phone || "").replace(/\s/g, "").indexOf(t.replace(/\s/g, "")) > -1;
+    }).slice(0, 12);
     box.innerHTML = hits.length ? hits.map(function (p) {
       return '<button type="button" class="pick-row" data-act="party-pick" data-id="' + p.id + '">' +
         '<span class="pick-name">' + esc(p.name) + '</span><span class="pick-code num">' + esc(p.phone || "") + "</span></button>";
@@ -733,8 +743,11 @@
           '<select class="select" data-role="sale-cat"><option value="">كل الفئات</option>' +
             cats0.map(function (c) { return '<option value="' + esc(c) + '"' + (saleF.cat === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
           "</select>" +
-          '<div class="seg sale-stock"><a href="#" data-act="sale-stock" data-v="has" class="' + (saleF.stock === "has" ? "active" : "") + '">في رصيده</a>' +
-            '<a href="#" data-act="sale-stock" data-v="none" class="' + (saleF.stock === "none" ? "active" : "") + '">مفيهوش رصيد</a></div>' +
+          '<select class="select" data-role="sale-stock">' +
+            [["has", "اللي له رصيد"], ["all", "كل الأصناف"], ["none", "اللي مفيهوش رصيد"]].map(function (o) {
+              return '<option value="' + o[0] + '"' + (saleF.stock === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+            }).join("") +
+          "</select>" +
         "</div>" +
         '<div class="sale-list" id="sale-list">' + saleListHTML() + "</div>" +
         '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
@@ -1135,13 +1148,23 @@
     var u = A.uomOf(it);
     var br = A.parts(it, avail);
     var bts = A.batchInfo(it.id, draft.wh).filter(function (b) { return b.qty > 0; });
+    var selB = l && l.batch ? bts.filter(function (b) { return b.batch === l.batch; })[0] : null;
+    var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
+    var exp = (selB && selB.pexp) || it.exp || "";
+    var bits = fmt(br.cartons) + " كرتونة · " + fmt(br.boxes) + " علبة · " + fmt(br.pieces) + " قطعة";
     return '<div class="sale-row' + (q > 0 ? " on" : "") + '" data-id="' + esc(it.id) + '">' +
-      '<div class="sr-main"><div class="sr-nm">' + esc(it.name) + "</div>" +
-        '<div class="sr-sub"><span class="num">' + esc(it.code || "") + '</span><span class="num">متاح ' + fmt(avail) + "</span>" +
-        '<span class="dim">' + (br.cartons ? fmt(br.cartons) + " كرتونة · " : "") + (br.boxes ? fmt(br.boxes) + " علبة · " : "") + fmt(br.pieces) + " قطعة</span></div></div>" +
+      '<div class="sr-main">' +
+        '<div class="sr-nm">' + esc(it.name) + "</div>" +
+        '<div class="sr-meta">' +
+          '<span class="num"><i>باركود</i> ' + esc(bc || "—") + "</span>" +
+          '<span class="num"><i>انتهاء</i> ' + esc(exp ? A.fmtDate(exp) : "—") + "</span>" +
+          '<span class="num sr-av"><i>متاح</i> <b>' + fmt(avail) + "</b></span>" +
+          '<span class="sr-br num">' + esc(bits) + "</span>" +
+        "</div>" +
+      "</div>" +
       (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
         bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
-      '<input class="input num sr-qty" type="number" min="0" step="1" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0">' +
+      '<input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0">' +
       '<span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span>" +
       "</div>";
   }
@@ -1151,6 +1174,7 @@
       var st = A.stockOf(it.id, draft.wh);
       if (saleF.stock === "has" && !(st > 0)) return false;
       if (saleF.stock === "none" && st > 0) return false;
+      /* «كل الأصناف»: مفيش فلتر رصيد خالص */
       if (saleF.cat && !A.catPass(it, saleF.cat)) return false;
       if (t && (String(it.name) + " " + String(it.code || "") + " " + String(it.barcode || "")).toLowerCase().indexOf(t) < 0) return false;
       return true;
@@ -1177,14 +1201,8 @@
     if (q) q.addEventListener("input", function () { saleF.q = q.value; box.innerHTML = saleListHTML(); });
     var c = document.querySelector("[data-role=sale-cat]");
     if (c) c.addEventListener("change", function () { saleF.cat = c.value; box.innerHTML = saleListHTML(); });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-act=sale-stock]"), function (a) {
-      a.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        saleF.stock = a.getAttribute("data-v");
-        Array.prototype.forEach.call(document.querySelectorAll("[data-act=sale-stock]"), function (x) { x.classList.toggle("active", x === a); });
-        box.innerHTML = saleListHTML();
-      });
-    });
+    var st = document.querySelector("[data-role=sale-stock]");
+    if (st) st.addEventListener("change", function () { saleF.stock = st.value; box.innerHTML = saleListHTML(); });
   }
 
   function docAfter() {
