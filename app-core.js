@@ -661,13 +661,21 @@
     var d = daysLeft(item.exp);
     var T = expiryLimits();
     var W = expiryWarnDays();
-    var lbl = "باقي " + d + " يوم";
+    var lbl = "باقي " + dayWord(d);
     if (d < 0) return { tone: "red", label: "منتهي", cls: "dead", days: d };
     if (d <= W) return { tone: "orange", label: lbl, cls: "warn", days: d };
     if (d <= T[2]) return { tone: "orange", label: lbl, cls: "deep", days: d };
     if (d <= T[1]) return { tone: "orange", label: lbl, cls: "orange", days: d };
     if (d <= T[0]) return { tone: "green", label: lbl, cls: "lime", days: d };
-    return { tone: "green", label: "سليم · " + d + " يوم", cls: "green", days: d };
+    return { tone: "green", label: "سليم · " + dayWord(d), cls: "green", days: d };
+  }
+  /* عربي مظبوط: يوم / يومين / 3 أيام / 102 يوم */
+  function dayWord(d) {
+    var n = Math.abs(parseInt(d, 10) || 0);
+    if (n === 1) return "يوم";
+    if (n === 2) return "يومين";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يوم";
   }
   var __dtSeq = 0;
   function fmtDMY(iso) {
