@@ -1589,6 +1589,8 @@
     cols.push("كرتونة");
     cols.push("علبة");
     cols.push("قطعة");
+    /* إجمالي قطع السطر: كرتونة × تعبئة + علبة × قطع العلبة + قطعة */
+    cols.push("الكمية (قطعة)");
     cols.push("التنبيه");
 
     /* الباركود: باركود الصنف نفسه؛ لو الخانة فاضية بنقرا الرقم اللي هو كاتبه في آخر اسم الصنف.
@@ -1626,6 +1628,7 @@
       cells.push("<td class='c n'>" + fmt(br.cartons) + "</td>");
       cells.push("<td class='c n'>" + fmt(br.boxes) + "</td>");
       cells.push("<td class='c n b'>" + fmt(br.pieces) + "</td>");
+      cells.push("<td class='c n b'>" + fmt(l.qty) + "</td>");
       /* عمود التنبيه: نفس كلام لوحة التحكم (باقي كام يوم / منتهي) بدل رقم الحد الأدنى */
       var expLbl = "—";
       if (expv) { var exv = A.expState({ exp: expv }); expLbl = exv.label; }
