@@ -1589,6 +1589,7 @@
     cols.push("كرتونة");
     cols.push("علبة");
     cols.push("قطعة");
+    cols.push("التنبيه");
 
     /* الباركود: باركود الصنف نفسه؛ لو الخانة فاضية بنقرا الرقم اللي هو كاتبه في آخر اسم الصنف.
        مش بنستخدم كود البرنامج، ومش بنغيّر أي بيانات. */
@@ -1625,6 +1626,10 @@
       cells.push("<td class='c n'>" + fmt(br.cartons) + "</td>");
       cells.push("<td class='c n'>" + fmt(br.boxes) + "</td>");
       cells.push("<td class='c n b'>" + fmt(br.pieces) + "</td>");
+      /* عمود التنبيه: الحد الأدنى المخزّن على الصنف، وبيتلوّن أحمر لو الرصيد أقل منه */
+      var mn = it ? Number(it.min || 0) : 0;
+      var below = mn > 0 && A.stockOf(l.item, A.lineWh(doc, l)) < mn;
+      cells.push("<td class='c n" + (mn > 0 ? (below ? " min-low" : " min-ok") : " min-none") + "'>" + (mn > 0 ? fmt(mn) : "—") + "</td>");
       return "<tr>" + cells.join("") + "</tr>";
     };
 
