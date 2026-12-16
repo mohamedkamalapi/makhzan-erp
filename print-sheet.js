@@ -67,6 +67,31 @@
       })
       .catch(function () { return ""; });
   }
+  /* الخطوط جوه ورقة الطباعة نفسها: الإطار بيتكتب لوحده فمش شايف @font-face بتاع الموقع،
+     ومن غيرها الموبايل بيطبع بخط تاني (وأحياناً بيعكس العربي) */
+  var FONT_CSS = "";
+  var FONT_P = null;
+  function primeFonts() {
+    if (FONT_P) return FONT_P;
+    var fams = [[400, "almarai-400-arabic.woff2"], [700, "almarai-700-arabic.woff2"], [800, "almarai-800-arabic.woff2"]];
+    FONT_P = Promise.all(fams.map(function (f) {
+      return fetch(f[1], { cache: "force-cache" })
+        .then(function (r) { if (!r.ok) throw new Error("font " + r.status); return r.blob(); })
+        .then(function (b) {
+          return new Promise(function (res) {
+            var fr = new FileReader();
+            fr.onload = function () {
+              res("@font-face{font-family:'Almarai';font-weight:" + f[0] + ";font-style:normal;font-display:block;src:url(" + fr.result + ") format('woff2')}");
+            };
+            fr.onerror = function () { res(""); };
+            fr.readAsDataURL(b);
+          });
+        })
+        .catch(function () { return ""; });
+    })).then(function (parts) { FONT_CSS = parts.join(""); return FONT_CSS; });
+    return FONT_P;
+  }
+
   function logoImg() {
     return '<img class="inv-logo-img" src="' + (LOGO_URI || "logo-mark.png") + '" width="42" height="42" alt="" ' +
       'style="width:42px;height:42px;object-fit:contain;display:block">';
@@ -129,6 +154,10 @@
 
   /* الطباعة الحقيقية: بنطبع الورقة لوحدها في إطار مخفي، من غير أي حاجة من الشاشة */
   function realPrint(o) {
+    var go = function () { realPrintNow(o); };
+    primeFonts().then(go).catch(go);
+  }
+  function realPrintNow(o) {
     var html = window.PS.html(o);
     var fr = document.createElement("iframe");
     fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
@@ -173,7 +202,7 @@
     body: build,
     html: function (o) {
       return "<!doctype html><html dir='rtl' lang='ar'><head><meta charset='utf-8'><title>" + (o.docTitle || o.title || "") +
-        "</title><style>" + css(o.landscape) + "</style></head><body>" + build(o) + "</body></html>";
+        "</title><style>" + FONT_CSS + css(o.landscape) + "</style></head><body>" + build(o) + "</body></html>";
     },
     print: function (o) { preview(o); },
     preview: preview,
@@ -181,7 +210,10 @@
     logoImg: logoImg,
     logo: function () { return LOGO_URI || logoImg(); },
     logoData: function () { return LOGO_URI; },
+    fonts: primeFonts,
+    fontCss: function () { return FONT_CSS; },
     logoPromise: primeLogo
   };
   try { primeLogo(); } catch (e) {}
+  try { primeFonts(); } catch (e) {}
 })();
