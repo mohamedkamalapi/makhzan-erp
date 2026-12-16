@@ -2001,4 +2001,29 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
   .inv-blocks{font-size:9.5px;gap:4px}
   .inv-head,.inv-title{font-size:15px}
   .inv-foot{font-size:8.5px}
+}
+
+/* ---------- الفون: قايمة الفلاتر بشكل البرنامج (مش قايمة النظام) ---------- */
+.mz-sel{position:relative;display:inline-flex;flex:0 0 auto;max-width:100%;min-width:0}
+.mz-sel>select{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;border:0;padding:0;margin:0;appearance:none}
+.mz-sel>button.mz-sel-btn{font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.mz-sel>button.mz-sel-btn::after{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;opacity:.5;flex:0 0 auto}
+.mz-sheet-wrap{position:fixed;inset:0;z-index:9999;background:rgba(12,21,38,.42);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .16s ease}
+.mz-sheet-wrap.on{opacity:1}
+.mz-sheet{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;box-shadow:0 -14px 44px rgba(12,21,38,.24);padding:10px 10px calc(14px + env(safe-area-inset-bottom));max-height:72vh;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(14px);transition:transform .18s ease}
+.mz-sheet-wrap.on .mz-sheet{transform:none}
+.mz-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:#fff;border:0;border-radius:13px;padding:14px 14px;font-family:inherit;font-size:15px;font-weight:700;color:var(--ink);text-align:right;cursor:pointer;line-height:1.5}
+.mz-opt+.mz-opt{box-shadow:inset 0 1px 0 var(--line-2)}
+.mz-opt.on{background:var(--brand-soft);color:var(--brand-ink)}
+.mz-chk{display:inline-flex;color:var(--brand);flex:0 0 auto}
+.mz-chk svg{width:17px;height:17px}
+
+/* ---------- الفون: زراير الوارد/الصادر والتاريخ فوق وشمال شوية ---------- */
+@media (max-width:640px){
+  .home-sticky{padding:7px 0 6px}
+  .home-sticky .page-head{margin-bottom:0;align-items:center;gap:8px;row-gap:2px}
+  .home-sticky .page-head .ttl{min-width:0;flex:1 1 auto}
+  .home-sticky .page-head>div:last-child{width:100%;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
+  .home-sticky .page-head .btn{height:33px;padding:0 11px;font-size:12px;border-radius:11px}
+  .home-date{text-align:left;margin:2px 0 9px;font-size:13px;padding-left:2px;line-height:1.3}
   }
