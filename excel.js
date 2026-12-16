@@ -419,13 +419,49 @@
     var nm = String(wh.name || wh.short || "\u0627\u0644\u0645\u062e\u0632\u0646").replace(/\s+/g, "-");
     return "\u062c\u0631\u062f-" + nm + "-" + A.todayISO() + ".pdf";
   }
+  function loadFontCss() {
+    if (window.PS && window.PS.fonts) return window.PS.fonts().catch(function () { return ""; });
+    return Promise.resolve("");
+  }
+
+  /* الورقة بتترسم بمحرّك المتصفح نفسه (SVG + foreignObject) وبعدين تتحوّل صورة:
+     كده العربي بيتوصل ويتظبط اتجاهه زي الشاشة بالظبط، بدل ما html2canvas يبعكسه */
+  function rasterSheet(sheet, cssText, fontCss) {
+    return new Promise(function (res, rej) {
+      var W = 794;
+      var h = Math.ceil(sheet.getBoundingClientRect().height || 0);
+      if (!h) return rej(new Error("empty sheet"));
+      var box = document.createElement("div");
+      box.setAttribute("style", "width:" + W + "px;background:#fff;direction:rtl;font-family:Almarai,sans-serif");
+      var st = document.createElement("style");
+      st.textContent = fontCss + cssText;
+      box.appendChild(st);
+      box.appendChild(sheet.cloneNode(true));
+      var xml = new XMLSerializer().serializeToString(box);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '">' +
+        '<foreignObject x="0" y="0" width="100%" height="100%">' + xml + "</foreignObject></svg>";
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var S = 2, cv = document.createElement("canvas");
+          cv.width = W * S; cv.height = Math.round(h * S);
+          var cx = cv.getContext("2d");
+          cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.scale(S, S); cx.drawImage(img, 0, 0, W, h);
+          cv.toDataURL("image/png"); /* لو الـcanvas اتلوّث هيرمي هنا */
+          res(cv);
+        } catch (e) { rej(e); }
+      };
+      img.onerror = function () { rej(new Error("raster")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+
   function saveSheetPdf(o, filename) {
     A.toast("\u0628\u0646\u062c\u0647\u0632 \u0627\u0644\u0640PDF...", "ok");
     loadPdfLib().then(function () {
       var html = window.PS.html(o);
       var body = html.replace(/^[\s\S]*<body>/i, "").replace(/<\/body>[\s\S]*$/i, "");
-      /* الورقة نفسها لازم تفضل في التدفق العادي (static):
-         html2canvas اللي في المكتبة بيرجّع ارتفاع صفر لأي عنصر متحدد الموضع */
       var wrap = document.createElement("div");
       wrap.style.cssText = "position:absolute;top:0;left:-99999px;width:794px";
       var host = document.createElement("div");
@@ -443,27 +479,33 @@
         html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false },
         jsPDF: { unit: "mm", format: "a4", orientation: land ? "l" : "p" }
       };
-      /* صفحة لكل ورقة بالظبط: بنصوّر كل ورقة لوحدها وبعدين نحطها في صفحتها */
       var probe = document.createElement("div");
       probe.style.cssText = "width:10px;height:10px";
       wrap.appendChild(probe);
       var w0 = window.html2pdf().set(cfg).from(probe);
       var pdf = null;
-      return w0.toPdf().then(function () {
+      var sheetCss = window.PS.css(o.landscape);
+      var fontReady = loadFontCss();
+      var logoReady = (window.PS.logoPromise ? window.PS.logoPromise() : Promise.resolve(""));
+      return Promise.all([w0.toPdf(), fontReady, logoReady]).then(function (r) {
         pdf = w0.prop.pdf;
+        var fontCss = r[1] || "";
         try { pdf.deletePage(1); } catch (e) {}
         probe.remove();
         var chain = Promise.resolve();
         sheets.forEach(function (sh) {
           chain = chain.then(function () {
-            var w = window.html2pdf().set(cfg).from(sh);
-            return w.toCanvas().then(function () {
-              var cv = w.prop.canvas;
+            var put = function (cv) {
               var img = cv.toDataURL("image/jpeg", 0.96);
               pdf.addPage();
               var ww = pw, hh = cv.height * pw / cv.width;
               if (hh > ph) { hh = ph; ww = cv.width * ph / cv.height; }
               pdf.addImage(img, "JPEG", (pw - ww) / 2, 0, ww, hh);
+            };
+            return rasterSheet(sh, sheetCss, fontCss).then(put).catch(function () {
+              /* لو الرسم بـSVG فشل على جهاز معيّن، نرجع للطريقة القديمة بدل ما نقف */
+              var w = window.html2pdf().set(cfg).from(sh);
+              return w.toCanvas().then(function () { put(w.prop.canvas); });
             });
           });
         });
