@@ -1560,6 +1560,78 @@
   function isNarrow() {
     try { return !!(window.matchMedia && window.matchMedia("(max-width: 920px)").matches); } catch (e) { return false; }
   }
+  /* ---------- الفون: كل الفلاتر والقوايم بشكل البرنامج مش قايمة النظام ---------- */
+  function isPhone() {
+    try { return !!(window.matchMedia && window.matchMedia("(max-width: 720px)").matches); } catch (e) { return false; }
+  }
+  function skinOneSelect(sel) {
+    if (!sel || sel.getAttribute("data-mzsel")) return;
+    sel.setAttribute("data-mzsel", "1");
+    var wrap = document.createElement("span");
+    wrap.className = "mz-sel";
+    if (sel.parentNode) sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = (sel.className || "") + " mz-sel-btn";
+    wrap.appendChild(btn);
+    function sync() {
+      var o = sel.options[sel.selectedIndex];
+      btn.textContent = o ? o.textContent : "";
+      btn.disabled = !!sel.disabled;
+    }
+    sync();
+    sel.addEventListener("change", sync);
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openSelectSheet(sel, sync);
+    });
+  }
+  function skinSelects() {
+    if (!isPhone()) return;
+    var sels = document.querySelectorAll("select:not([data-mzsel])");
+    for (var i = 0; i < sels.length; i++) skinOneSelect(sels[i]);
+  }
+  function openSelectSheet(sel, sync) {
+    var old = document.querySelector(".mz-sheet-wrap");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var wrap = document.createElement("div");
+    wrap.className = "mz-sheet-wrap";
+    var sheet = document.createElement("div");
+    sheet.className = "mz-sheet";
+    sheet.setAttribute("role", "listbox");
+    for (var i = 0; i < sel.options.length; i++) {
+      (function (o) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "mz-opt" + (o.selected ? " on" : "");
+        b.setAttribute("role", "option");
+        b.innerHTML = "<span>" + esc(o.textContent) + '</span>' + (o.selected ? '<span class="mz-chk">' + icon("check") + "</span>" : "");
+        b.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          sel.value = o.value;
+          try { sel.dispatchEvent(new Event("change", { bubbles: true })); } catch (e1) {}
+          try { sel.dispatchEvent(new Event("input", { bubbles: true })); } catch (e2) {}
+          if (sync) sync();
+          close();
+        });
+        sheet.appendChild(b);
+      })(sel.options[i]);
+    }
+    wrap.appendChild(sheet);
+    document.body.appendChild(wrap);
+    function close() {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      document.removeEventListener("keydown", onKey);
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
+    document.addEventListener("keydown", onKey);
+    setTimeout(function () { wrap.classList.add("on"); }, 10);
+  }
+
   /* ---------- zoom ---------- */
   var ZOOM_KEY = "makhzan_zoom", ZOOM_STEPS = [0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 1.6];
   function zoomGet() {
@@ -1754,6 +1826,7 @@
     if (window.__upgradeDocCards) window.__upgradeDocCards(app);
     if (out && out.after) out.after();
     applyLang();
+    try { skinSelects(); } catch (eSel) {}
     if (S.user) document.documentElement.style.setProperty("--user-accent", userColor(S.user));
     if (keepScroll) { keepScroll = false; }
     else if (backFlag) { backFlag = false; var y = scrollMem[location.hash] || 0; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 60); }
