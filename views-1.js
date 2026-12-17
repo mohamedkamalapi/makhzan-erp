@@ -601,16 +601,19 @@
         (isProdWh && tab === "in" && canEdit && A.canEdit("stock") ? '<button class="btn sm primary" data-act="prod-in">' + icon("in") + "إضافة وارد</button>" : "") +
         (tab === "out" && canEdit && A.canEdit("stock") && A.canEditWh(w.id) ? '<a class="btn sm primary" href="#/transfer-new?from=' + w.id + '" data-nav>' + icon("plus") + "تحويل لمخزن</a>" : "") +
         (canEdit && adds[tab] && (isProdWh || addOk[tab]) ? '<a class="btn sm primary" href="' + adds[tab][0] + '">' + icon(adds[tab][1]) + adds[tab][2] + "</a>" : "") +
-        "</div>" + whDocs(docs, "مفيش حركات في المخزن ده") + "</div>";
+        "</div>" + whDocs(docs, "مفيش حركات في المخزن ده", "wh|" + w.id + "|" + tab + "|" + tf) + "</div>";
     }
 
     html += "</div></div>";
     return { html: A.shell(tabLabel, esc(w.name), html) };
   };
 
-  function whDocs(docs, emptyMsg) {
+  function whDocs(docs, emptyMsg, key) {
+    key = key || "whdocs";
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
-    return '<div class="rows doc-grid">' + docs.map(function (d) {
+    var shown = A.pager.count(key, docs.length);
+    A.pageTotal[key] = docs.length;
+    return '<div class="rows doc-grid">' + docs.slice(0, shown).map(function (d) {
       var m = A.docMeta(d.type);
       var net = A.docNet(d);
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
@@ -619,7 +622,7 @@
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
         '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
-    }).join("") + "</div>";
+    }).join("") + "</div>" + A.pager.html(key, shown, docs.length);
   }
 
   ACT["form:wh-search"] = function (form) {
@@ -710,6 +713,36 @@
   function moreLabel(shown, total, act) {
     return "عرض المزيد · ظاهر <b class=\"num\">" + fmt(shown) + "</b> من <b class=\"num\">" + fmt(total) + "</b>";
   }
+  /* ---------- قايمة على دفعات: ٤٠ صف في المرة، ولكل شاشة مفتاحها ---------- */
+  var PAGE_STEP = 40;
+  var pageShown = {};
+  A.pager = {
+    STEP: PAGE_STEP,
+    count: function (key, total) {
+      var n = pageShown[key];
+      if (n == null) n = PAGE_STEP;
+      return Math.min(n, total);
+    },
+    bump: function (key, total) {
+      pageShown[key] = Math.min(A.pager.count(key, total) + PAGE_STEP, total);
+      return pageShown[key];
+    },
+    reset: function (key) { delete pageShown[key]; },
+    html: function (key, shown, total) {
+      if (shown >= total) return "";
+      return '<div class="more-wrap"><button type="button" class="btn more-row" data-act="page-more" data-key="' + esc(key) +
+        '">عرض المزيد · ظاهر <b class="num">' + fmt(shown) + '</b> من <b class="num">' + fmt(total) + "</b></button></div>";
+    }
+  };
+  A.pageTotal = A.pageTotal || {};
+  ACT["page-more"] = function (el) {
+    var key = el.getAttribute("data-key") || "";
+    var total = A.pageTotal[key] || 0;
+    if (!total || A.pager.count(key, total) >= total) return;
+    A.pager.bump(key, total);
+    A.renderKeep();
+  };
+
   /* بصمة الشاشة: لو ما اتغيرش حاجة، الصفحة الأولى بترجع من الكاش فورًا */
   function itemsSig(items, cardMode, phone) {
     var h = 0;
