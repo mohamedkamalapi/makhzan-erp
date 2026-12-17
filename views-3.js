@@ -639,9 +639,12 @@
     return best || list[0] || null;
   }
 
-  function repRows(list, emptyMsg) {
+  function repRows(list, emptyMsg, key) {
+    key = key || "rep";
     if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
-    return '<div class="rows doc-grid">' + list.map(function (d) {
+    var shown = A.pager.count(key, list.length);
+    A.pageTotal[key] = list.length;
+    return '<div class="rows doc-grid">' + list.slice(0, shown).map(function (d) {
       var m = A.docMeta(d.type), w = A.whById(d.wh);
       var net = A.docNet(d);
       var names = d.lines.map(function (l) { var it = A.itemById(l.item); return it ? esc(it.name) : ""; }).join(" · ");
@@ -650,7 +653,7 @@
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(w ? w.name : "") + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div>" +
         '<div class="sub" style="margin-top:3px">' + names + "</div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
-    }).join("") + "</div>";
+    }).join("") + "</div>" + A.pager.html(key, shown, list.length);
   }
   function repLink(id, label, val, sub, tone) {
     return '<a class="kpi kpi-link" href="#/reports?tab=' + id + '" data-nav><div class="lbl">' + label + "</div>" +
@@ -679,14 +682,17 @@
     list.sort(function (a, b) { return b.qty - a.qty; });
     return list;
   }
-  function aggTable(list, emptyMsg) {
+  function aggTable(list, emptyMsg, key) {
+    key = key || "agg";
     if (!list.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + emptyMsg + "</div>";
+    var shown = A.pager.count(key, list.length);
+    A.pageTotal[key] = list.length;
     return '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
       '<th class="st-name">\u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a</th><th>\u0643\u0648\u062f \u0627\u0644\u0635\u0646\u0641</th><th>\u0627\u0644\u0628\u0627\u0631\u0643\u0648\u062f</th><th>\u0627\u0644\u0625\u0646\u062a\u0627\u062c</th><th>\u0627\u0644\u0627\u0646\u062a\u0647\u0627\u0621</th>' +
       '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
       A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
       '<th>\u0639\u062f\u062f \u0627\u0644\u062d\u0631\u0643\u0627\u062a</th></tr></thead><tbody>' +
-      list.map(function (g) {
+      list.slice(0, shown).map(function (g) {
         var it = A.itemById(g.item) || {};
         var p = A.parts(it, g.qty);
         return "<tr><td class='st-name'>" + esc(it.name || "\u2014") + "</td>" +
@@ -698,7 +704,7 @@
           "<td>" + fmt(p.cartons) + "</td><td>" + fmt(p.boxes) + "</td><td>" + fmt(p.pieces) + "</td>" +
           A.visibleWarehouses().map(function (w) { return "<td>" + fmt(g.by[w.id] || 0) + "</td>"; }).join("") +
           "<td>" + fmt(g.count) + "</td></tr>";
-      }).join("") + "</tbody></table></div>";
+      }).join("") + "</tbody></table></div>" + A.pager.html(key, shown, list.length);
   }
 
   /* totals here cover all time, so fill in any movements older than the opening window first */
@@ -821,6 +827,11 @@
         "</div>";
       /* اختيار شكل العرض: كروت أو صفوف */
       var sv = S.ui.stockView === "cards" ? "cards" : "rows";
+      /* جدول المخزون بيعرض ٤٠ صنف في المرة: ٣٠٠٠ صنف مرة واحدة كانوا بيوصلوا ٣٠ ثانية على الموبايل */
+      var stKey = "stock|" + scope + "|" + sv;
+      var stShown = A.pager.count(stKey, rows.length);
+      var stPage = rows.slice(0, stShown);
+      A.pageTotal[stKey] = rows.length;
       html += '<div class="tabs-row" style="margin-top:14px"><div class="seg stock-seg">' +
         '<button type="button" class="' + (sv === "cards" ? "active" : "") + '" data-act="stock-view" data-v="cards">كروت</button>' +
         '<button type="button" class="' + (sv === "rows" ? "active" : "") + '" data-act="stock-view" data-v="rows">صفوف</button></div></div>';
@@ -828,7 +839,7 @@
         '<button class="btn ghost rep-soft" data-act="xl-stock-export">' + icon("download") + "تصدير إكسل</button></div>";
       if (sv === "cards") {
         /* نفس كارت الأصناف اللي في شاشة المخازن بالحرف: نفس الكلاسات والتصميم */
-        html += '<div class="mobile-cards mc-grid items-cards">' + (rows.length ? rows.map(function (g) {
+        html += '<div class="mobile-cards mc-grid items-cards">' + (stPage.length ? stPage.map(function (g) {
           var it = repItemOf(g);
           var rd = repDates(g, dmap);
           var ex = it ? A.expState(it) : null;
@@ -844,7 +855,7 @@
             '<div class="ir-foot">' + (it ? A.qtyEqBig(it, g.bal) : "") +
               '<span class="ir-chips">' + (ex ? '<span class="chip ' + ex.cls + '">' + esc(ex.label) + "</span>" : "") + "</span></div>" +
             "</a></div>";
-        }).join("") : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>";
+        }).join("") : '<div class="empty">مفيش أصناف في الفلتر ده</div>') + "</div>" + A.pager.html(stKey, stShown, rows.length);
       } else {
       html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>كل صنف على المخازن</h2><span class="spacer"></span>' +
         '<span class="chip line num">' + rows.length + " صنف</span></div>" +
@@ -853,7 +864,7 @@
           '<th>\u0643\u0631\u062a\u0648\u0646\u0629</th><th>\u0639\u0644\u0628\u0629</th><th>\u0642\u0637\u0639\u0629</th>' +
           A.visibleWarehouses().map(function (w) { return '<th><i class="wh-dot" style="background:' + w.color + '"></i>' + esc(w.short || w.name) + "</th>"; }).join("") +
           '<th>\u0648\u0627\u0631\u062f</th><th>\u0635\u0627\u062f\u0631</th><th>الإجمالي المتاح</th></tr></thead><tbody>' +
-          rows.map(function (g) {
+          stPage.map(function (g) {
             var it = repItemOf(g);
             var rd = repDates(g, dmap);
             var p = it ? A.parts(it, g.bal) : { cartons: 0, boxes: 0, pieces: 0 };
@@ -872,7 +883,7 @@
               "<td>" + fmt(g.inQ) + "</td><td>" + fmt(g.outQ) + "</td><td class='b'>" + fmt(g.bal) + "</td>" +
               "</tr>" + (open ? "<tr class='rep-detail'><td colspan='" + colspan + "'>" + repDetailHtml(g) + "</td></tr>" : "");
           }).join("") +
-          "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>";
+          "</tbody></table></div>" : '<div class="empty">\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647</div>') + "</div>" + A.pager.html(stKey, stShown, rows.length);
       }
     } else {
       var grp = REP_GROUPS[tab];
@@ -890,10 +901,10 @@
         var aggTotal = agg.reduce(function (x, g) { return x + g.qty; }, 0);
         html += '<div class="card stock-card" style="margin-top:16px"><div class="card-head"><h2>' + grp.label + ' \u00b7 \u0627\u0644\u0623\u0635\u0646\u0627\u0641</h2><span class="spacer"></span>' +
           '<span class="chip line num">' + agg.length + " \u0635\u0646\u0641 \u00b7 " + fmt(aggTotal) + " \u0642\u0637\u0639\u0629</span></div>" +
-          aggTable(agg, "\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647") + "</div>";
+          aggTable(agg, "\u0645\u0641\u064a\u0634 \u0623\u0635\u0646\u0627\u0641 \u0641\u064a \u0627\u0644\u0641\u0644\u062a\u0631 \u062f\u0647", "agg|" + tab + "|" + (tab === "ret" ? rtSel : "all") + "|" + scope) + "</div>";
       } else {
         html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>' + grp.label + '</h2><span class="spacer"></span>' +
-          '<span class="chip line num">' + list.length + " \u062d\u0631\u0643\u0629</span></div>" + repRows(list, "\u0645\u0641\u064a\u0634 " + grp.label + " \u0644\u0633\u0647") + "</div>";
+          '<span class="chip line num">' + list.length + " \u062d\u0631\u0643\u0629</span></div>" + repRows(list, "\u0645\u0641\u064a\u0634 " + grp.label + " \u0644\u0633\u0647", "rep|" + tab + "|" + rtSel + "|" + scope) + "</div>";
       }
       var whTab = tab === "out" ? "out" : tab === "in" ? "in" : tab === "ret" ? "ret" : "damages";
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>التوزيع على المخازن</h2></div><div class="rows">' +
@@ -943,23 +954,26 @@
     }).join("") + "</div><span class=\"spacer\"></span>" +
       '<select class="select" style="max-width:180px" data-act="filter-wh"><option value="">كل المخازن</option>' +
       A.visibleWarehouses().map(function (w) { return '<option value="' + w.id + '"' + (whFilter === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") + "</select></div>";
-    html += '<div class="card">' + docsTableLocal(docs) + "</div>";
+    html += '<div class="card">' + docsTableLocal(docs, "mov|" + filter + "|" + whFilter) + "</div>";
     return { html: A.shell("سجل الحركات", "", html) };
   };
   ACT["filter-wh"] = function (el) {
     var r = A.route();
     A.go("#/movements?type=" + (r.q.type || "all") + (el.value ? "&wh=" + el.value : ""));
   };
-  function docsTableLocal(docs) {
+  function docsTableLocal(docs, key) {
+    key = key || "mov";
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("list") + "</div>مفيش حركات بالفلتر ده</div>";
-    return '<div class="rows doc-grid">' + docs.map(function (d) {
+    var shown = A.pager.count(key, docs.length);
+    A.pageTotal[key] = docs.length;
+    return '<div class="rows doc-grid">' + docs.slice(0, shown).map(function (d) {
       var m = A.docMeta(d.type);
       var net = A.docNet(d);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
         '<div class="grow"><div class="title">' + esc(A.docHead(d)) + '</div>' +
         '<div class="sub"><span class="num">' + A.docNo(d) + "</span><span>·</span><span>" + esc(A.whById(d.wh).name) + "</span><span>·</span><span>" + A.docWhen(d) + "</span></div></div>" +
         '<div class="end"><b class="num">' + (net > 0 ? "+" : net < 0 ? "−" : "") + fmt(Math.abs(net)) + '</b><span>قطعة</span></div></div>';
-    }).join("") + "</div>";
+    }).join("") + "</div>" + A.pager.html(key, shown, docs.length);
   }
 
   /* ---------------- settings ---------------- */
