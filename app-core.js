@@ -1764,7 +1764,15 @@
   function isEditing() {
     try { if (__dirty) return true; var r = route(); return r && (r.name === "count" || r.name === "item-new" || r.name === "new-doc"); } catch (e) { return __dirty; }
   }
+  function markNewVersion() {
+    var btn = document.getElementById("refresh-btn");
+    if (btn && !btn.classList.contains("has-new")) {
+      btn.classList.add("has-new");
+      btn.setAttribute("title", "فيه نسخة جديدة من البرنامج — اضغط تحديث");
+    }
+  }
   function showVersionBanner(v) {
+    markNewVersion();
     if (document.getElementById("ver-banner")) return;
     var d = document.createElement("div");
     d.id = "ver-banner";
@@ -1788,15 +1796,16 @@
         if (Number(m[1]) <= cur) return;
         /* مش بنعمل reload لوحده وهو بيكتب في الجرد: بنعرض شريط ونستنى هو يختار */
         if (isEditing()) { showVersionBanner(m[1]); return; }
+        markNewVersion();
         location.reload();
       })
       .catch(function () {})
       .then(function () { _verBusy = false; });
   }
 
-  setInterval(checkNewVersion, 45000);
+  setInterval(checkNewVersion, 20000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) checkNewVersion(); });
-  setTimeout(checkNewVersion, 8000);
+  setTimeout(checkNewVersion, 6000);
 
   function render() {
     try { trackRoute(); } catch (e) {}
