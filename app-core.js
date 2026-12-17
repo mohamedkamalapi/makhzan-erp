@@ -249,7 +249,19 @@
   }
 
   function whById(id) { return (S.db.warehouses || []).filter(function (w) { return w.id === id; })[0]; }
-  function itemById(id) { return (S.db.items || []).filter(function (i) { return i.id === id; })[0]; }
+  /* فهرس بالأصناف: البحث الخطي كان بيتنادى لكل سطر حركة، فمع آلاف الأصناف والحركات بيبطّأ الشاشات.
+     الفهرس بيتبني مرة وبيتبني تاني لو القايمة اتغيرت أو البيانات اتغيرت. */
+  var _itemIdx = null, _itemIdxSrc = null, _itemIdxLen = -1, _itemIdxRev = -1;
+  function itemIdx() {
+    var arr = S.db.items || [];
+    if (!_itemIdx || _itemIdxSrc !== arr || _itemIdxLen !== arr.length || _itemIdxRev !== __rev) {
+      _itemIdx = {};
+      for (var i = 0; i < arr.length; i++) { var it = arr[i]; if (it && it.id) _itemIdx[it.id] = it; }
+      _itemIdxSrc = arr; _itemIdxLen = arr.length; _itemIdxRev = __rev;
+    }
+    return _itemIdx;
+  }
+  function itemById(id) { return id ? itemIdx()[id] : undefined; }
   function userById(id) { return (S.db.users || []).filter(function (u) { return u.id === id; })[0]; }
   function partyName(doc) {
     if (doc.type === "purchase" || doc.type === "ret_supplier") {
@@ -400,7 +412,8 @@
   var _stockCache = null;
   /* كل تغيير في البيانات بيزوّد الرقم ده، فاللي بيعمل كاش للشاشة يعرف إن النسخة اللي عنده قديمة */
   var __rev = 0;
-  function invalidate() { _stockCache = null; __rev++; }
+  function invalidate() { _stockCache = null; __rev++; _itemIdx = null; }
+  function renderKeep() { keepScroll = true; render(); }
   function stateRev() { return __rev; }
   function balKey(item, wh, batch) { return item + "|" + wh + "|" + (batch || ""); }
   function docInc(doc) {
@@ -2057,7 +2070,7 @@
     pwreqs: pwreqs, pwReqFor: pwReqFor, closePwReq: closePwReq,
     expState: expState, expAlert: expAlert, expDate: expDate, stockState: stockState, can: can, canWh: canWh, canEditWh: canEditWh, editableWarehouses: editableWarehouses, visibleWarehouses: visibleWarehouses, defaultWh: defaultWh,
     icon: icon, toast: toast, openModal: openModal, closeModal: closeModal, confirm: confirmDialog, markDirty: markDirty, isEditing: isEditing,
-    ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render,
+    ensureDocsBack: ensureDocsBack, needAllDocs: needAllDocs, route: route, go: go, shell: shell, navItem: navItem, VIEWS: VIEWS, ACTIONS: ACTIONS, render: render, renderKeep: renderKeep,
     roleLabel: roleLabel, secLevel: secLevel, canEdit: canEdit, canReports: canReports, SECTIONS: SECTIONS, availByCode: availByCode, transfers: transfers, pendingTransfers: pendingTransfers, modalState: function () { return modalState; }, tr: tr, lang: function () { return LANG; }
   };
 
