@@ -211,11 +211,16 @@
       return d.type === type && inWh;
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.no - a.no; });
   }
-  function docsTable(docs, emptyMsg) {
+  function docsTable(docs, emptyMsg, key) {
+    key = key || "docs";
     if (!docs.length) return '<div class="empty"><div class="ico">' + icon("receipt") + "</div>" + (emptyMsg || "مفيش حركات لسه") + "</div>";
     var total = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+    /* القايمة بتتعرض ٤٠ حركة في المرة، والزيادة بتيجي لما يدوس «عرض المزيد» */
+    var shown = A.pager.count(key, docs.length);
+    var page = docs.slice(0, shown);
+    A.pageTotal[key] = docs.length;
     var head = '<div class="table-wrap desktop-only"><table class="table"><thead><tr><th>الرقم</th><th>الطرف</th><th>المخزن</th><th>الأصناف</th><th>الكمية</th><th>التاريخ</th><th></th></tr></thead><tbody>';
-    var body = docs.map(function (d) {
+    var body = page.map(function (d) {
       var w = A.whById(d.wh);
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       return '<tr data-act="doc-open" data-id="' + d.id + '" style="cursor:pointer">' +
@@ -227,7 +232,7 @@
         '<td class="num small muted">' + A.docWhen(d) + "</td>" +
         '<td class="faint">' + icon("chevron") + "</td></tr>";
     }).join("");
-    var cards = '<div class="rows doc-grid">' + docs.map(function (d) {
+    var cards = '<div class="rows doc-grid">' + page.map(function (d) {
       var q = d.lines.reduce(function (x, l) { return x + l.qty; }, 0);
       var m = A.docMeta(d.type);
       return '<div class="row" data-act="doc-open" data-id="' + d.id + '"><span class="doc-ico ' + m.tone + '">' + icon(m.icon) + "</span>" +
@@ -237,7 +242,7 @@
     return '<div class="stat-strip" style="padding:12px 16px;border-bottom:1px solid var(--line-2)">' +
       '<span class="pill-stat"><span class="dot" style="background:var(--brand)"></span><b class="num">' + docs.length + "</b> حركة</span>" +
       '<span class="pill-stat">إجمالي <b class="num">' + fmt(total) + "</b> قطعة</span></div>" +
-      head + body + "</tbody></table></div>" + cards;
+      head + body + "</tbody></table></div>" + cards + A.pager.html(key, shown, docs.length);
   }
 
   /* ---------------- suppliers & customers ---------------- */
@@ -262,9 +267,21 @@
       return html + '<div class="card"><div class="empty"><div class="ico">' + icon(isSupplier ? "truck" : "users") + "</div>مفيش " +
         (isSupplier ? "موردين" : "عملاء") + ' مسجلين<br><span class="small">' + (canAdd ? 'اضغط «إضافة ' + partyWord(kind) + "»" : "") + "</span></div></div>";
     }
-    html += '<div class="card"><div class="rows">' + list.map(function (p) {
-      var docs = S.db.docs.filter(function (d) { return d.party === p.id; });
-      var qty = docs.reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
+    /* مرة واحدة لكل الحركات بدل ما نلف على كل الحركات لكل طرف (كان بيكبر مع العدد) */
+    var byParty = {};
+    (S.db.docs || []).forEach(function (d) {
+      if (!d || !d.party) return;
+      var x = byParty[d.party] || (byParty[d.party] = { n: 0, q: 0 });
+      x.n++;
+      x.q += (d.lines || []).reduce(function (sum, l) { return sum + l.qty; }, 0);
+    });
+    var pKey = "party|" + kind;
+    var pShown = A.pager.count(pKey, list.length);
+    A.pageTotal[pKey] = list.length;
+    html += '<div class="card"><div class="rows">' + list.slice(0, pShown).map(function (p) {
+      var aggP = byParty[p.id] || { n: 0, q: 0 };
+      var docs = { length: aggP.n };
+      var qty = aggP.q;
       var sub = [p.phone, p.address].filter(Boolean).join(" · ") || "—";
       return '<div class="row"' + (edit ? ' data-act="edit-party" data-kind="' + kind + '" data-id="' + p.id + '" style="cursor:pointer"' : "") + ">" +
         '<span class="row-ico">' + icon(isSupplier ? "truck" : "users") + "</span>" +
@@ -272,7 +289,7 @@
         '<div class="end"><b class="num">' + docs.length + '</b><span>حركة</span></div>' +
         '<div class="end" style="min-width:66px"><b class="num">' + fmt(qty) + '</b><span>قطعة</span></div>' +
         (edit ? '<span class="faint">' + icon("chevron") + "</span>" : "") + "</div>";
-    }).join("") + "</div></div>";
+    }).join("") + "</div></div>" + A.pager.html(pKey, pShown, list.length);
     return html;
   }
 
@@ -384,8 +401,8 @@
       segLink("#/purchases/in", "الوارد", tab === "in") +
       segLink("#/purchases/returns", "مرتجع موردين", tab === "returns") + "</div>";
     if (tab === "suppliers") html += partiesView("supplier");
-    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش مستندات وارد") + "</div>";
-    else html += '<div class="card"><div class="card-head"><h2>مرتجع موردين</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_supplier">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_supplier"), "مفيش مرتجعات") + "</div>";
+    else if (tab === "in") html += '<div class="card">' + docsTable(docsOf("purchase"), "مفيش مستندات وارد", "pur") + "</div>";
+    else html += '<div class="card"><div class="card-head"><h2>مرتجع موردين</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_supplier">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_supplier"), "مفيش مرتجعات", "pret") + "</div>";
     return { html: A.shell("إدارة الوارد", "", html) };
   };
 
@@ -400,8 +417,8 @@
       segLink("#/sales/out", "الصادر", tab === "out") +
       segLink("#/sales/returns", "مرتجع عملاء", tab === "returns") + "</div>";
     if (tab === "customers") html += partiesView("customer");
-    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش مستندات صادر") + "</div>";
-    else html += '<div class="card"><div class="card-head"><h2>مرتجع عملاء</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_customer">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_customer"), "مفيش مرتجعات") + "</div>";
+    else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش مستندات صادر", "sal") + "</div>";
+    else html += '<div class="card"><div class="card-head"><h2>مرتجع عملاء</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_customer">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_customer"), "مفيش مرتجعات", "sret") + "</div>";
     return { html: A.shell("إدارة الصادر", "", html) };
   };
 
