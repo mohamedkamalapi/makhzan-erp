@@ -1844,9 +1844,10 @@
   var ACTIONS = {};
   /* الشريحة لازم تقول الحقيقة من أول رسم: من غير جلسة سيرفر البرنامج شغال محلي بس */
   function syncChipHtml() {
-    var st = "ok";
+    var st = window.CloudSync ? "ok" : "local";
     try { if (window.CloudSync && window.CloudSync.status) st = String(window.CloudSync.status()) || "ok"; } catch (e) {}
-    var txt = st === "auth" ? "انتهت الجلسة · سجّل دخول"
+    var txt = st === "local" ? "بدون مزامنة · محلي"
+      : st === "auth" ? "انتهت الجلسة · سجّل دخول"
       : st === "offline" ? "غير متصل · شغال محلي"
       : st === "syncing" ? "بيزامن…" : "متزامن";
     return '<span class="sync-chip ' + st + '" id="sync-chip">' + txt + "</span>";
