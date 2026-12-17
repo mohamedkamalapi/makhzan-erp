@@ -1532,6 +1532,10 @@ a.row{text-decoration:none;color:inherit}
 /* manual refresh button */
 .refresh-btn svg{width:18px;height:18px}
 .refresh-btn.spin svg{animation:mz-spin .9s linear infinite}
+/* زرار التحديث بيفضل زي ما هو — بس لو فيه نسخة جديدة بتظهر نقطة عليه */
+.refresh-btn{position:relative}
+.refresh-btn.has-new::after{content:"";position:absolute;top:5px;inset-inline-end:5px;width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 2px #fff}
+.main .topbar .refresh-btn.has-new::after{box-shadow:0 0 0 2px #12315C}
 @keyframes mz-spin{to{transform:rotate(360deg)}}
 .sync-when{font-size:11px;color:var(--muted);white-space:nowrap;font-weight:600}
 @media (max-width:560px){.sync-when{display:none}}
