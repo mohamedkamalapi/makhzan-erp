@@ -1559,6 +1559,11 @@
     var show = function (k) { return d[k] !== false; };
     var dwh = A.whById(doc.wh);
     var totQty = doc.lines.reduce(function (x, l) { return x + l.qty; }, 0);
+    /* تسوية الجرد: كل سطر ليه اتجاه (زيادة + / عجز -)، فبنطبع الإشارة والإجمالي صافي */
+    var isAdj = doc.type === "adjust";
+    var sgn = function (l) { return (isAdj && l.dir < 0) ? -1 : 1; };
+    var netQty = doc.lines.reduce(function (x, l) { return x + sgn(l) * l.qty; }, 0);
+    var signedQty = function (n) { return (n < 0 ? "-" : "+") + fmt(Math.abs(n)); };
     var blocks = [];
     var whIds = [];
     doc.lines.forEach(function (l) { var w0 = A.lineWh(doc, l); if (whIds.indexOf(w0) === -1) whIds.push(w0); });
@@ -1578,7 +1583,7 @@
     if (doc.type === "transfer") blocks.push(["الحالة", trLabel(doc.trStatus)]);
     if (show("date")) blocks.push(["التاريخ", A.plainWhen(doc)]);
     blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
-    blocks.push(["إجمالي القطع", fmt(totQty) + " قطعة"]);
+    blocks.push(isAdj ? ["صافي القطع", signedQty(netQty) + " قطعة"] : ["إجمالي القطع", fmt(totQty) + " قطعة"]);
 
     var anyBatch = doc.lines.some(function (l) { var it0 = A.itemById(l.item); return !!((l.batch || (it0 && it0.batch))); });
     var cols = ["#"];
@@ -1624,7 +1629,9 @@
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
       var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
-      cells.push("<td class='c n b'>" + fmt(l.qty) + "</td>");
+      var qtyCell = "<td class='c n b'>" + fmt(l.qty) + "</td>";
+      if (isAdj) qtyCell = "<td class='c n b'><span dir='ltr' style='unicode-bidi:isolate'>" + signedQty(sgn(l) * l.qty) + "</span> " + (sgn(l) < 0 ? "عجز" : "زيادة") + "</td>";
+      cells.push(qtyCell);
       cells.push("<td class='c n'>" + fmt(br.cartons) + "</td>");
       cells.push("<td class='c n'>" + fmt(br.boxes) + "</td>");
       cells.push("<td class='c n b'>" + fmt(br.pieces) + "</td>");
@@ -1650,7 +1657,7 @@
       title: A.docLabel(doc), codeLabel: "كود " + A.docLabel(doc), code: A.docNo(doc),
       blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
       note: doc.note ? esc(doc.note) : "",
-      cols: cols, rows: rows, groups: groups, total: fmt(totQty) + " قطعة",
+      cols: cols, rows: rows, groups: groups, total: isAdj ? ("صافي " + signedQty(netQty) + " قطعة") : (fmt(totQty) + " قطعة"),
       sign: show("sign") ? ["أمين المخازن", "المراجع", "المستلم"] : [],
       footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.plainWhen(doc) + (doc.by ? " · " + esc(doc.by) : ""),
       perPage: 999
