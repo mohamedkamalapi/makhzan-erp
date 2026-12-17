@@ -792,6 +792,23 @@
         });
         noteAt(rows);
         lastReconcile = Date.now();
+        /* حركة اتحفظت على الجهاز في وقت كانت المزامنة فيه واقفة (مفيش نت أو الجلسة خلصت):
+           السيرفر مش عنده المستند ده، فلازم يترفع بدل ما تتمسح لما نسخة السيرفر تحل محل نسختنا.
+           بنحطه في الطابور قبل الاستبدال، وneedsBase بتخلي الرفع يقرأ نسخة السيرفر الأول
+           فمفيش أي احتمال لخصم مرتين. */
+        try {
+          var __localDocs = (S.db && S.db.docs) || [];
+          var __queued = 0;
+          __localDocs.forEach(function (d) {
+            if (!d || !d.id) return;
+            var k = "doc/" + d.id;
+            if (parts[k] !== undefined) return;   /* السيرفر عنده المستند ده بالفعل */
+            if (outbox[k]) return;
+            outbox[k] = { v: d, needsBase: true };
+            __queued++;
+          });
+          if (__queued) { saveOB(); setStatus("syncing"); }
+        } catch (eQ) {}
         var remote = assemble(parts);
         /* first load on a device that still holds parties from the browser-only days: merge them into
            the server list once (union by id). After that the server copy is the source of truth. */
