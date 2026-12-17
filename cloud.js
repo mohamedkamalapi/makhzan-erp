@@ -7,7 +7,9 @@
   var flushing = false, pushTimer = null, pollTimer = null, pendingRender = false;
   var OB_KEY = "makhzan_outbox_v2";
   var PARK_KEY = "makhzan_parked_v1";   /* movements a device had not delivered when it signed out */
-  var POLL_MS = 3000;
+  /* الحركة بين الأجهزة تبان في نفس اللحظة: بنسأل السيرفر عن رقم الإصدار (سطر صغير جدًا) كل ثانية تقريبًا
+   والقراءة الفعلية بتحصل بس لما الرقم يتغير. التبويب المخفي مش بيسأل خالص عشان البطارية. */
+  var POLL_MS = 1200;
   var lastVer = 0;          /* global change counter: polling checks this one small row */
   var lastAt = "";          /* newest row timestamp we already hold: refreshes read only rows newer than this */
   var lastReconcile = 0;    /* last full read (catches deletions, which a delta read cannot see) */
@@ -437,7 +439,12 @@
       if (i >= keys.length) {
         flushing = false; saveOB();
         if (Object.keys(outbox).length) setStatus("offline"); else okStatus();
-        if (wrote) bumpVer(0);
+        if (wrote) {
+          bumpVer(0);
+          announce();                              /* الأجهزة التانية تعرف في نفس اللحظة */
+          /* المستند اللي كان معلّقًا واترفع دلوقتي: ياخد رقمه حالًا مش بعد ٣٠ ثانية */
+          if (hasPendingNo()) { lastPendingTry = 0; setTimeout(function () { try { assignPending(null, true); } catch (e) {} }, 400); }
+        }
         return;
       }
       var k = keys[i++];
@@ -719,12 +726,79 @@
   /* cheap poll: ask one small row whether anything changed; pull everything only when it did */
   function poll() {
     if (!cfg() || !ready || flushing) return;
+    if (typeof document !== "undefined" && document.hidden) return;   /* مش بنسأل وإحنا في الخلفية */
     if (navigator.onLine === false) { setStatus("offline"); return; }
     if (hasPendingNo()) assignPending();
     readVer().then(function (n) {
       if (n !== lastVer) { lastVer = n; pullDelta(); return; }
       if (Object.keys(outbox).length) { flush(); } else { okStatus(); }
     }).catch(function () { setStatus("offline"); });
+  }
+
+  /* ---------- لحظي بين الأجهزة ---------- */
+  /* 1) نفس المتصفح (أكتر من تاب): BroadcastChannel — فوري ومفيش أي طلب شبكة
+     2) أجهزة تانية: Supabase Realtime broadcast لو المشروع مفعّله؛ لو مش مفعّل أو قطع،
+        البول السريع فوق بيغطي في أقل من ثانية ونص.
+     الاتنين قراءة/تنبيه بس: مفيش أي كتابة ومفيش أي إعادة تحميل للصفحة. */
+  var rtCh = null, rtWs = null, rtOk = false, rtTries = 0, rtTimer = null, rtTopic = "makhzan-sync";
+  var pullSoon = (function () {
+    var t = null;
+    return function (ms) {
+      if (t) clearTimeout(t);
+      t = setTimeout(function () { t = null; try { pullDelta(); } catch (e) {} }, ms || 120);
+    };
+  })();
+
+  function localChannel() {
+    if (rtCh || typeof BroadcastChannel === "undefined") return rtCh;
+    try {
+      rtCh = new BroadcastChannel("makhzan-sync");
+      rtCh.onmessage = function (e) { if (e && e.data && e.data.k === "moved") pullSoon(50); };
+    } catch (e) { rtCh = null; }
+    return rtCh;
+  }
+  function announce() {
+    try { if (localChannel()) rtCh.postMessage({ k: "moved", at: Date.now() }); } catch (e) {}
+    try {
+      if (rtOk && rtWs && rtWs.readyState === 1) {
+        rtWs.send(JSON.stringify({
+          topic: "realtime:" + rtTopic, event: "broadcast", payload: { type: "broadcast", event: "moved", payload: { at: Date.now() } }, ref: null
+        }));
+      }
+    } catch (e) {}
+  }
+  function realtimeConnect() {
+    if (rtWs || !cfg() || !authTok || navigator.onLine === false) return;
+    if (rtTries >= 3) return;                 /* فشل ٣ مرات: نسيب البول السريع يشتغل وخلاص */
+    rtTries++;
+    var c = cfg();
+    var url = String(c.url).replace(/^http/, "ws").replace(/\/+$/, "") +
+      "/realtime/v1/websocket?apikey=" + encodeURIComponent(c.key) + "&vsn=1.0.0";
+    try { rtWs = new WebSocket(url); } catch (e) { rtWs = null; return; }
+    var joined = false;
+    rtWs.onopen = function () {
+      try {
+        rtWs.send(JSON.stringify({
+          topic: "realtime:" + rtTopic, event: "phx_join",
+          payload: { config: { broadcast: { self: false }, presence: { key: "" }, postgres_changes: [] }, access_token: authTok },
+          ref: "1"
+        }));
+      } catch (e) {}
+    };
+    rtWs.onmessage = function (ev) {
+      var m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m && m.event === "phx_reply" && m.payload && m.payload.status === "ok") { joined = true; rtOk = true; return; }
+      if (m && m.event === "broadcast" && m.payload && m.payload.event === "moved") pullSoon(80);
+      if (m && m.event === "phx_error") { rtOk = false; }
+    };
+    rtWs.onclose = function () {
+      rtOk = false; rtWs = null;
+      if (rtTimer) clearTimeout(rtTimer);
+      rtTimer = setTimeout(realtimeConnect, 15000);   /* إعادة محاولة هادية، من غير ما تزعج */
+    };
+    rtWs.onerror = function () { try { rtWs.close(); } catch (e) {} };
+    setTimeout(function () { if (!joined && rtWs) { try { rtWs.close(); } catch (e) {} } }, 8000);
   }
 
   function push(d) {
@@ -854,13 +928,15 @@
         persistDb();
         sync();
         pollTimer = setInterval(poll, POLL_MS);
+        try { localChannel(); realtimeConnect(); } catch (eRt) {}
         /* a document saved while the network was down takes its number now, oldest first */
         setTimeout(function () { try { assignPending(null, true); } catch (e) {} }, 1500);
         setTimeout(function () { verifyBal(); }, 1200);
         setInterval(function () { if (!flushing) verifyBal(); }, 600000);
         document.addEventListener("visibilitychange", function () {
           if (document.hidden) { hiddenAt = Date.now(); return; }
-          if (hiddenAt && Date.now() - hiddenAt > 60000) { hiddenAt = 0; poll(); }
+          if (!rtWs) realtimeConnect();
+          poll();   /* رجعت للشاشة: اسأل حالًا */
         });
         window.addEventListener("online", function () { setStatus("syncing"); sync(); flush(); poll(); });
         window.addEventListener("offline", function () { setStatus("offline"); });
