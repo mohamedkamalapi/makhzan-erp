@@ -1,0 +1,10 @@
+{
+  "name": "makhzan-erp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "نظام المخازن والحسابات — جلاسبي فارما",
+  "scripts": {
+    "check": "node check.mjs",
+    "check:live": "node check.mjs --url https://mohamedkamalapi.github.io/makhzan-erp/"
+  }
+}
