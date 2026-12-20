@@ -435,6 +435,8 @@
     var shown = (kind === "raw" ? rawVis : finVis).filter(A.itemPass);
     var q = A.uiQ();
     if (q.trim()) shown = A.findItems(shown, q).items;
+    /* اللي على الشاشة بالظبط — زر «بيان منتجات» بيصدّر نفس القايمة دي */
+    window.__whShown = shown;
 
     var prodQty = A.whStock("wprod");
     var whQty = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; }).reduce(function (t2, x) { return t2 + A.whStock(x.id); }, 0);
@@ -458,6 +460,7 @@
           '<button class="btn sm primary" data-act="xl-items-pdf" data-wh="' + w.id + '">' + icon("receipt") + "طباعة</button>" +
           '<button class="btn sm" data-act="xl-items-pdf-file" data-wh="' + w.id + '">' + icon("download") + "PDF</button>" +
           '<button class="btn sm ghost" data-act="xl-items-export" data-wh="' + w.id + '">' + icon("download") + "إكسل</button>" +
+          '<button class="btn sm ghost" data-act="products-xlsx" data-wh="' + w.id + '">' + icon("receipt") + "بيان منتجات</button>" +
         "</div>"
       : "";
     /* اختصارات المخازن اتشالت من الشاشات: المخازن في القايمة الجانبية بس */
@@ -843,6 +846,14 @@
   }, { passive: true });
 
   ACT["open-item"] = function (el) { A.go("#/item/" + el.getAttribute("data-id")); };
+
+  /* بيان منتجات: شيت إكسل جاهز للإرسال بنفس شكل الورقة المعتمدة، من الأصناف المفلترة على الشاشة */
+  ACT["products-xlsx"] = function (el) {
+    var list = (window.__whShown || []).slice();
+    if (!list.length) { A.toast("مفيش أصناف في الفلتر ده", "err"); return; }
+    if (!window.ProductsXlsx) { A.toast("الشيت مش محمّل، اعمل تحديث للصفحة", "err"); return; }
+    window.ProductsXlsx.export(list);
+  };
 
   /* ---------- item page ---------- */
   V.item = function (r) {
