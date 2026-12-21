@@ -302,6 +302,50 @@
   };
 
   /* ---------- dashboard ---------- */
+
+  /* ---------- رسوم بيانية (SVG بدون مكتبات) ---------- */
+  function donutSVG(segs, opts) {
+    opts = opts || {};
+    var size = opts.size || 148, stroke = opts.stroke || 17;
+    var r = (size - stroke) / 2, c = size / 2, circ = 2 * Math.PI * r;
+    var total = segs.reduce(function (a, x) { return a + (x.v || 0); }, 0);
+    var out = '<svg class="donut" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" role="img">';
+    out += '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="#EEF2F8" stroke-width="' + stroke + '"></circle>';
+    if (total > 0) {
+      var off = 0;
+      segs.forEach(function (x) {
+        var frac = (x.v || 0) / total;
+        if (frac <= 0) return;
+        var len = frac * circ;
+        out += '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" stroke="' + x.color + '" stroke-width="' + stroke + '"' +
+          ' stroke-dasharray="' + len.toFixed(2) + " " + (circ - len).toFixed(2) + '"' +
+          ' stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 ' + c + " " + c + ')" stroke-linecap="butt"></circle>';
+        off += len;
+      });
+    }
+    out += '<text x="' + c + '" y="' + (c + 1) + '" text-anchor="middle" class="dn-v">' + esc(opts.center || "") + "</text>";
+    out += '<text x="' + c + '" y="' + (c + 17) + '" text-anchor="middle" class="dn-l">' + esc(opts.label || "") + "</text>";
+    out += "</svg>";
+    return out;
+  }
+  function legendHTML(segs, unit) {
+    var total = segs.reduce(function (a, x) { return a + (x.v || 0); }, 0);
+    return '<div class="ch-legend">' + segs.map(function (x) {
+      var pct = total > 0 ? Math.round((x.v / total) * 100) : 0;
+      return '<div class="ch-leg"><span class="ch-dot" style="background:' + x.color + '"></span><span>' + esc(x.label) + "</span>" +
+        '<b class="num">' + fmt(x.v) + '</b><i class="num">' + pct + "%</i></div>";
+    }).join("") + "</div>";
+  }
+  function barRows(rows) {
+    var max = rows.reduce(function (m, r) { return Math.max(m, r.v); }, 0) || 1;
+    return '<div class="ch-bars">' + rows.map(function (r) {
+      var w = Math.max(1.5, (r.v / max) * 100);
+      return '<div class="ch-bar-row"><span class="ch-bar-lbl" title="' + esc(r.label) + '">' + esc(r.label) + "</span>" +
+        '<span class="ch-bar-track"><span class="ch-bar-fill" style="width:' + w.toFixed(1) + "%;background:" + r.color + '"></span></span>' +
+        '<b class="ch-bar-val num">' + fmt(r.v) + "</b></div>";
+    }).join("") + "</div>";
+  }
+
   V.home = function () {
     var u = S.user;
     var whs = A.visibleWarehouses();
@@ -372,6 +416,41 @@
       '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
       "</div>" +
       "</div></div>";
+
+
+    /* ---------- رسوم بيانية: جدول + رسم بياني + دوائر ---------- */
+    var whRows = whs.map(function (w) {
+      return { label: w.name, v: A.whStock(w.id), color: w.color || "#0A6BFF", items: A.whItems(w.id).length };
+    });
+    var whTotal = whRows.reduce(function (a, r) { return a + r.v; }, 0);
+    var finP = 0, rawP = 0;
+    mainItems.forEach(function (i) { var q = A.itemStock(i); if (i.kind === "raw") rawP += q; else finP += q; });
+    var cAvail = 0, cLow = 0, cZero = 0;
+    mainItems.forEach(function (i) { var cl = A.stockState(i).cls; if (cl === "red") cZero++; else if (cl === "orange") cLow++; else cAvail++; });
+    var kindSegs = [
+      { label: "منتج نهائي", v: finP, color: "#0A6BFF" },
+      { label: "مواد خام", v: rawP, color: "#6E56CF" }
+    ];
+    var stateSegs = [
+      { label: "متاح", v: cAvail, color: "#0F9D58" },
+      { label: "قرب النفاد", v: cLow, color: "#E2673A" },
+      { label: "نفد", v: cZero, color: "#E5484D" }
+    ];
+    html += '<div class="section-title"><h2>نظرة على المخزون</h2><span class="spacer"></span><span class="small muted">بالقطع</span></div>';
+    html += '<div class="ch-grid">';
+    html += '<div class="card ch-card"><div class="card-head"><h2>القطع في كل مخزن</h2><span class="spacer"></span>' +
+      '<span class="chip line num">' + fmt(whTotal) + ' قطعة</span></div><div class="card-body">' +
+      barRows(whRows) +
+      '<table class="ch-table"><thead><tr><th>المخزن</th><th class="num">أصناف</th><th class="num">قطع</th><th class="num">النسبة</th></tr></thead><tbody>' +
+      whRows.map(function (r) {
+        var pct = whTotal > 0 ? Math.round((r.v / whTotal) * 100) : 0;
+        return "<tr><td>" + esc(r.label) + '</td><td class="num">' + fmt(r.items) + '</td><td class="num">' + fmt(r.v) + '</td><td class="num">' + pct + "%</td></tr>";
+      }).join("") + "</tbody></table></div></div>";
+    html += '<div class="card ch-card"><div class="card-head"><h2>منتج نهائي ومواد خام</h2></div><div class="card-body">' +
+      '<div class="ch-donut-wrap">' + donutSVG(kindSegs, { center: fmt(finP + rawP), label: "قطعة" }) + legendHTML(kindSegs) + "</div></div></div>";
+    html += '<div class="card ch-card"><div class="card-head"><h2>حالة الأصناف</h2></div><div class="card-body">' +
+      '<div class="ch-donut-wrap">' + donutSVG(stateSegs, { center: fmt(mainItems.length), label: "صنف" }) + legendHTML(stateSegs) + "</div></div></div>";
+    html += "</div>";
 
     html += '<div class="section-title"><h2>المخازن</h2><span class="spacer"></span><span class="small muted">' + whs.length + " مخازن</span></div>";
     html += '<div class="wh-grid">' + whs.map(function (w) {
