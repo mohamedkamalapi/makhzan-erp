@@ -871,9 +871,20 @@
       (bad ? '<span class="avail-warn">' + icon("alert") + " الكمية أكبر من المتاح</span>" : "");
   }
   function refreshAvail() {
+    var outDir = A.docMeta(draft.type).sign < 0;
     draft.lines.forEach(function (l, k) {
       var box = document.querySelector('[data-role="avail"][data-i="' + k + '"]');
       if (box) box.innerHTML = availHTML(k);
+      /* تحذير فوري على خانة الكمية نفسها لو هتنزل بالرصيد تحت الصفر */
+      var qEl = document.querySelector('[data-role="qty"][data-i="' + k + '"]');
+      if (!qEl) return;
+      var it = l.item ? A.itemById(l.item) : null;
+      if (!it) { qEl.classList.remove("over"); return; }
+      var lwh = l.wh || draft.wh;
+      var avail = A.stockOf(it.id, lwh);
+      var others = draft.lines.reduce(function (s2, x, kk) { return s2 + (kk !== k && x.item === it.id && (x.wh || draft.wh) === lwh ? (x.qty || 0) : 0); }, 0);
+      var bad = outDir && (avail - others - (l.qty || 0)) < 0;
+      qEl.classList.toggle("over", bad);
     });
   }
 
@@ -1018,6 +1029,16 @@
         pickList(i, value);
       });
       el.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown" && !e.isComposing) {
+          var openList = el.closest(".pick").querySelector(".pick-list");
+          if (!openList || !openList.classList.contains("open")) {
+            e.preventDefault();
+            var searches = [].slice.call(document.querySelectorAll('[data-role="search"]'));
+            var k2 = searches.indexOf(el);
+            if (searches[k2 + 1]) { searches[k2 + 1].focus(); searches[k2 + 1].select(); }
+            return;
+          }
+        }
         if (e.key !== "Enter" || e.isComposing) return;
         e.preventDefault();
         if (draft.lines[i].item) return;
@@ -1039,6 +1060,17 @@
     });
     document.querySelectorAll('[data-role="qty"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
+      /* Enter أو السهم ↓ ينقل المؤشر للخانة اللي تحت، و↑ للخانة اللي فوق */
+      el.addEventListener("keydown", function (e) {
+        var down = e.key === "Enter" || e.key === "ArrowDown";
+        var up = e.key === "ArrowUp";
+        if (!down && !up) return;
+        e.preventDefault();
+        var inputs = [].slice.call(document.querySelectorAll('[data-role="qty"]'));
+        var k = inputs.indexOf(el);
+        var nxt = down ? inputs[k + 1] : inputs[k - 1];
+        if (nxt) { nxt.focus(); nxt.select(); }
+      });
       el.addEventListener("input", function () {
         var l = draft.lines[i];
         var it = l.item ? A.itemById(l.item) : null;
@@ -1212,6 +1244,7 @@
     var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
     var exp = (selB && selB.pexp) || it.exp || "";
     var leftQty = Math.max(0, avail - q);
+    var over = q > avail;
     return '<tr class="sale-row' + (q > 0 ? " on" : "") + '" data-id="' + esc(it.id) + '">' +
       '<td class="st-nm">' + esc(it.name) +
         (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
@@ -1227,9 +1260,9 @@
         var ex1 = A.expState({ exp: exp });
         return '<span class="chip ' + ex1.cls + ' exp-chip">' + esc(ex1.label) + "</span>";
       })() + "</td>" +
-      '<td class="num st-pcs"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
+      '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty' + (over ? " over" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
+      '<td class="num st-pcs' + (avail <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
       '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, avail) + "</div></td>" +
-      '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
       '<td class="st-left"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
       "</tr>";
   }
@@ -1257,8 +1290,8 @@
     /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
       '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
-      '<th class="st-min">التنبيه</th><th class="st-pcs">الكمية بالقطع</th><th class="st-br">تفصيلي</th>' +
-      '<th class="st-q">الكمية</th><th class="st-left">تفصيلي بعد</th></tr></thead><tbody>' +
+      '<th class="st-min">التنبيه</th><th class="st-q">الكمية</th><th class="st-pcs">الرصيد الحالي</th>' +
+      '<th class="st-br">تفصيلي</th><th class="st-left">تفصيلي بعد</th></tr></thead><tbody>' +
       items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
@@ -1277,11 +1310,15 @@
     /* إنتر في خانة الكمية ينزّل على خانة الصنف اللي بعده، والقيمة تفضل زي ما هي */
     box.addEventListener("keydown", function (e) {
       var el = e.target;
-      if (e.key !== "Enter" || el.getAttribute("data-role") !== "sale-qty") return;
+      if (el.getAttribute("data-role") !== "sale-qty") return;
+      var down = e.key === "Enter" || e.key === "ArrowDown";
+      var up = e.key === "ArrowUp";
+      if (!down && !up) return;
       e.preventDefault();
       var all = [].slice.call(box.querySelectorAll('[data-role="sale-qty"]'));
       var i = all.indexOf(el);
-      if (i > -1 && all[i + 1]) { all[i + 1].focus(); all[i + 1].select(); }
+      var nxt = down ? all[i + 1] : all[i - 1];
+      if (nxt) { nxt.focus(); nxt.select(); }
     });
     box.addEventListener("input", function (e) {
       var el = e.target;
@@ -1289,6 +1326,16 @@
       saleSetQty(el.getAttribute("data-id"), el.value);
       var row = el.closest(".sale-row");
       if (row) row.classList.toggle("on", (parseInt(el.value, 10) || 0) > 0);
+      /* تحذير فوري: الكمية أكتر من الرصيد أو الصنف رصيده صفر */
+      var avNow = A.stockOf(el.getAttribute("data-id"), draft.wh);
+      var qNow = Math.max(0, parseInt(el.value, 10) || 0);
+      var overNow = qNow > avNow;
+      el.classList.toggle("over", overNow);
+      var pcsCell = row && row.querySelector(".st-pcs");
+      if (pcsCell) {
+        pcsCell.classList.toggle("zero", avNow <= 0);
+        pcsCell.classList.toggle("over", avNow > 0 && overNow);
+      }
       /* المتبقي بيتحدّث مع كل رقم بيكتبه */
       var it0 = A.itemById(el.getAttribute("data-id"));
       var leftCell = row && row.querySelector(".st-left");
