@@ -2030,3 +2030,34 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
   .home-sticky .page-head .btn{height:33px;padding:0 11px;font-size:12px;border-radius:11px}
   .home-date{text-align:left;margin:2px 0 9px;font-size:13px;padding-left:2px;line-height:1.3}
 }
+
+/* ===== تحذير فوري في شاشة الحركة: كمية أكبر من الرصيد أو رصيد صفر ===== */
+.sale-table .sr-qty.over{border-color:var(--red);background:var(--red-soft);color:#B42318;box-shadow:0 0 0 3px rgba(229,72,77,.14)}
+.sale-table td.st-pcs.over .pcs-box,
+.sale-table td.st-pcs.zero .pcs-box{background:var(--red-soft);border-color:#F6D3D4;color:#B42318}
+.line-edit .qty-in input.over{border-color:var(--red);background:var(--red-soft);color:#B42318;box-shadow:0 0 0 3px rgba(229,72,77,.14)}
+
+/* ===== رسوم بيانية لوحة التحكم ===== */
+.ch-grid{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:14px}
+@media (max-width:1180px){.ch-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.ch-grid{grid-template-columns:1fr}}
+.ch-card .card-body{padding:14px 16px}
+.ch-bars{display:flex;flex-direction:column;gap:10px}
+.ch-bar-row{display:flex;align-items:center;gap:10px}
+.ch-bar-lbl{width:32%;min-width:96px;font-weight:700;color:var(--ink-2);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-bar-track{flex:1;height:12px;border-radius:99px;background:#EEF2F8;overflow:hidden}
+.ch-bar-fill{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+.ch-bar-val{min-width:78px;text-align:start;font-weight:800;font-size:12.5px;color:var(--ink)}
+.ch-table{width:100%;border-collapse:collapse;margin-top:14px}
+.ch-table th,.ch-table td{padding:6px 8px;border-bottom:1px solid var(--line-2);font-size:12px;text-align:start}
+.ch-table tr:last-child td{border-bottom:0}
+.ch-table th{color:var(--muted);font-weight:800;font-size:11.5px}
+.ch-table td.num,.ch-table th.num{text-align:center}
+.ch-donut-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ch-legend{display:flex;flex-direction:column;gap:9px;flex:1;min-width:120px}
+.ch-leg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.ch-dot{width:10px;height:10px;border-radius:3px;flex:none}
+.ch-leg b{margin-inline-start:auto;font-weight:800;color:var(--ink)}
+.ch-leg i{font-style:normal;color:var(--muted);font-size:11px}
+.donut .dn-v{font-size:15px;font-weight:800;fill:var(--ink)}
+.donut .dn-l{font-size:10px;font-weight:700;fill:var(--muted)}
