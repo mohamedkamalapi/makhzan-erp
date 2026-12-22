@@ -1182,7 +1182,7 @@
       kpi("عدد الحركات", fmt(d.list.length), "في الفترة المختارة") +
       kpi("وارد", fmt(d.inQ), "قطعة دخلت", "green") +
       kpi("صادر", fmt(d.outQ), "قطعة خرجت", "red") +
-      kpi("الصافي", fmt(d.inQ - d.outQ), "قطعة", "orange") +
+      kpi("الصافي", '<bdi dir="ltr">' + fmt(d.inQ - d.outQ) + "</bdi>", "قطعة", "orange") +
       kpi("الرصيد الحالي", fmt(d.cur), p.cartons + " كرتونة · " + p.boxes + " علبة · " + p.pieces + " قطعة") +
       "</div>";
 
@@ -1229,7 +1229,7 @@
         "<td class='c n'>" + esc(r2.no) + "</td><td class='c'>" + esc(r2.party) + "</td><td class='c'>" + esc(r2.wh) + "</td>" +
         "<td class='c b'>" + (r2.inq ? fmt(r2.inq) : "—") + "</td><td class='c b'>" + (r2.outq ? fmt(r2.outq) : "—") + "</td>" +
         "<td class='c n'>" + fmt(r2.bal) + "</td></tr>";
-    }).join("");
+    });
     window.PS.print({
       title: "سجل حركة صنف", org: (S.db.org && S.db.org.name) || "", sub: (S.db.org && S.db.org.sub) || "",
       code: d.it.code + " · " + d.it.name, codeLabel: "الصنف",
