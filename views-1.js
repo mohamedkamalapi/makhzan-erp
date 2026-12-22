@@ -370,7 +370,7 @@
 
     var hiName = u.name.split(" ")[0] === "محمد" ? "أ/ محمد كمال" : (u.role === "accountant" ? "حسابات" : u.name);
     var html = '<div class="home-sticky">';
-    html += '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
+    html += '<div class="page-head"><div class="ttl"><h1><span class="hi-tab">أهلاً <span class="hi-name">' + esc(hiName) + "</span></span></h1>" +
       "</div>" +
       '<div style="display:flex;gap:8px">' +
         (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
