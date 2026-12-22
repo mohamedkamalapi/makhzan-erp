@@ -1580,7 +1580,7 @@
   function signLines(doc) {
     if (doc.type === "sale") {
       var who = WH_WORKER[doc.wh] || doc.by || "";
-      return ["عامل المخزن" + (who ? ": " + who : ""), "المراجع", "المستلم"];
+      return ["أمين المخزن" + (who ? ": <b>" + esc(who) + "</b>" : ""), "المراجع", "المستلم"];
     }
     return ["أمين المخازن", "المراجع", "المستلم"];
   }
