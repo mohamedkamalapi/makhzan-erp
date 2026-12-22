@@ -630,14 +630,40 @@
   window.addEventListener("hashchange", function () { if (A.route().name === "drafts") syncDrafts(draftOwner()).then(showDraftList); });
   window.addEventListener("DOMContentLoaded", function () { if (A.route().name === "drafts") syncDrafts(draftOwner()).then(showDraftList); });
 
+  /* بنود إذن الصرف ومعاها: خرج كام · رجع كام قبل كده · الباقي القابل للإرجاع */
+  function srcReturnLines(srcDoc) {
+    var back = {};
+    (S.db.docs || []).forEach(function (d) {
+      if (d.type !== "ret_customer" || d.cancelled || d.srcDoc !== srcDoc.id) return;
+      (d.lines || []).forEach(function (l) { back[l.item] = (back[l.item] || 0) + (l.qty || 0); });
+    });
+    var rows = [], seen = {};
+    (srcDoc.lines || []).forEach(function (l) {
+      if (!l.item) return;
+      if (seen[l.item]) { seen[l.item].srcQty += l.qty || 0; return; }
+      var it = A.itemById(l.item) || {};
+      var row = { item: l.item, qty: 0, q: it.name || "", batch: l.batch || "", srcQty: l.qty || 0 };
+      seen[l.item] = row; rows.push(row);
+    });
+    rows.forEach(function (row) {
+      row.srcBack = back[row.item] || 0;
+      row.srcLeft = Math.max(0, row.srcQty - row.srcBack);
+    });
+    return rows;
+  }
   V["new-doc"] = function (r) {
     var type = ["purchase", "sale", "ret_supplier", "ret_customer", "damage"].indexOf(r.parts[1]) > -1 ? r.parts[1] : "purchase";
     var needPerm = (type === "purchase" || type === "ret_supplier") ? "purchases" : type === "damage" ? "stock" : "sales";
 
+    /* مرتجع مربوط بإذن صرف: المستند الأصلي هو اللي بيحدد العميل والمخزن والبنود */
+    if (r.q.from && A.needAllDocs) A.needAllDocs();
+    var srcDoc = (type === "ret_customer" && r.q.from)
+      ? (S.db.docs.filter(function (x) { return x.id === r.q.from && x.type === "sale" && !x.cancelled; })[0] || null)
+      : null;
     var preItem = r.q.item ? A.itemById(r.q.item) : null;
     var whs = A.editableWarehouses();
     if (!whs.length) return { html: A.shell("غير متاح", "", denied("مفيش مخزن مسموح لك بالتسجيل فيه")) };
-    var wh = (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || A.defaultWh() || whs[0];
+    var wh = (srcDoc ? A.whById(srcDoc.wh) : null) || (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || A.defaultWh() || whs[0];
     if (!A.canEditWh(wh.id) || (r.q.wh && r.q.wh !== wh.id)) return { html: A.shell("غير متاح", "", denied("المخزن ده مش من صلاحياتك")) };
     if (preItem && preItem.wh !== wh.id) preItem = null;
     var isProdOut = type === "sale" && wh.id === "wprod";
@@ -656,11 +682,16 @@
         id: "", owner: owner,
         type: type,
         wh: wh.id,
-        party: type === "damage" ? null : (isProdOut ? ((dests0[0] || {}).id || "") : ""),
+        party: type === "damage" ? null : (srcDoc ? srcDoc.party : (isProdOut ? ((dests0[0] || {}).id || "") : "")),
         date: A.todayISO(),
         note: "",
-        lines: [{ item: preItem ? preItem.id : "", qty: 0, q: preItem ? preItem.name : "" }]
+        lines: srcDoc ? srcReturnLines(srcDoc) : [{ item: preItem ? preItem.id : "", qty: 0, q: preItem ? preItem.name : "" }]
       };
+      if (srcDoc) {
+        draft.srcDoc = srcDoc.id;
+        draft.srcNo = A.docNo(srcDoc);
+        draft.srcParty = A.partyName(srcDoc);
+      }
     }
     draft.routeKey = location.hash;
     return { html: docForm(meta), after: docAfter };
@@ -773,6 +804,11 @@
         (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
         '<button class="btn" type="button" data-act="sale-xl">' + icon("download") + "تصدير إكسل</button>" +
         '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div>';
+    }
+    if (draft.srcDoc) {
+      html += '<div class="notice grey" style="margin:0 0 10px">' + icon("ret") + "<div>مرتجع من إذن صرف <b>" + esc(draft.srcNo || "") + "</b>" +
+        (draft.srcParty ? " · " + esc(draft.srcParty) : "") +
+        " — البنود والكميات اللي خرجت جاية من الإذن، والكمية الافتراضية صفر.</div></div>";
     }
     var fieldsHtml = '<div class="card pad doc-fields"><div class="row-3">' +
       (type === "damage"
@@ -933,6 +969,19 @@
   function linesHTML() {
     return draft.lines.map(function (l, i) {
       var it = l.item ? A.itemById(l.item) : null;
+      /* بند جاي من إذن صرف: ثابت بالاسم، وقدامه خرج / رجع / الباقي وخانة الكمية */
+      if (draft.srcDoc) {
+        var left = l.srcLeft != null ? l.srcLeft : 0;
+        return '<div class="line-edit linked" data-line="' + i + '">' +
+          '<div class="lnk-name"><b>' + esc(it ? it.name : "—") + '</b><span class="small muted num">' + esc(it ? (it.code || "") : "") + "</span></div>" +
+          '<div class="lnk-cols">' +
+            '<div class="lnk-c"><span>خرج في الإذن</span><b class="num">' + fmt(l.srcQty || 0) + "</b></div>" +
+            '<div class="lnk-c"><span>رجع قبل كده</span><b class="num">' + fmt(l.srcBack || 0) + "</b></div>" +
+            '<div class="lnk-c"><span>الباقي</span><b class="num">' + fmt(left) + "</b></div>" +
+            '<div class="lnk-c qty"><label>الكمية المرتجعة</label>' +
+              '<input class="input num" type="number" min="0" max="' + left + '" step="1" data-role="qty" data-i="' + i + '" value="' + (l.qty ? l.qty : "") + '" placeholder="0"></div>' +
+          "</div></div>";
+      }
       var u = it ? A.uomOf(it) : null;
       var qty = l.qty || 0;
       var lwh = l.wh || draft.wh;
@@ -1075,7 +1124,8 @@
         var it = l.item ? A.itemById(l.item) : null;
         var u = it ? A.uomOf(it) : null;
         var v = Math.max(0, parseInt(el.value, 10) || 0);
-        l.qty = (u && u.on) ? v * u.ppu : v;
+        if (l.srcLeft != null && v > l.srcLeft) { v = l.srcLeft; el.value = String(v); }
+        l.qty = (l.srcLeft != null) ? v : ((u && u.on) ? v * u.ppu : v);
         refreshLine(i);
       });
     });
@@ -1381,7 +1431,7 @@
     var owner = draftOwner(), local = getDraftStore(owner);
     var id = draft.id || A.uid("draft"), prev = local[id];
     if (draft.id && (!prev || prev.revision !== draft.revision)) { A.toast("المسودة اتغيّرت. افتحها تاني من المعلّق", "err"); return; }
-    var payload = { type: draft.type, wh: draft.wh, date: draft.date, dateText: draft.dateText, party: draft.party, partyQuery: draft.partyQuery, note: draft.note, lines: draft.lines };
+    var payload = { type: draft.type, wh: draft.wh, date: draft.date, dateText: draft.dateText, party: draft.party, partyQuery: draft.partyQuery, note: draft.note, lines: draft.lines, srcDoc: draft.srcDoc || null, srcNo: draft.srcNo || "", srcParty: draft.srcParty || "" };
     var row = { id: id, revision: revisionId(), prior: prev ? (prev.prior || null) : null, updated_at: new Date().toISOString(), payload: JSON.parse(JSON.stringify(payload)), pending: true };
     try { storeDrafts(owner, Object.assign({}, local, { [id]: row })); }
     catch (err) { A.toast("الحفظ المحلي فشل؛ المسودة لسه مفتوحة", "err"); return; }
@@ -1416,6 +1466,10 @@
       return row;
     });
     if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
+    if (draft.srcDoc) {
+      var overRet = draft.lines.filter(function (l) { return l.item && l.srcLeft != null && (l.qty || 0) > l.srcLeft; })[0];
+      if (overRet) { A.toast("الكمية المرتجعة أكبر من الباقي في " + (A.itemById(overRet.item) || {}).name, "err"); return; }
+    }
     if (lines.some(function (l) { return l.wh !== draft.wh || !A.canEditWh(l.wh) || A.itemById(l.item).wh !== l.wh; })) {
       A.toast("راجع المخزن الخاص بكل صنف", "err"); return;
     }
@@ -1509,6 +1563,7 @@
       party: draft.type === "damage" ? null : draft.party, date: draft.date, note: draft.note,
       by: S.user.name, lines: lines
     };
+    if (draft.srcDoc) { doc.srcDoc = draft.srcDoc; doc.srcNo = draft.srcNo || ""; }
     S.db.docs.push(doc);
     A.save(); A.invalidate();
     A.toast(doc.no
