@@ -2085,3 +2085,9 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .imv-filters .field{margin:0}
 .imv-btns{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:920px){.imv-filters{grid-template-columns:1fr 1fr}}
+
+/* الكمية بالإشارة بتتقري صح جوه النص العربي */
+.imv-q{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+/* سجل حركة الصنف: خمس بطاقات في صف واحد على الشاشة الكبيرة */
+.imv-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:920px){.imv-kpis{grid-template-columns:1fr 1fr}}
