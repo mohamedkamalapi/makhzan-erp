@@ -468,10 +468,10 @@
         csTop.map(function (c) {
           return "<tr><td>" + esc(c.name) + '</td><td class="num">' + fmt(c.docs) + '</td><td class="num">' + fmt(c.qty) + '</td><td class="num">' + (c.last ? A.fmtDateShort(c.last) : "—") + "</td></tr>";
         }).join("") + "</tbody></table></div></div>";
-      html += '<div class="card ch-card"><div class="card-head"><h2>أكتر المنتجات اللي بتخرج</h2></div><div class="card-body">' +
+      html += '<div class="card ch-card"><div class="card-head"><h2>أكتر المنتجات تصديرًا</h2></div><div class="card-body">' +
         (outTop.length ? barRows(outTop.map(function (g, i) { return { label: g.name, v: g.qty, color: PAL[i % PAL.length] }; })) : '<div class="empty small muted">مفيش صادر لسه</div>') +
         "</div></div>";
-      html += '<div class="card ch-card"><div class="card-head"><h2>كل فرع بيسحب إيه</h2></div><div class="card-body"><div class="ch-wh-items">' +
+      html += '<div class="card ch-card"><div class="card-head"><h2>مسحوبات الفروع</h2></div><div class="card-body"><div class="ch-wh-items">' +
         csTop.slice(0, 3).map(function (c) {
           return '<div class="ch-fh"><div class="ch-fh-top"><b>' + esc(c.name) + '</b><span class="num">' + fmt(c.qty) + " قطعة</span></div>" +
             (c.itemsList || []).filter(function (x) { return x.qty > 0; }).slice(0, 3).map(function (g) {
