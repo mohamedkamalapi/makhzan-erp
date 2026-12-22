@@ -452,6 +452,36 @@
       '<div class="ch-donut-wrap">' + donutSVG(stateSegs, { center: fmt(mainItems.length), label: "صنف" }) + legendHTML(stateSegs) + "</div></div></div>";
     html += "</div>";
 
+
+    /* ---------- مين بيسحب إيه: أكتر الفروع، وكل فرع بيسحب إيه، وأكتر المنتجات خروجًا ---------- */
+    var csAll = (window.__custStats ? window.__custStats({}) : []).filter(function (c) { return c.docs > 0; });
+    var csTop = csAll.filter(function (c) { return c.qty > 0; }).slice(0, 6);
+    var outTop = (window.__topOutItems ? window.__topOutItems(6) : []).filter(function (x) { return x.qty > 0; });
+    if (csTop.length || outTop.length) {
+      var csTot = csTop.reduce(function (s, c) { return s + c.qty; }, 0);
+      var PAL = ["#0A6BFF", "#0F9D58", "#6E56CF", "#E2673A", "#0891B2", "#B45309"];
+      html += '<div class="section-title"><h2>مين بيسحب إيه</h2><span class="spacer"></span><a class="small muted" href="#/reports?tab=cust" data-nav>التقرير الكامل</a></div>';
+      html += '<div class="ch-grid">';
+      html += '<div class="card ch-card"><div class="card-head"><h2>أكتر الفروع سحبًا</h2><span class="spacer"></span><span class="chip line num">' + fmt(csTot) + ' قطعة</span></div><div class="card-body">' +
+        barRows(csTop.map(function (c, i) { return { label: c.name, v: c.qty, color: PAL[i % PAL.length] }; })) +
+        '<table class="ch-table"><thead><tr><th>العميل</th><th class="num">أذون</th><th class="num">قطع</th><th class="num">آخر حركة</th></tr></thead><tbody>' +
+        csTop.map(function (c) {
+          return "<tr><td>" + esc(c.name) + '</td><td class="num">' + fmt(c.docs) + '</td><td class="num">' + fmt(c.qty) + '</td><td class="num">' + (c.last ? A.fmtDateShort(c.last) : "—") + "</td></tr>";
+        }).join("") + "</tbody></table></div></div>";
+      html += '<div class="card ch-card"><div class="card-head"><h2>أكتر المنتجات اللي بتخرج</h2></div><div class="card-body">' +
+        (outTop.length ? barRows(outTop.map(function (g, i) { return { label: g.name, v: g.qty, color: PAL[i % PAL.length] }; })) : '<div class="empty small muted">مفيش صادر لسه</div>') +
+        "</div></div>";
+      html += '<div class="card ch-card"><div class="card-head"><h2>كل فرع بيسحب إيه</h2></div><div class="card-body"><div class="ch-wh-items">' +
+        csTop.slice(0, 3).map(function (c) {
+          return '<div class="ch-fh"><div class="ch-fh-top"><b>' + esc(c.name) + '</b><span class="num">' + fmt(c.qty) + " قطعة</span></div>" +
+            (c.itemsList || []).filter(function (x) { return x.qty > 0; }).slice(0, 3).map(function (g) {
+              var it0 = A.itemById(g.item) || {};
+              return '<div class="ch-fh-row"><span>' + esc(it0.name || "—") + '</span><b class="num">' + fmt(g.qty) + "</b></div>";
+            }).join("") + "</div>";
+        }).join("") + "</div></div></div>";
+      html += "</div>";
+    }
+
     html += '<div class="section-title"><h2>المخازن</h2><span class="spacer"></span><span class="small muted">' + whs.length + " مخازن</span></div>";
     html += '<div class="wh-grid">' + whs.map(function (w) {
       var items = A.whItems(w.id);
