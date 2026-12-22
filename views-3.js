@@ -1613,6 +1613,7 @@
       if (A.docHasParty(doc) && show("party")) blocks.push([isSale ? "إلى" : A.partyLabel(doc), A.partyName(doc), isSale]);
     }
     if (doc.type === "transfer") blocks.push(["الحالة", trLabel(doc.trStatus)]);
+    if (doc.srcDoc) blocks.push(["من إذن صرف", doc.srcNo || doc.srcDoc, false]);
     if (show("date")) blocks.push(["التاريخ", A.plainWhen(doc), isSale]);
     blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف", isSale]);
     blocks.push(isAdj ? ["صافي القطع", signedQty(netQty) + " قطعة"] : ["إجمالي القطع", fmt(totQty) + " قطعة", isSale]);
@@ -1709,6 +1710,7 @@
     var inner = (doc.cancelled ? '<div class="notice grey" style="margin-bottom:10px">' + icon("info") + '<div>\u0645\u0644\u063a\u064a \u00b7 ' + esc(doc.cancelReason || "") + (doc.cancelledBy ? " \u00b7 " + esc(doc.cancelledBy) : "") + "</div></div>" : "") +
       '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
+      (doc.type === "sale" ? '<a class="btn" href="#/new-doc/ret_customer?from=' + doc.id + '">' + icon("ret") + "مرتجع</a>" : "") +
       (S.user && S.user.role === "owner" && docCanCancel(doc)
         ? ''
         : "") +
@@ -2560,7 +2562,7 @@
         n++; tq += q;
         rows.push("<tr><td class='c n'>" + n + "</td>" +
           "<td class='c'>" + A.fmtDateShort(d.date) + "</td>" +
-          "<td class='c'>" + esc(m.label) + "</td>" +
+          "<td class='c'>" + esc(m.label) + (d.srcNo ? " · " + esc(d.srcNo) : "") + "</td>" +
           "<td class='c n'>" + esc(A.docNo(d)) + "</td>" +
           "<td class='c'>" + esc(w ? w.name : "") + "</td>" +
           "<td class='nm'>" + esc(it.name || "—") + "</td>" +
