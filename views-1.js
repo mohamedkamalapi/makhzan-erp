@@ -997,6 +997,11 @@
     });
     return out;
   }
+  /* الكمية بالإشارة: الأرقام والعلامة بتتقري من الشمال لليمين جوه النص العربي */
+  function signedQty(n) {
+    return '<b class="num imv-q" style="color:' + (n > 0 ? "var(--green)" : "var(--red)") + '">' +
+      '<bdi dir="ltr">' + (n > 0 ? "+" : "−") + fmt(Math.abs(n)) + "</bdi></b>";
+  }
   function rawStock(it) {
     var m = A.stockMap();
     return Number(m[it.id + "|" + it.wh] || 0);
@@ -1090,7 +1095,7 @@
       return '<div class="row"><span class="doc-ico ' + meta.tone + '">' + icon(meta.icon) + "</span>" +
         '<div class="grow"><div class="title">' + esc(A.docHead(m.doc)) + "</div>" +
         '<div class="sub"><span class="num">' + A.docNo(m.doc) + "</span><span>·</span><span>" + A.docWhen(m.doc) + "</span></div></div>" +
-        '<div class="end"><b class="num" style="color:' + (m.signed > 0 ? "var(--green)" : "var(--red)") + '">' + (m.signed > 0 ? "+" : "−") + fmt(Math.abs(m.signed)) + "</b>" +
+        '<div class="end">' + signedQty(m.signed) +
         '<span class="num">الرصيد ' + fmt(m.balAfter) + "</span></div></div>";
     }).join("");
     html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>حركة الصنف</h2><span class="spacer"></span>' +
@@ -1173,7 +1178,7 @@
       "</div></div>";
 
     /* الأرقام */
-    html += '<div class="kpis" style="margin-top:12px">' +
+    html += '<div class="kpis imv-kpis" style="margin-top:12px">' +
       kpi("عدد الحركات", fmt(d.list.length), "في الفترة المختارة") +
       kpi("وارد", fmt(d.inQ), "قطعة دخلت", "green") +
       kpi("صادر", fmt(d.outQ), "قطعة خرجت", "red") +
@@ -1191,8 +1196,7 @@
           (party && party !== "—" ? "<span>·</span><span>" + esc(party) + "</span>" : "") +
           (mw ? "<span>·</span><span>" + esc(mw.name) + "</span>" : "") +
           (m.doc.by ? "<span>·</span><span>" + esc(m.doc.by) + "</span>" : "") + "</div></div>" +
-        '<div class="end"><b class="num" style="color:' + (m.signed > 0 ? "var(--green)" : "var(--red)") + '">' +
-          (m.signed > 0 ? "+" : "−") + fmt(Math.abs(m.signed)) + "</b>" +
+        '<div class="end">' + signedQty(m.signed) +
         '<span class="num">الرصيد ' + fmt(m.balAfter) + "</span></div></div>";
     }).join("");
     html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>الحركات</h2><span class="spacer"></span>' +
