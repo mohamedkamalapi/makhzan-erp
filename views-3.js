@@ -2552,7 +2552,7 @@
           "<td class='c'>" + fmt(p.cartons) + "</td><td class='c'>" + fmt(p.boxes) + "</td><td class='c'>" + fmt(p.pieces) + "</td></tr>");
       });
     });
-    return { rows: rows, total: tq, n: n };
+    return { rows: rows, total: tq, net: c.qty, n: n };
   }
   ACT["ledger-print"] = function (el) {
     var id = el.getAttribute("data-id") || "";
@@ -2565,7 +2565,7 @@
       code: c.name, codeLabel: "العميل",
       blocks: [["عدد الأذون", fmt(c.docs)], ["القطع المسحوبة", fmt(c.outQ)], ["المرتجعات", fmt(c.retQ)], ["الصافي", fmt(c.qty) + " قطعة"], ["آخر حركة", c.last ? A.fmtDate(c.last) : "—"]],
       cols: ["#", "التاريخ", "نوع الحركة", "رقم الإذن", "المخزن", "الصنف", "الكمية", "كرتونة", "علبة", "قطعة"],
-      rows: o.rows, total: fmt(o.total) + " قطعة",
+      rows: o.rows, total: fmt(o.net) + " قطعة (الصافي بعد المرتجعات)",
       footLine: "كشف حساب · " + c.name + " · " + A.fmtDate(A.todayISO()),
       sign: ["توقيع المستلم", "توقيع أمين المخزن"],
       perPage: 20, landscape: true
@@ -2595,7 +2595,7 @@
           { v: q, t: "n", s: 12 }, { v: p.cartons, t: "n", s: 12 }, { v: p.boxes, t: "n", s: 12 }, { v: p.pieces, t: "n", s: 12 }] });
       });
     });
-    body.push({ h: 22, cells: [{ v: "الإجمالي", s: 13 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: tq, t: "n", s: 12 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }] });
+    body.push({ h: 22, cells: [{ v: "الإجمالي (صافي)", s: 13 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: c.qty, t: "n", s: 12 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }] });
     window.XW.build({ cols: [6, 14, 16, 14, 18, 38, 12, 10, 10, 10], rows: body, freeze: 3 }).then(function (blob) {
       window.XW.save(blob, "كشف-" + String(c.name).replace(/\s+/g, "-") + "-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل الكشف", "ok");
