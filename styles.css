@@ -2094,3 +2094,6 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 /* عمود سجل الحركة في قايمة الأصناف: زرار أيقونة صغير مبيوّرش عرض الاسم */
 .items-table td.ih-cell{width:38px;padding-inline:2px;text-align:center}
 .items-table td.ih-cell .btn.icon{min-width:28px;height:28px;padding:0}
+
+/* تحية لوحة التحكم بلون البرنامج الأزرق الفاتح، مش لون الـaccent الغامق */
+.page-head h1 .hi-name{color:#0A6BFF}
