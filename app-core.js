@@ -1488,6 +1488,8 @@
 
     if (canReports()) html += '<div class="nav-group"><a class="nav-item' + (r.name === "reports" ? " active" : "") + '" href="#/reports" data-nav>' +
       '<span class="ico">' + icon("receipt") + "</span><span>التقارير</span></a></div>";
+    if (canReports()) html += '<div class="nav-group"><a class="nav-item' + (r.name === "ledger" ? " active" : "") + '" href="#/ledger" data-nav>' +
+      '<span class="ico">' + icon("users") + "</span><span>سجل العملاء</span></a></div>";
 
     if (can("purchases") || can("sales")) {
       var pTab = r.name === "parties" ? (r.q.tab === "customers" ? "customers" : "suppliers") : "";
