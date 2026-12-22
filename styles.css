@@ -1575,7 +1575,6 @@ a.row{text-decoration:none;color:inherit}
 .sale-table td.st-exp{color:#0F766E;font-weight:700}
 .sale-table th.st-exp,.sale-table td.st-exp{width:11%;text-align:center;white-space:nowrap}
 .sale-table th.st-br,.sale-table td.st-br{width:15%;text-align:start}
-.sale-table th.st-left,.sale-table td.st-left{width:15%;text-align:start}
 .sale-table .qty-units{margin-top:0;gap:4px;justify-content:flex-start}
 .sale-table .qty-units .qty-unit{padding:3px 6px;border-radius:8px}
 .sale-table .qty-units .qty-unit b{font-size:12px}
@@ -1614,7 +1613,6 @@ a.row{text-decoration:none;color:inherit}
  .sale-table .pcs-box{min-width:30px;padding:2px 4px}
  .sale-table th.st-exp,.sale-table td.st-exp{width:19%;white-space:normal;line-height:1.2}
  .sale-table th.st-br,.sale-table td.st-br{width:16%}
- .sale-table th.st-left,.sale-table td.st-left{width:16%}
  .sale-table .qty-units{gap:3px}
  .sale-table .qty-units .qty-unit{padding:2px 4px}
  .sale-table .qty-units .qty-unit b{font-size:10px}
@@ -2062,17 +2060,11 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .donut .dn-v{font-size:15px;font-weight:800;fill:var(--ink)}
 .donut .dn-l{font-size:10px;font-weight:700;fill:var(--muted)}
 
-/* v339: فصل مجموعتين في جدول الصادر — «الرصيد الحالي + تفصيلي» وبعدهم بفاصل واضح «تفصيلي بعد» */
-.sale-table th.st-left,.sale-table td.st-left{
-  border-inline-start:2px solid #CFDCF2;
-  padding-inline-start:12px;
-  background:#F7FAFF;
-}
-.sale-table thead th.st-left{background:#E4ECFB;color:#0F3168}
-.sale-table tr.on td.st-left{background:#F0FAF4}
-/* الوارد: فاصل بين «المتاح» و«هيبقى بعد الإضافة» في نفس السطر */
-.avail-chip.rest{position:relative;margin-inline-start:16px}
-.avail-chip.rest::before{
-  content:"";position:absolute;inset-inline-start:-9px;top:1px;bottom:1px;width:2px;
-  background:#CFDCF2;border-radius:2px;
+/* v340: عمود تفصيلي واحد بس (اللي بيتغيّر مع الحركة) + خانة الرصيد الحالي أوضح */
+.sale-table th.st-pcs,.sale-table td.st-pcs{width:11%}
+.sale-table .pcs-box{min-width:58px;padding:5px 12px;font-size:13.5px}
+.sale-table th.st-br,.sale-table td.st-br{width:17%}
+@media (max-width:760px){
+  .sale-table .pcs-box{min-width:34px;padding:3px 6px;font-size:12px}
+  .sale-table th.st-br,.sale-table td.st-br{width:17%}
 }
