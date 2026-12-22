@@ -244,15 +244,19 @@
     var it = A.itemById(l.item) || { name: "—", barcode: "", code: "" };
     var d = countDiff(l);
     var mk = !!l.mk;
-    var cMeta = cardMode ? '<div class="cmeta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>" : "";
-    return '<div class="ccell">' + cMeta + '<div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
+    /* الكود والباركود جوه الكارت نفسه (كانوا بره الكارت في عرض الكروت) */
+    var cMeta = (it.code || it.barcode)
+      ? '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? (it.code ? " · " : "") + esc(it.barcode) : "") + "</div>"
+      : "";
+    return '<div class="ccell"><div class="count-row' + (mk ? " ckd" : "") + '" data-item="' + l.item + '">' +
       '<button type="button" class="ck' + (mk ? " on" : "") + '" data-act="count-mark" data-id="' + c.id + '" data-item="' + l.item + '" title="تم جرده" aria-pressed="' + (mk ? "true" : "false") + '">' + icon("check") + "</button>" +
       '<div class="cr-main"><div class="cr-name">' + esc(it.name) + '</div>' +
+      (cardMode ? cMeta : "") +
       '<div class="cr-dates">' +
         '<span class="d' + (it.prod ? "" : " none") + '"><i>إنتاج</i><b class="num">' + (it.prod ? A.fmtDateShort(it.prod) : "غير مسجل") + "</b></span>" +
         '<span class="d' + (it.exp ? "" : " none") + '"><i>انتهاء</i><b class="num">' + (it.exp ? A.fmtDateShort(it.exp) : "غير مسجل") + "</b></span>" +
       "</div>" +
-      (cardMode ? "" : '<div class="cr-meta num">' + (it.code ? "كود " + esc(it.code) : "") + (it.barcode ? " · " + esc(it.barcode) : "") + "</div>") +
+      (cardMode ? "" : cMeta) +
       eqChips(it, l.sys) + "</div>" +
       '<div class="cr-sys"><span>النظام</span><b class="num">' + fmt(l.sys) + "</b></div>" +
       (canEdit
