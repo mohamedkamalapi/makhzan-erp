@@ -2068,3 +2068,14 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
   .sale-table .pcs-box{min-width:34px;padding:3px 6px;font-size:12px}
   .sale-table th.st-br,.sale-table td.st-br{width:17%}
 }
+
+/* v341: كروت «كل فرع بيسحب إيه» في لوحة التحكم */
+.ch-wh-items{display:flex;flex-direction:column;gap:10px}
+.ch-fh{background:#F7FAFF;border:1px solid #E1EBFA;border-radius:12px;padding:9px 11px}
+.ch-fh-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#0F3168;margin-bottom:6px}
+.ch-fh-top b{font-size:12.5px}
+.ch-fh-top span{color:var(--muted);font-weight:800;font-size:11px}
+.ch-fh-row{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#334155;padding:3px 0;border-top:1px dashed #E1EBFA}
+.ch-fh-row:first-of-type{border-top:0}
+.ch-fh-row b{color:#0F3168;font-weight:800}
+.stock-table.cust-table td.c .btn{padding:3px 8px;font-size:11px}
