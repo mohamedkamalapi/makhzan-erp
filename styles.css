@@ -2061,3 +2061,18 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .ch-leg i{font-style:normal;color:var(--muted);font-size:11px}
 .donut .dn-v{font-size:15px;font-weight:800;fill:var(--ink)}
 .donut .dn-l{font-size:10px;font-weight:700;fill:var(--muted)}
+
+/* v339: فصل مجموعتين في جدول الصادر — «الرصيد الحالي + تفصيلي» وبعدهم بفاصل واضح «تفصيلي بعد» */
+.sale-table th.st-left,.sale-table td.st-left{
+  border-inline-start:2px solid #CFDCF2;
+  padding-inline-start:12px;
+  background:#F7FAFF;
+}
+.sale-table thead th.st-left{background:#E4ECFB;color:#0F3168}
+.sale-table tr.on td.st-left{background:#F0FAF4}
+/* الوارد: فاصل بين «المتاح» و«هيبقى بعد الإضافة» في نفس السطر */
+.avail-chip.rest{position:relative;margin-inline-start:16px}
+.avail-chip.rest::before{
+  content:"";position:absolute;inset-inline-start:-9px;top:1px;bottom:1px;width:2px;
+  background:#CFDCF2;border-radius:2px;
+}
