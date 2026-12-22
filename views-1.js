@@ -368,7 +368,7 @@
     var d = new Date();
     var dateLine = A.fmtDate(A.todayISO()) + " · " + ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][d.getDay()];
 
-    var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد" : (u.role === "accountant" ? "حسابات" : u.name);
+    var hiName = u.name.split(" ")[0] === "محمد" ? "أستاذ محمد كمال" : (u.role === "accountant" ? "حسابات" : u.name);
     var html = '<div class="home-sticky">';
     html += '<div class="page-head"><div class="ttl"><h1>أهلاً <span class="hi-name">' + esc(hiName) + "</span></h1>" +
       "</div>" +
