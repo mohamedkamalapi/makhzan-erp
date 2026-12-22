@@ -793,7 +793,7 @@
       (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
       (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
         (st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
-      '<td class="faint" style="white-space:nowrap"><button type="button" class="btn ghost sm" data-act="item-hist" data-id="' + i.id + '" title="سجل الحركة">' + icon("list") + "سجل</button> " + icon("chevron") + "</td></tr>";
+      '<td class="faint ih-cell"><button type="button" class="btn ghost sm icon" data-act="item-hist" data-id="' + i.id + '" title="سجل الحركة" aria-label="سجل الحركة">' + icon("list") + "</button></td></tr>";
   }
   function itemCardHtml(i, on) {
     var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
