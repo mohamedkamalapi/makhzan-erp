@@ -2618,7 +2618,7 @@
       "</div>";
     html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>العملاء والفروع</h2><span class="spacer"></span>' +
       '<span class="chip line num">' + fmt(withDocs.length) + " عميل</span></div>" + custTableHTML(stats, { key: "rep" }) + "</div>";
-    html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>أكتر المنتجات اللي بتخرج</h2><span class="spacer"></span>' +
+    html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>أكتر المنتجات تصديرًا</h2><span class="spacer"></span>' +
       '<span class="chip line num">' + fmt(topItems.length) + " صنف</span></div>" +
       (topItems.length ? '<div class="stock-scroll"><table class="stock-table"><thead><tr><th class="st-name">الصنف</th><th>الكمية</th><th>مرات الخروج</th></tr></thead><tbody>' +
         topItems.map(function (g) {
