@@ -1574,6 +1574,16 @@
   };
 
   /* ---------- one sheet definition shared by print + screen ---------- */
+  /* عامل المخزن اللي اسمه بيتطبع على إذن الصرف: محمد كمال على مخزن البلاستيك (كلام أ. محمد)،
+     ولو مخزن تاني من غير اسم معروف بنكتب اللي سجّل الحركة */
+  var WH_WORKER = { wplastic: "محمد كمال" };
+  function signLines(doc) {
+    if (doc.type === "sale") {
+      var who = WH_WORKER[doc.wh] || doc.by || "";
+      return ["عامل المخزن" + (who ? ": " + who : ""), "المراجع", "المستلم"];
+    }
+    return ["أمين المخازن", "المراجع", "المستلم"];
+  }
   A.docSheet = function (doc) {
     var d = getDisplay().print;
     var show = function (k) { return d[k] !== false; };
@@ -1584,6 +1594,8 @@
     var sgn = function (l) { return (isAdj && l.dir < 0) ? -1 : 1; };
     var netQty = doc.lines.reduce(function (x, l) { return x + sgn(l) * l.qty; }, 0);
     var signedQty = function (n) { return (n < 0 ? "-" : "+") + fmt(Math.abs(n)); };
+    /* إذن الصرف (صادر): العناوين بتتقري «من المخازن / إلى»، والخانات دي بتتطبع بلون البرنامج */
+    var isSale = doc.type === "sale";
     var blocks = [];
     var whIds = [];
     doc.lines.forEach(function (l) { var w0 = A.lineWh(doc, l); if (whIds.indexOf(w0) === -1) whIds.push(w0); });
@@ -1597,13 +1609,13 @@
       blocks.push(["من مخزن", nm(srcWh)]);
       blocks.push(["إلى مخزن", nm(dstWh)]);
     } else {
-      if (!multiWh && show("wh")) blocks.push(["المخزن", dwh ? dwh.name : "—"]);
-      if (A.docHasParty(doc) && show("party")) blocks.push([A.partyLabel(doc), A.partyName(doc)]);
+      if (!multiWh && show("wh")) blocks.push([isSale ? "من المخازن" : "المخزن", dwh ? dwh.name : "—", isSale]);
+      if (A.docHasParty(doc) && show("party")) blocks.push([isSale ? "إلى" : A.partyLabel(doc), A.partyName(doc), isSale]);
     }
     if (doc.type === "transfer") blocks.push(["الحالة", trLabel(doc.trStatus)]);
-    if (show("date")) blocks.push(["التاريخ", A.plainWhen(doc)]);
-    blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف"]);
-    blocks.push(isAdj ? ["صافي القطع", signedQty(netQty) + " قطعة"] : ["إجمالي القطع", fmt(totQty) + " قطعة"]);
+    if (show("date")) blocks.push(["التاريخ", A.plainWhen(doc), isSale]);
+    blocks.push(["عدد الأصناف", fmt(doc.lines.length) + " صنف", isSale]);
+    blocks.push(isAdj ? ["صافي القطع", signedQty(netQty) + " قطعة"] : ["إجمالي القطع", fmt(totQty) + " قطعة", isSale]);
 
     var anyBatch = doc.lines.some(function (l) { var it0 = A.itemById(l.item); return !!((l.batch || (it0 && it0.batch))); });
     var cols = ["#"];
@@ -1675,10 +1687,10 @@
     return {
       org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="logo-mark.png" alt="">',
       title: A.docLabel(doc), codeLabel: "كود " + A.docLabel(doc), code: A.docNo(doc),
-      blocks: blocks.map(function (b) { return [b[0], esc(b[1])]; }),
+      blocks: blocks.map(function (b) { return [b[0], esc(b[1]), !!b[2]]; }),
       note: doc.note ? esc(doc.note) : "",
       cols: cols, rows: rows, groups: groups, total: isAdj ? ("صافي " + signedQty(netQty) + " قطعة") : (fmt(totQty) + " قطعة"),
-      sign: show("sign") ? ["أمين المخازن", "المراجع", "المستلم"] : [],
+      sign: show("sign") ? signLines(doc) : [],
       footLine: esc(S.db.org.name) + " · " + A.docNo(doc) + " · " + A.plainWhen(doc) + (doc.by ? " · " + esc(doc.by) : ""),
       perPage: 999
     };
