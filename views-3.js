@@ -2477,7 +2477,7 @@
       '<button class="btn ghost" type="button" data-act="ledger-xlsx" data-id="' + esc(c.id) + '">' + icon("download") + "تصدير إكسل</button>" +
       "</div>";
     /* الأصناف اللي خدها */
-    html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>الأصناف اللي خدها</h2><span class="spacer"></span>' +
+    html += '<div class="card stock-card" style="margin-top:14px"><div class="card-head"><h2>الأصناف المسحوبة</h2><span class="spacer"></span>' +
       '<span class="chip line num">' + fmt(c.itemsList.length) + " صنف</span></div>" +
       (c.itemsList.length ? '<div class="stock-scroll"><table class="stock-table"><thead><tr>' +
         '<th class="st-name">الصنف</th><th>الكمية</th><th>كرتونة</th><th>علبة</th><th>قطعة</th><th>مرات</th><th>أول مرة</th><th>آخر مرة</th></tr></thead><tbody>' +
@@ -2509,7 +2509,7 @@
       '<select class="input" data-role="ledger-cust">' +
       '<option value="">— كل العملاء —</option>' +
       withDocs.map(function (c) {
-        return '<option value="' + esc(c.id) + '"' + (c.id === sel ? " selected" : "") + ">" + esc(c.name) + " · " + fmt(c.qty) + " قطعة</option>";
+        return '<option value="' + esc(c.id) + '"' + (c.id === sel ? " selected" : "") + ">" + esc(c.name) + "</option>";
       }).join("") + "</select></div></div>";
     if (cur) {
       html += '<div class="section-title" style="margin:6px 0 10px"><h2>' + esc(cur.name) + "</h2><span class=\"spacer\"></span>" +
