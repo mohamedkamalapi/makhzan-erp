@@ -2079,3 +2079,9 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .ch-fh-row:first-of-type{border-top:0}
 .ch-fh-row b{color:#0F3168;font-weight:800}
 .stock-table.cust-table td.c .btn{padding:3px 8px;font-size:11px}
+
+/* سجل حركة صنف: فلتر في صف واحد على الشاشة الكبيرة واتنين على الموبايل */
+.imv-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+.imv-filters .field{margin:0}
+.imv-btns{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:920px){.imv-filters{grid-template-columns:1fr 1fr}}
