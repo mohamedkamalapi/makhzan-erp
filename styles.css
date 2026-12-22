@@ -2095,5 +2095,8 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .items-table td.ih-cell{width:38px;padding-inline:2px;text-align:center}
 .items-table td.ih-cell .btn.icon{min-width:28px;height:28px;padding:0}
 
-/* تحية لوحة التحكم بلون البرنامج الأزرق الفاتح، مش لون الـaccent الغامق */
-.page-head h1 .hi-name{color:#0F3168}
+/* تحية لوحة التحكم جوه تابة زرقاء ملوّنة، والكلام جواها أبيض */
+.page-head h1 .hi-tab{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:#fff;
+  border-radius:999px;padding:8px 20px;font-weight:800;line-height:1.25;box-shadow:0 6px 16px rgba(10,107,255,.22)}
+.page-head h1 .hi-tab .hi-name{color:#fff}
+@media(max-width:920px){.page-head h1 .hi-tab{padding:7px 16px;font-size:19px}}
