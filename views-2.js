@@ -864,8 +864,7 @@
     }
     /* المخزن التاني بيظهر كمعلومة بس، واللي في نفس المخزن مش محتاج تكرار */
     var otherWh = lwh !== draft.wh ? '<span class="avail-chip"><span class="ac-lbl">في</span><b>' + esc((A.whById(lwh) || {}).name || "") + "</b></span>" : "";
-    return otherWh + dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span>' +
-      '<span class="dim">' + unitText(it, avail) + "</span></span>" +
+    return otherWh + dateChip + '<span class="avail-chip"><span class="ac-lbl">المتاح</span><b class="num">' + fmt(avail) + '</b><span class="ac-u">قطعة</span></span>' +
       '<span class="avail-chip rest' + (bad ? " bad" : "") + '"><span class="ac-lbl">' + (out ? "هيتبقى" : "هيبقى بعد الإضافة") + '</span><b class="num">' + fmt(Math.abs(rem)) + '</b><span class="ac-u">قطعة</span>' +
       '<span class="dim">' + unitText(it, Math.abs(rem)) + "</span></span>" +
       (bad ? '<span class="avail-warn">' + icon("alert") + " الكمية أكبر من المتاح</span>" : "");
@@ -1262,8 +1261,7 @@
       })() + "</td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty' + (over ? " over" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
       '<td class="num st-pcs' + (avail <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
-      '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, avail) + "</div></td>" +
-      '<td class="st-left"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
+      '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
       "</tr>";
   }
   function saleListHTML() {
@@ -1291,7 +1289,7 @@
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
       '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
       '<th class="st-min">التنبيه</th><th class="st-q">الكمية</th><th class="st-pcs">الرصيد الحالي</th>' +
-      '<th class="st-br">تفصيلي</th><th class="st-left">تفصيلي بعد</th></tr></thead><tbody>' +
+      '<th class="st-br">تفصيلي</th></tr></thead><tbody>' +
       items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
@@ -1338,7 +1336,7 @@
       }
       /* المتبقي بيتحدّث مع كل رقم بيكتبه */
       var it0 = A.itemById(el.getAttribute("data-id"));
-      var leftCell = row && row.querySelector(".st-left");
+      var leftCell = row && row.querySelector(".st-br");
       if (it0 && leftCell) {
         var q0 = Math.max(0, parseInt(el.value, 10) || 0);
         var left0 = Math.max(0, A.stockOf(it0.id, draft.wh) - q0);
