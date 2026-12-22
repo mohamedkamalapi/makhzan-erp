@@ -793,7 +793,7 @@
       (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
       (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
         (st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
-      '<td class="faint">' + icon("chevron") + "</td></tr>";
+      '<td class="faint" style="white-space:nowrap"><button type="button" class="btn ghost sm" data-act="item-hist" data-id="' + i.id + '" title="سجل الحركة">' + icon("list") + "سجل</button> " + icon("chevron") + "</td></tr>";
   }
   function itemCardHtml(i, on) {
     var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
@@ -955,6 +955,7 @@
   }, { passive: true });
 
   ACT["open-item"] = function (el) { A.go("#/item/" + el.getAttribute("data-id")); };
+  ACT["item-hist"] = function (el, e) { if (e && e.preventDefault) e.preventDefault(); A.go("#/item/" + el.getAttribute("data-id") + "/history"); };
 
   /* بيان منتجات: شيت إكسل جاهز للإرسال بنفس شكل الورقة المعتمدة، من الأصناف المفلترة على الشاشة */
   ACT["products-xlsx"] = function (el) {
@@ -965,8 +966,53 @@
   };
 
   /* ---------- item page ---------- */
+
+  /* ---------- حركات صنف واحد: مصدر واحد لكارت الصنف ولشاشة سجل الحركة ----------
+     التحويلات بتتحسب على الجهتين (خارج من المخزن وداخل للمخزن التاني) بعد ما تتحول لـ«مستلم»،
+     والتسوية بتاخد اتجاهها من السطر نفسه (dir) مش من نوع المستند. */
+  function itemMoves(it) {
+    var out = [];
+    (S.db.docs || []).forEach(function (doc) {
+      if (doc.cancelled) return;
+      if (doc.type === "transfer") {
+        if (doc.trStatus !== "received") return;
+        (doc.lines || []).forEach(function (l) {
+          if (l.item === it.id && doc.wh === it.wh) out.push({ doc: doc, qty: l.qty, signed: -l.qty, wh: doc.wh });
+          else if (l.dst === it.id && doc.party === it.wh) out.push({ doc: doc, qty: l.qty, signed: l.qty, wh: doc.party });
+        });
+        return;
+      }
+      var sign = A.docMeta(doc.type).sign;
+      (doc.lines || []).forEach(function (l) {
+        if (l.item !== it.id) return;
+        var wh = l.wh || doc.wh;
+        if (wh !== it.wh) return;
+        var sg = (doc.type === "adjust" && l.dir) ? l.dir : sign;
+        out.push({ doc: doc, qty: l.qty, signed: sg * l.qty, wh: wh });
+      });
+    });
+    out.sort(function (a, b) {
+      if (a.doc.date !== b.doc.date) return a.doc.date < b.doc.date ? -1 : 1;
+      return (Number(a.doc.no) || 0) - (Number(b.doc.no) || 0);
+    });
+    return out;
+  }
+  function rawStock(it) {
+    var m = A.stockMap();
+    return Number(m[it.id + "|" + it.wh] || 0);
+  }
+  /* الرصيد بعد كل حركة من أول حركة لآخرها، وكمان الرصيد اللي قبل أول حركة */
+  function itemMoveLedger(it) {
+    var all = itemMoves(it);
+    var total = all.reduce(function (s2, m) { return s2 + m.signed; }, 0);
+    var bal = rawStock(it) - total, opening = bal;
+    all.forEach(function (m) { m.balBefore = bal; bal += m.signed; m.balAfter = bal; });
+    return { all: all, opening: opening, closing: bal };
+  }
+
   V.item = function (r) {
     if (r.parts[2] === "edit") return V["item-edit"](r);
+    if (r.parts[2] === "history") return itemHistory(r);
     var it = A.itemById(r.id);
     if (!it) return { html: A.shell("غير موجود", "", deniedCard("الصنف مش موجود")) };
     var w = A.whById(it.wh);
@@ -980,6 +1026,7 @@
       '<p>' + kindChip(it.kind) + " · " + esc(it.cat) + "</p></div>" +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<a class="btn" href="#/print/item/' + it.id + '">' + icon("receipt") + "طباعة</a>" +
+        '<a class="btn primary" href="#/item/' + it.id + '/history">' + icon("list") + "سجل الحركة</a>" +
         (A.canEditWh(it.wh) ? '<a class="btn" href="#/item/' + it.id + '/edit">' + icon("edit") + "تعديل</a>" : "") +
         (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/purchase?item=' + it.id + '">' + icon("in") + "وارد</a>" : "") +
         (A.canEditWh(it.wh) ? '<a class="btn" href="#/new-doc/sale?item=' + it.id + '">' + icon("out") + "صادر</a>" : "") +
@@ -1036,30 +1083,181 @@
 
     /* ledger: the item card counts every movement of this item, so older ones are pulled in first */
     if (A.needAllDocs) A.needAllDocs();
-    var moves = [];
-    S.db.docs.forEach(function (doc) {
-      doc.lines.forEach(function (l) {
-        if (l.item === it.id && doc.wh === it.wh) moves.push({ doc: doc, qty: l.qty });
-      });
-    });
-    moves.sort(function (a, b) { return a.doc.date < b.doc.date ? 1 : -1; });
-    var run = qty;
-    var rows = moves.map(function (m) {
+    var lg = itemMoveLedger(it);
+    var moves = lg.all.slice().reverse();
+    var rows = moves.slice(0, 8).map(function (m) {
       var meta = A.docMeta(m.doc.type);
-      var signed = meta.sign * m.qty;
-      var row = '<div class="row"><span class="doc-ico ' + meta.tone + '">' + icon(meta.icon) + "</span>" +
+      return '<div class="row"><span class="doc-ico ' + meta.tone + '">' + icon(meta.icon) + "</span>" +
         '<div class="grow"><div class="title">' + esc(A.docHead(m.doc)) + "</div>" +
         '<div class="sub"><span class="num">' + A.docNo(m.doc) + "</span><span>·</span><span>" + A.docWhen(m.doc) + "</span></div></div>" +
-        '<div class="end"><b class="num" style="color:' + (signed > 0 ? "var(--green)" : "var(--red)") + '">' + (signed > 0 ? "+" : "−") + fmt(m.qty) + "</b>" +
-        '<span class="num">الرصيد ' + fmt(run) + "</span></div></div>";
-      run -= signed;
-      return row;
+        '<div class="end"><b class="num" style="color:' + (m.signed > 0 ? "var(--green)" : "var(--red)") + '">' + (m.signed > 0 ? "+" : "−") + fmt(Math.abs(m.signed)) + "</b>" +
+        '<span class="num">الرصيد ' + fmt(m.balAfter) + "</span></div></div>";
     }).join("");
-    html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>حركة الصنف</h2><span class="spacer\"></span>' +
-      '<span class="chip line num">' + moves.length + " حركة</span></div><div class=\"rows\">" +
-      (rows || '<div class="empty">مفيش حركات على الصنف</div>') + "</div></div>";
+    html += '<div class="card" style="margin-top:16px"><div class="card-head"><h2>حركة الصنف</h2><span class="spacer"></span>' +
+      '<span class="chip line num">' + moves.length + " حركة</span>" +
+      '<a class="btn ghost sm" href="#/item/' + it.id + '/history" style="margin-inline-start:8px">السجل الكامل</a></div><div class="rows">' +
+      (rows || '<div class="empty">مفيش حركات على الصنف</div>') + "</div>" +
+      (moves.length > 8 ? '<div class="more-wrap"><a class="btn more-row" href="#/item/' + it.id + '/history">عرض كل الحركات · <b class="num">' + fmt(moves.length) + "</b></a></div>" : "") +
+      "</div>";
 
     return { html: A.shell(esc(it.name), esc(w.name), html) };
+  };
+
+
+  /* ---------- سجل حركة صنف واحد: شاشة مستقلة بفلتر تاريخ ونوع ومخزن + طباعة وتصدير ---------- */
+  var IMV_TYPES = [["all", "الكل"], ["purchase", "وارد"], ["sale", "صادر"], ["ret_customer", "مرتجع عميل"],
+    ["ret_supplier", "مرتجع مورد"], ["adjust", "تسوية جرد"], ["damage", "هوالك"], ["transfer", "تحويلات"]];
+  function imvMatch(doc, type) {
+    if (!type || type === "all") return true;
+    if (type === "transfer") return doc.type === "transfer" || doc.type === "transfer_in" || doc.type === "transfer_out";
+    return doc.type === type;
+  }
+  function imvCollect(r) {
+    var it = A.itemById(r.id);
+    if (!it) return null;
+    if (A.needAllDocs) A.needAllDocs();
+    var lg = itemMoveLedger(it);
+    var type = r.q.type || "all", from = r.q.from || "", to = r.q.to || "", wh = r.q.wh || "";
+    var whs = [];
+    lg.all.forEach(function (m) { if (m.wh && whs.indexOf(m.wh) === -1) whs.push(m.wh); });
+    if (!whs.length) whs.push(it.wh);
+    var list = lg.all.filter(function (m) {
+      if (!imvMatch(m.doc, type)) return false;
+      if (from && m.doc.date < from) return false;
+      if (to && m.doc.date > to) return false;
+      if (wh && m.wh !== wh) return false;
+      return true;
+    });
+    var inQ = 0, outQ = 0;
+    list.forEach(function (m) { if (m.signed > 0) inQ += m.signed; else outQ += -m.signed; });
+    return { it: it, lg: lg, list: list, whs: whs, type: type, from: from, to: to, wh: wh,
+      inQ: inQ, outQ: outQ, cur: rawStock(it), open: list.length ? list[0].balBefore : null };
+  }
+  function imvQS(o) {
+    var q = [];
+    if (o.from) q.push("from=" + encodeURIComponent(o.from));
+    if (o.to) q.push("to=" + encodeURIComponent(o.to));
+    if (o.type && o.type !== "all") q.push("type=" + encodeURIComponent(o.type));
+    if (o.wh) q.push("wh=" + encodeURIComponent(o.wh));
+    return q.length ? "?" + q.join("&") : "";
+  }
+  function itemHistory(r) {
+    if (!A.can("stock") && !A.can("reports")) return { html: A.shell("غير متاح", "", deniedCard("سجل الحركة مش ضمن صلاحياتك")) };
+    var d = imvCollect(r);
+    if (!d) return { html: A.shell("غير موجود", "", deniedCard("الصنف مش موجود")) };
+    var it = d.it, w = A.whById(it.wh), p = A.parts(it, d.cur);
+    var base = "#/item/" + it.id + "/history";
+
+    var html = '<div class="page-head"><div class="ttl">' +
+      '<a class="back-link" href="#/item/' + it.id + '" data-nav>' + icon("arrowRight") + "كارت الصنف</a>" +
+      "<h1>سجل حركة الصنف</h1>" +
+      '<p>' + esc(it.name) + " · <span class=\"num\">" + esc(it.code) + "</span> · " + esc(w ? w.name : "") + "</p></div>" +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn primary" type="button" data-act="imv-print" data-id="' + it.id + '">' + icon("receipt") + "طباعة</button>" +
+        '<button class="btn ghost" type="button" data-act="imv-xlsx" data-id="' + it.id + '">' + icon("download") + "تصدير إكسل</button>" +
+        '<a class="btn ghost" href="#/item/' + it.id + '" data-nav>' + icon("box") + "الصنف</a>" +
+      "</div></div>";
+
+    /* الفلتر */
+    html += '<div class="card pad" style="margin-top:12px"><div class="imv-filters">' +
+      '<div class="field"><label>من تاريخ</label><input class="input num" type="date" id="imv-from" value="' + esc(d.from) + '"></div>' +
+      '<div class="field"><label>إلى تاريخ</label><input class="input num" type="date" id="imv-to" value="' + esc(d.to) + '"></div>' +
+      '<div class="field"><label>نوع الحركة</label><select class="select" id="imv-type">' +
+        IMV_TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (d.type === t[0] ? " selected" : "") + ">" + t[1] + "</option>"; }).join("") +
+      "</select></div>" +
+      '<div class="field"><label>المخزن</label><select class="select" id="imv-wh"><option value="">كل المخازن</option>' +
+        d.whs.map(function (id) { var ww = A.whById(id); return '<option value="' + id + '"' + (d.wh === id ? " selected" : "") + ">" + esc(ww ? ww.name : id) + "</option>"; }).join("") +
+      "</select></div>" +
+      '<div class="imv-btns"><button class="btn primary" type="button" data-act="imv-apply" data-id="' + it.id + '">عرض</button>' +
+        '<button class="btn ghost" type="button" data-act="imv-clear" data-id="' + it.id + '">مسح الفلاتر</button></div>' +
+      "</div></div>";
+
+    /* الأرقام */
+    html += '<div class="kpis" style="margin-top:12px">' +
+      kpi("عدد الحركات", fmt(d.list.length), "في الفترة المختارة") +
+      kpi("وارد", fmt(d.inQ), "قطعة دخلت", "green") +
+      kpi("صادر", fmt(d.outQ), "قطعة خرجت", "red") +
+      kpi("الصافي", fmt(d.inQ - d.outQ), "قطعة", "orange") +
+      kpi("الرصيد الحالي", fmt(d.cur), p.cartons + " كرتونة · " + p.boxes + " علبة · " + p.pieces + " قطعة") +
+      "</div>";
+
+    /* الحركات */
+    var rowsHtml = d.list.slice().reverse().map(function (m) {
+      var meta = A.docMeta(m.doc.type), mw = A.whById(m.wh);
+      var party = A.docHasParty(m.doc) ? A.partyLabel(m.doc) : "—";
+      return '<div class="row"><span class="doc-ico ' + meta.tone + '">' + icon(meta.icon) + "</span>" +
+        '<div class="grow"><div class="title">' + esc(A.docHead(m.doc)) + "</div>" +
+        '<div class="sub"><span class="num">' + A.docNo(m.doc) + "</span><span>·</span><span class=\"num\">" + A.fmtDate(m.doc.date) + "</span>" +
+          (party && party !== "—" ? "<span>·</span><span>" + esc(party) + "</span>" : "") +
+          (mw ? "<span>·</span><span>" + esc(mw.name) + "</span>" : "") +
+          (m.doc.by ? "<span>·</span><span>" + esc(m.doc.by) + "</span>" : "") + "</div></div>" +
+        '<div class="end"><b class="num" style="color:' + (m.signed > 0 ? "var(--green)" : "var(--red)") + '">' +
+          (m.signed > 0 ? "+" : "−") + fmt(Math.abs(m.signed)) + "</b>" +
+        '<span class="num">الرصيد ' + fmt(m.balAfter) + "</span></div></div>";
+    }).join("");
+    html += '<div class="card" style="margin-top:12px"><div class="card-head"><h2>الحركات</h2><span class="spacer"></span>' +
+      '<span class="chip line num">' + fmt(d.list.length) + " حركة</span>" +
+      (d.open !== null ? '<span class="chip line num">رصيد أول الفترة ' + fmt(d.open) + "</span>" : "") + "</div>" +
+      '<div class="rows">' + (rowsHtml || '<div class="empty"><div class="ico">' + icon("list") + "</div>مفيش حركات في الفترة دي</div>") + "</div></div>";
+
+    return { html: A.shell("سجل حركة · " + esc(it.name), esc(w ? w.name : ""), html) };
+  }
+
+  ACT["imv-apply"] = function (el) {
+    function g(id) { var e = document.getElementById(id); return e ? e.value : ""; }
+    A.go("#/item/" + (el.getAttribute("data-id") || "") + "/history" + imvQS({ from: g("imv-from"), to: g("imv-to"), type: g("imv-type"), wh: g("imv-wh") }));
+  };
+  ACT["imv-clear"] = function (el) { A.go("#/item/" + (el.getAttribute("data-id") || "") + "/history"); };
+
+  function imvRows(d) {
+    return d.list.slice().reverse().map(function (m, k) {
+      return { n: k + 1, date: A.fmtDateShort(m.doc.date), type: A.docLabel(m.doc), no: A.docNo(m.doc),
+        party: A.docHasParty(m.doc) ? A.partyLabel(m.doc) : "—", wh: (A.whById(m.wh) || {}).name || "",
+        inq: m.signed > 0 ? m.signed : 0, outq: m.signed < 0 ? -m.signed : 0, bal: m.balAfter };
+    });
+  }
+  ACT["imv-print"] = function (el) {
+    var d = imvCollect(A.route());
+    if (!d) return;
+    if (!d.list.length) { A.toast("مفيش حركات في الفترة دي", "err"); return; }
+    var rows = imvRows(d).map(function (r2) {
+      return "<tr><td class='c n'>" + r2.n + "</td><td class='c n'>" + r2.date + "</td><td class='c'>" + esc(r2.type) + "</td>" +
+        "<td class='c n'>" + esc(r2.no) + "</td><td class='c'>" + esc(r2.party) + "</td><td class='c'>" + esc(r2.wh) + "</td>" +
+        "<td class='c b'>" + (r2.inq ? fmt(r2.inq) : "—") + "</td><td class='c b'>" + (r2.outq ? fmt(r2.outq) : "—") + "</td>" +
+        "<td class='c n'>" + fmt(r2.bal) + "</td></tr>";
+    }).join("");
+    window.PS.print({
+      title: "سجل حركة صنف", org: (S.db.org && S.db.org.name) || "", sub: (S.db.org && S.db.org.sub) || "",
+      code: d.it.code + " · " + d.it.name, codeLabel: "الصنف",
+      blocks: [["عدد الحركات", fmt(d.list.length)], ["وارد", fmt(d.inQ) + " قطعة"], ["صادر", fmt(d.outQ) + " قطعة"],
+        ["الصافي", fmt(d.inQ - d.outQ) + " قطعة"], ["الرصيد الحالي", fmt(d.cur) + " قطعة"]],
+      cols: ["#", "التاريخ", "نوع الحركة", "رقم المستند", "الجهة", "المخزن", "وارد", "صادر", "الرصيد"],
+      rows: rows, total: "الرصيد الحالي " + fmt(d.cur) + " قطعة",
+      footLine: "سجل حركة · " + d.it.name + " · " + A.fmtDate(A.todayISO()),
+      sign: ["توقيع أمين المخزن", "توقيع المراجع"],
+      perPage: 20, landscape: true
+    });
+  };
+  ACT["imv-xlsx"] = function (el) {
+    var d = imvCollect(A.route());
+    if (!d) return;
+    if (!d.list.length) { A.toast("مفيش حركات في الفترة دي", "err"); return; }
+    if (!window.XW) { A.toast("الشيت مش محمّل، اعمل تحديث للصفحة", "err"); return; }
+    var body = [
+      { h: 26, cells: [{ v: "سجل حركة صنف · " + d.it.code + " · " + d.it.name, s: 2 }] },
+      { h: 20, cells: [{ v: A.fmtDate(A.todayISO()) + " · " + d.list.length + " حركة · الرصيد الحالي " + fmt(d.cur) + " قطعة", s: 5 }] },
+      { h: 30, cells: ["#", "التاريخ", "نوع الحركة", "رقم المستند", "الجهة", "المخزن", "وارد", "صادر", "الرصيد"].map(function (h) { return { v: h, s: 1 }; }) }
+    ];
+    imvRows(d).forEach(function (r2) {
+      body.push({ h: 20, cells: [{ v: r2.n, t: "n", s: 12 }, { v: r2.date, s: 3 }, { v: r2.type, s: 3 }, { v: r2.no, s: 3 },
+        { v: r2.party, s: 3 }, { v: r2.wh, s: 3 }, { v: r2.inq, t: "n", s: 12 }, { v: r2.outq, t: "n", s: 12 }, { v: r2.bal, t: "n", s: 12 }] });
+    });
+    body.push({ h: 22, cells: [{ v: "الرصيد الحالي", s: 13 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 }, { v: "", s: 3 },
+      { v: "", s: 3 }, { v: d.inQ, t: "n", s: 12 }, { v: d.outQ, t: "n", s: 12 }, { v: d.cur, t: "n", s: 12 }] });
+    window.XW.build({ cols: [6, 14, 16, 16, 22, 18, 10, 10, 12], rows: body, freeze: 3 }).then(function (blob) {
+      window.XW.save(blob, "سجل-" + String(d.it.code) + "-" + A.todayISO() + ".xlsx");
+      A.toast("اتنزّل السجل", "ok");
+    }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
   };
 
   function deniedCard(msg) {
