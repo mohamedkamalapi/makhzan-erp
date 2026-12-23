@@ -2,7 +2,7 @@
 (function () {
   var BASE = [
     "*{box-sizing:border-box}",
-    "body{font-family:Almarai,'Segoe UI',Arial,sans-serif;color:#0F3168;margin:0;background:#F7FAFF}",
+    "body{font-family:Almarai,'Segoe UI',Arial,sans-serif;color:#0F3168;margin:0;background:#F7FAFF;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
     ".sheet{background:#fff;border:1px solid #E6EDF7;border-radius:16px;padding:22px 24px;margin:0 auto}",
     ".sheet+.sheet{page-break-before:always;margin-top:14px}",
     ".inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:13px;border-bottom:2px solid #0F3168}",
@@ -46,7 +46,20 @@
     ".inv-group:first-child{margin-top:0}",
     ".inv-group-title{background:#EAF2FF;border:1px solid #DCE8FF;border-radius:10px;padding:6px 10px;font-size:11.5px;font-weight:800;color:#12305F;margin-bottom:6px}",
     ".inv-group .inv-table{margin:0}",
-    "@media print{body{background:#fff}.sheet{border:0;border-radius:0;padding:0;margin:0}.sheet+.sheet{margin-top:0}}"
+    /* الورق: أي خانة أو شريط غامق بيتطبع بخلفية بيضا وكلام أسود وحدود كحلي،
+       عشان لو الطابعة مش بتطبع الخلفيات الكلام يفضل مقروء */
+    "@media print{body{background:#fff}.sheet{border:0;border-radius:0;padding:0;margin:0}.sheet+.sheet{margin-top:0}" +
+      ".inv-block.hl{background:#fff!important;border:1px solid #0F3168!important}" +
+      ".inv-block.hl span{color:#1F2937!important}" +
+      ".inv-block.hl b{color:#000!important}" +
+      ".inv-total{background:#fff!important;color:#000!important;border:2px solid #0F3168!important}" +
+      ".inv-total b{color:#000!important}" +
+      ".inv-table th{background:#fff!important;color:#000!important;border:1px solid #0F3168!important}" +
+      ".inv-table td{color:#000!important}" +
+      ".inv-block{background:#fff!important;border:1px solid #C7D2E4!important}" +
+      ".inv-block span{color:#374151!important}" +
+      ".inv-block b{color:#000!important}" +
+      "}"
   ].join("");
 
   function css(landscape) {
