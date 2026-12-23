@@ -130,7 +130,7 @@
   }
 
   /* ---------------- بناء الورقة ---------------- */
-  function buildSheet(grid, styles, widths, freezeRows) {
+  function buildSheet(grid, styles, widths, freezeRows, hasLogo) {
     var rowsXml = grid.map(function (row, ri) {
       var h = row.h ? ' ht="' + row.h + '" customHeight="1"' : "";
       var cells = row.cells.map(function (c, ci) {
@@ -156,13 +156,14 @@
     }).join("") + "</mergeCells>" : "";
     var pane = freezeRows ? '<pane ySplit="' + freezeRows + '" topLeftCell="A' + (freezeRows + 1) + '" activePane="bottomLeft" state="frozen"/>' : "";
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
       '<sheetViews><sheetView rightToLeft="1" tabSelected="1" workbookViewId="0">' + pane + "</sheetView></sheetViews>" +
       '<sheetFormatPr defaultRowHeight="15"/>' + colsXml +
       "<sheetData>" + rowsXml + "</sheetData>" + mergeXml +
       '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>' +
       '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+      (hasLogo ? '<drawing r:id="rId1"/>' : "") +
       "</worksheet>";
   }
 
@@ -171,14 +172,16 @@
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
       '<sheets><sheet name="المستند" sheetId="1" r:id="rId1"/></sheets></workbook>';
   }
-  function contentTypes() {
+  function contentTypes(withLogo) {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
+      (withLogo ? '<Default Extension="png" ContentType="image/png"/>' : "") +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
       '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      (withLogo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : "") +
       "</Types>";
   }
   function rootRels() {
@@ -193,6 +196,44 @@
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
       '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
       "</Relationships>";
+  }
+
+  /* ---------------- اللوجو ---------------- */
+  function drawingXml() {
+    var emu = 400050; /* 42px */
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+      "<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>" +
+      '<xdr:ext cx="' + emu + '" cy="' + emu + '"/>' +
+      "<xdr:pic><xdr:nvPicPr><xdr:cNvPr id=\"2\" name=\"logo\"/><xdr:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></xdr:cNvPicPr></xdr:nvPicPr>" +
+      '<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+      '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + emu + '" cy="' + emu + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>' +
+      "</xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>";
+  }
+  function drawingRels() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>' +
+      "</Relationships>";
+  }
+  function sheetRels() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>' +
+      "</Relationships>";
+  }
+  function logoBytes(src) {
+    if (!src) return Promise.resolve(null);
+    try {
+      if (/^data:/.test(src)) {
+        var b64 = src.split(",")[1] || "";
+        var bin = atob(b64), u8 = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        return Promise.resolve(u8);
+      }
+      return fetch(src, { cache: "force-cache" }).then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+        .then(function (b) { return b ? new Uint8Array(b) : null; }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
   }
 
   /* ---------------- قراءة الورقة من الشاشة ---------------- */
@@ -222,21 +263,21 @@
     function blankRow(h) { var cells = []; for (var i = 0; i < n; i++) cells.push({ v: "", s: 0 }); return { cells: cells, h: h || 0 }; }
     function spanCells(count) { var a = []; for (var i = 0; i < count; i++) a.push(1); return a; }
 
-    /* سطر 1: اسم الشركة (يمين) + عنوان المستند (شمال) */
+    /* سطر 1: مكان اللوجو (يمين) + عنوان المستند (شمال) */
     var brandB = sheet.querySelector(".inv-brand b");
     var brandS = sheet.querySelector(".inv-brand span");
     var title = sheet.querySelector(".inv-title h2");
     var codeEl = sheet.querySelector(".inv-code");
+    var logoEl = sheet.querySelector(".inv-logo img");
     var rightSpan = Math.max(2, Math.round(n / 2));
     var leftSpan = n - rightSpan;
-    var r1 = blankRow(26);
-    r1.cells[0] = { v: brandB ? brandB.textContent.trim() : "", s: styleOf(brandB || sheet, { bold: true, size: 13, align: "right", border: null, fill: null }), span: rightSpan };
+    var r1 = blankRow(34);
     r1.cells[rightSpan] = { v: title ? title.textContent.trim() : "", s: styleOf(title || sheet, { bold: true, size: 16, align: "left", border: null, fill: null }), span: leftSpan };
     grid.push(r1);
 
-    /* سطر 2: وصف الشركة + كود المستند */
-    var r2 = blankRow(20);
-    r2.cells[0] = { v: brandS ? brandS.textContent.trim() : "", s: styleOf(brandS || sheet, { bold: false, size: 9, align: "right", border: null, fill: null }), span: rightSpan };
+    /* سطر 2: اسم الشركة + كود المستند */
+    var r2 = blankRow(22);
+    r2.cells[0] = { v: brandB ? brandB.textContent.trim() : "", s: styleOf(brandB || sheet, { bold: true, size: 13, align: "right", border: null, fill: null }), span: rightSpan };
     var codeTxt = "";
     if (codeEl) {
       var cSp = codeEl.querySelector("span"), cB = codeEl.querySelector("b");
@@ -244,6 +285,11 @@
     }
     r2.cells[rightSpan] = { v: codeTxt, s: styleOf(codeEl || sheet, { bold: true, size: 10, align: "left", fill: codeEl ? rgbHex(CS(codeEl).backgroundColor) : null }), span: leftSpan };
     grid.push(r2);
+
+    /* سطر 3: وصف الشركة */
+    var r3 = blankRow(16);
+    r3.cells[0] = { v: brandS ? brandS.textContent.trim() : "", s: styleOf(brandS || sheet, { bold: false, size: 9, align: "right", border: null, fill: null }), span: rightSpan };
+    grid.push(r3);
     grid.push(blankRow(6));
 
     /* خانات الرأس: كل خانة على سطرين (عنوان + قيمة) */
@@ -338,22 +384,30 @@
       grid.push(fRow);
     }
 
+    var logoSrc = logoEl ? (logoEl.getAttribute("src") || "") : "";
     var name = ((title ? title.textContent.trim() : "مستند") + " " + (codeEl ? (codeEl.querySelector("b") ? codeEl.querySelector("b").textContent.trim() : "") : "")).trim();
-    return { grid: grid, styles: st, widths: widths, freeze: freeze, name: name || "مستند" };
+    return { grid: grid, styles: st, widths: widths, freeze: freeze, name: name || "مستند", logo: logoSrc };
   }
 
   /* ---------------- التصدير ---------------- */
   async function exportCurrent() {
     var d = collect();
     if (!d) { if (window.App && App.toast) App.toast("افتح المستند الأول", "err"); return; }
+    var logo = await logoBytes(d.logo);
     var files = [
-      { name: "[Content_Types].xml", data: enc(contentTypes()) },
+      { name: "[Content_Types].xml", data: enc(contentTypes(!!logo)) },
       { name: "_rels/.rels", data: enc(rootRels()) },
       { name: "xl/workbook.xml", data: enc(workbookXml()) },
       { name: "xl/_rels/workbook.xml.rels", data: enc(wbRels()) },
       { name: "xl/styles.xml", data: enc(d.styles.xml()) },
-      { name: "xl/worksheets/sheet1.xml", data: enc(buildSheet(d.grid, d.styles, d.widths, d.freeze)) }
+      { name: "xl/worksheets/sheet1.xml", data: enc(buildSheet(d.grid, d.styles, d.widths, d.freeze, !!logo)) }
     ];
+    if (logo) {
+      files.push({ name: "xl/worksheets/_rels/sheet1.xml.rels", data: enc(sheetRels()) });
+      files.push({ name: "xl/drawings/drawing1.xml", data: enc(drawingXml()) });
+      files.push({ name: "xl/drawings/_rels/drawing1.xml.rels", data: enc(drawingRels()) });
+      files.push({ name: "xl/media/image1.png", data: logo });
+    }
     var blob = await zip(files);
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
