@@ -797,8 +797,10 @@
 
     html += '<form data-form="doc-save">';
     /* الصادر: أزرار الحفظ والطباعة والتعليق فوق، مش تحت */
+    /* أزرار الصادر جوه البلوك المثبّت فوق، فتفضل ظاهرة وهو بينزل في قايمة الأصناف */
+    var saleBar = "";
     if (type === "sale") {
-      html += '<div class="doc-save-row top-row">' +
+      saleBar = '<div class="doc-save-row top-row">' +
         '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
         '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
         (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
@@ -825,7 +827,7 @@
         if (nm && cats0.indexOf(nm) < 0) cats0.push(nm);
       });
       /* العميل والتاريخ والفلاتر بيفضلوا مثبتين فوق وانت بتنزل في القائمة */
-      html += '<div class="sale-sticky">' + fieldsHtml + '<div class="sale-filters">' +
+      html += '<div class="sale-sticky">' + saleBar + fieldsHtml + '<div class="sale-filters">' +
           '<input class="input" data-role="sale-q" placeholder="ابحث بالاسم أو الباركود" autocomplete="off">' +
           '<select class="select" data-role="sale-cat"><option value="">الكل</option>' +
             cats0.map(function (c) { return '<option value="' + esc(c) + '"' + (saleF.cat === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
@@ -1287,19 +1289,23 @@
     var l = saleLineOf(it.id);
     var q = l ? (l.qty || 0) : 0;
     var u = A.uomOf(it);
-    var br = A.parts(it, avail);
     var bts = A.batchInfo(it.id, draft.wh).filter(function (b) { return b.qty > 0; });
     var selB = l && l.batch ? bts.filter(function (b) { return b.batch === l.batch; })[0] : null;
     var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
     var exp = (selB && selB.pexp) || it.exp || "";
     var leftQty = Math.max(0, avail - q);
     var over = q > avail;
+    /* ترتيب الأعمدة زي ما اتطلب بالظبط:
+       الباركود · اسم الصنف · الكمية · الرصيد الحالي · التفصيلي · التاريخ · التنبيه */
     return '<tr class="sale-row' + (q > 0 ? " on" : "") + '" data-id="' + esc(it.id) + '">' +
+      '<td class="num st-bc"><span class="bc">' + esc(bc || "—") + "</span></td>" +
       '<td class="st-nm">' + esc(it.name) +
         (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
           bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
       "</td>" +
-      '<td class="num st-bc"><span class="bc">' + esc(bc || "—") + "</span></td>" +
+      '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty' + (over ? " over" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
+      '<td class="num st-pcs' + (avail <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
+      '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
       /* التنبيه: نفس كلام لوحة التحكم بالظبط (باقي كام يوم / منتهي) وبنفس اللون */
       '<td class="num st-min">' + (function () {
@@ -1309,9 +1315,6 @@
         var ex1 = A.expState({ exp: exp });
         return '<span class="chip ' + ex1.cls + ' exp-chip">' + esc(ex1.label) + "</span>";
       })() + "</td>" +
-      '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty' + (over ? " over" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
-      '<td class="num st-pcs' + (avail <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
-      '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
       "</tr>";
   }
   function saleListHTML() {
@@ -1337,9 +1340,9 @@
     if (!items.length) return '<div class="empty">مفيش أصناف مطابقة للفلتر ده</div>';
     /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
-      '<th class="st-nm">اسم الصنف</th><th class="st-bc">الباركود</th><th class="st-exp">التاريخ</th>' +
-      '<th class="st-min">التنبيه</th><th class="st-q">الكمية</th><th class="st-pcs">الرصيد الحالي</th>' +
-      '<th class="st-br">تفصيلي</th></tr></thead><tbody>' +
+      '<th class="st-bc">الباركود</th><th class="st-nm">اسم الصنف</th><th class="st-q">الكمية</th>' +
+      '<th class="st-pcs">الرصيد الحالي</th><th class="st-br">تفصيلي</th><th class="st-exp">التاريخ</th>' +
+      '<th class="st-min">التنبيه</th></tr></thead><tbody>' +
       items.map(saleRowHTML).join("") + "</tbody></table></div>";
   }
   function bindSale() {
