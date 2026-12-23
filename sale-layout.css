@@ -1,0 +1,54 @@
+/* ===== صادر جديد: اللي فوق ثابت، والأصناف بس هي اللي تطلع وتنزل =====
+   بيتطبق على شاشة إنشاء المستند بس (اللي فيها .sale-sticky)، وباقي الشاشات زي ما هي.
+   الصفحة كلها ما بتسكرولش: الأزرار والعميل والتاريخ والفلاتر مثبتين فوق،
+   وجدول الأصناف هو اللي بيسكرول تحتيهم، وهيدر الأعمدة بيثبت. */
+@media screen {
+  .main:has(.sale-sticky) {
+    height: calc(100vh / var(--mz-zoom, 1));
+    height: calc(100dvh / var(--mz-zoom, 1));
+    overflow: hidden;
+  }
+
+  /* الهيدر العلوي ما يتضغطش لما الصفحة تتقفل على ارتفاع الشاشة */
+  .main:has(.sale-sticky) > .topbar {
+    flex: 0 0 auto;
+  }
+
+  .main:has(.sale-sticky) > .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .main:has(.sale-sticky) > .content > .page-head {
+    flex: 0 0 auto;
+  }
+
+  /* ده المكان الوحيد اللي بيسكرول: الأصناف (وكارت الملاحظة في آخر القايمة) */
+  .main:has(.sale-sticky) > .content > form {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 10px;
+  }
+
+  /* الأزرار + العميل والتاريخ + الفلاتر: مثبتين فوق وما بيتحركوش */
+  .main:has(.sale-sticky) .sale-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 7;
+  }
+
+  /* هيدر أعمدة الأصناف يفضل ظاهر تحت الشريط الثابت */
+  .main:has(.sale-sticky) .sale-table thead th {
+    position: sticky;
+    top: var(--sale-stick-h, 0px);
+    z-index: 6;
+  }
+}
