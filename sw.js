@@ -1,6 +1,6 @@
-var CACHE = "makhzan-erp-v362";
+var CACHE = "makhzan-erp-v363";
 var ASSETS = [
-  "./", "./index.html", "./styles.css", "./barcode.js", "./seed.js", "./supabase-config.js", "./cloud.js", "./app-core.js",
+  "./", "./index.html", "./styles.css", "./sale-layout.css", "./barcode.js", "./seed.js", "./supabase-config.js", "./cloud.js", "./app-core.js",
   "./views-1.js", "./views-2.js", "./views-3.js", "./print-fix.js", "./excel.js", "./html2pdf.bundle.min.js", "./print-sheet.js", "./xlsx-write.js", "./xlsx.mini.min.js", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./logo-mark.png", "./logo-lockup.png",
   "./almarai-400-arabic.woff2", "./almarai-700-arabic.woff2", "./almarai-800-arabic.woff2",
@@ -51,3 +51,4 @@ self.addEventListener("fetch", function (e) {
     return fetch(req).then(function (res) { return put(req, res); });
   }));
 });
+
