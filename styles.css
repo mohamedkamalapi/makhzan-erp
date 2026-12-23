@@ -2111,3 +2111,8 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .lnk-c.qty{background:#fff}
 .lnk-c.qty label{font-size:10.5px;color:var(--muted);font-weight:700}
 @media(max-width:920px){.lnk-cols{grid-template-columns:1fr 1fr}}
+
+/* أزرار الصادر جوه البلوك المثبّت: تفضل ظاهرة وانت بتنزل في قايمة الأصناف */
+.sale-sticky .doc-save-row.top-row{margin:0 0 8px;padding:0;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.sale-sticky .doc-save-row.top-row::-webkit-scrollbar{display:none}
+.sale-sticky .doc-save-row.top-row .btn{white-space:nowrap;flex:0 0 auto;height:38px;padding:0 12px;font-size:12.5px}
