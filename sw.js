@@ -1,4 +1,4 @@
-var CACHE = "makhzan-erp-v369";
+var CACHE = "makhzan-erp-v371";
 var ASSETS = [
   "./", "./index.html", "./styles.css", "./sale-layout.css", "./barcode.js", "./seed.js", "./supabase-config.js", "./cloud.js", "./app-core.js",
   "./views-1.js", "./views-2.js", "./views-3.js", "./print-fix.js", "./excel.js", "./html2pdf.bundle.min.js", "./print-sheet.js", "./xlsx-write.js", "./doc-sheet-xlsx4.js", "./xlsx.mini.min.js", "./manifest.webmanifest",
