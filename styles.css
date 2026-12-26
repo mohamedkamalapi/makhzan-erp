@@ -1604,7 +1604,10 @@ a.row{text-decoration:none;color:inherit}
  /* الموبايل: البلوك المثبت يبقى أقصر — العميل والتاريخ جنب بعض */
  .sale-sticky{padding:0 0 6px}
  .sale-sticky .doc-fields{padding:8px 10px!important}
- .sale-sticky .doc-fields .row-3{grid-template-columns:1fr 1fr;gap:8px}
+ .sale-sticky .doc-fields .row-3{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.sale-counts{display:flex;align-items:center}
+.sale-counts .stat-strip{gap:6px;flex-wrap:nowrap}
+.sale-counts .pill-stat{padding:6px 9px;font-size:11.5px;white-space:nowrap}
  .sale-sticky .field label{font-size:11px}
  .sale-sticky .field .input,.sale-sticky .field .select{height:38px;font-size:12px}
  .sale-filters{margin-top:6px;gap:6px}
