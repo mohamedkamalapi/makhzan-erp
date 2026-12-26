@@ -817,6 +817,7 @@
         ? '<div class="field"><label>السبب</label><input class="input" name="note" value="' + esc(draft.note) + '" placeholder="كسر / تلف / رطوبة"></div>'
         : isProdOut ? destField() : partyField(type)) +
       '<div class="field"><label>التاريخ</label>' + A.dateField('name="date"', draft.date) + '</div>' +
+      (type === "sale" ? '<div class="field sale-counts"><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div>" : "") +
       "</div></div>";
 
     if (type === "sale") {
@@ -847,7 +848,7 @@
         '<span class="chip line num" id="sale-count">' + fmt(draft.lines.filter(function (x) { return x.item && x.qty > 0; }).length) + "</span></div>" +
         '<div class="card-body">' +
         '<div class="sale-list" id="sale-list">' + saleListHTML() + "</div>" +
-        '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
+        "</div></div>";
     } else {
       html += fieldsHtml;
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
@@ -1304,7 +1305,7 @@
           bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
       "</td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty' + (over ? " over" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
-      '<td class="num st-pcs' + (avail <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(avail) + "</span></td>" +
+      '<td class="num st-pcs' + (leftQty <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(leftQty) + "</span></td>" +
       '<td class="st-br"><div class="qty-units">' + A.qtyChips(it, leftQty) + "</div></td>" +
       '<td class="num st-exp">' + esc(exp ? A.fmtDate(exp) : "—") + "</td>" +
       /* التنبيه: نفس كلام لوحة التحكم بالظبط (باقي كام يوم / منتهي) وبنفس اللون */
@@ -1384,8 +1385,12 @@
       el.classList.toggle("over", overNow);
       var pcsCell = row && row.querySelector(".st-pcs");
       if (pcsCell) {
-        pcsCell.classList.toggle("zero", avNow <= 0);
+        /* الرصيد الحالي بينقص مع كل كمية بيكتبها، وأحمر أول ما يوصل صفر */
+        var remNow = Math.max(0, avNow - qNow);
+        pcsCell.classList.toggle("zero", remNow <= 0);
         pcsCell.classList.toggle("over", avNow > 0 && overNow);
+        var pcsBox = pcsCell.querySelector(".pcs-box");
+        if (pcsBox) pcsBox.textContent = fmt(remNow);
       }
       /* المتبقي بيتحدّث مع كل رقم بيكتبه */
       var it0 = A.itemById(el.getAttribute("data-id"));
