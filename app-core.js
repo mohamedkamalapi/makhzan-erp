@@ -1727,7 +1727,7 @@
   function shell(title, subtitle, inner, opts) {
     opts = opts || {};
     var html = '<div class="shell">' +
-        '<aside class="sidebar' + (S.ui.navOpen && !isNarrow() ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
+        '<aside class="sidebar' + (S.ui.navOpen ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
         '<div class="main">' +
           '<header class="topbar">' +
             '<button class="btn icon ghost menu-btn" data-act="open-nav" aria-label="القائمة">' + icon("menu") + "</button>" +
@@ -1809,10 +1809,9 @@
         var m = t.match(/app-core\.js\?v=(\d+)/);
         if (!m) return;
         if (Number(m[1]) <= cur) return;
-        /* مش بنعمل reload لوحده وهو بيكتب في الجرد: بنعرض شريط ونستنى هو يختار */
-        if (isEditing()) { showVersionBanner(m[1]); return; }
-        markNewVersion();
-        location.reload();
+        /* مفيش reload لوحده خلاص: التحديث بيقفل الشاشة اللي هو واقف فيها،
+           فبنعرض شريط وزرار «تحديث الآن» وهو اللي يقرر */
+        showVersionBanner(m[1]);
       })
       .catch(function () {})
       .then(function () { _verBusy = false; });
@@ -1822,12 +1821,17 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) checkNewVersion(); });
   setTimeout(checkNewVersion, 6000);
 
+  /* إعادة الرسم (مزامنة أو تحديث بيانات) مالهاش حق تقفل القايمة ولا ترجّع الصفحة لفوق:
+     بناخد مكان الوقوف وفتح القايمة قبل ما نستبدل الـDOM ونرجّعهم زي ما كانوا */
+  var __lastRenderHash = null;
   function render() {
     try { trackRoute(); } catch (e) {}
     var app = document.getElementById("app");
     var r = route();
-    /* على الموبايل القايمة بتتقفل بعد كل تنقّل */
-    if (isNarrow() && S.ui && S.ui.navOpen) S.ui.navOpen = false;
+    var __y0 = 0, __navY0 = 0, __sb0 = null;
+    try { __y0 = window.pageYOffset || document.documentElement.scrollTop || 0; } catch (e1) {}
+    try { __sb0 = document.getElementById("sidebar"); __navY0 = __sb0 ? __sb0.scrollTop : 0; } catch (e2) {}
+    var __sameView = (__lastRenderHash !== null && __lastRenderHash === location.hash);
 
     if (!S.user && r.name !== "login" && r.name !== "forgot") {
       location.replace("#/login");
@@ -1849,11 +1853,21 @@
     else app.innerHTML = out;
     if (window.__upgradeDocCards) window.__upgradeDocCards(app);
     if (out && out.after) out.after();
+    try { var __sb1 = document.getElementById("sidebar"); if (__sb1 && __navY0) __sb1.scrollTop = __navY0; } catch (e3) {}
+    __lastRenderHash = location.hash;
     applyLang();
     try { skinSelects(); } catch (eSel) {}
     if (S.user) document.documentElement.style.setProperty("--user-accent", userColor(S.user));
     if (keepScroll) { keepScroll = false; }
     else if (backFlag) { backFlag = false; var y = scrollMem[location.hash] || 0; window.scrollTo(0, y); setTimeout(function () { window.scrollTo(0, y); }, 60); }
+    else if (__sameView && __y0 > 4) {
+      /* نفس الصفحة بتترسم تاني: نرجع لمكان الوقوف بدل ما نطير لفوق */
+      var __restore = function () { try { window.scrollTo(0, __y0); } catch (e4) {} };
+      __restore();
+      if (window.requestAnimationFrame) window.requestAnimationFrame(__restore);
+      setTimeout(__restore, 90);
+      setTimeout(__restore, 260);
+    }
     else window.scrollTo(0, 0);
     paintSyncWhen();
     zoomPaint();
@@ -1877,12 +1891,10 @@
     return '<span class="sync-chip ' + st + '" id="sync-chip">' + txt + "</span>";
   }
   document.addEventListener("click", function (e) {
+    /* القايمة بتفضل مفتوحة لحد ما هو يقفلها بنفسه (ضغطة بره القايمة أو زر الإغلاق):
+       التنقّل بين الصفحات مش بيقفلها */
     var nav = e.target.closest("[data-nav]");
-    if (nav) {
-      S.ui.navOpen = false;
-      var sb = document.getElementById("sidebar");
-      if (sb) sb.classList.remove("open");
-    }
+    if (nav) { try { S.ui.navOpen = !!S.ui.navOpen; } catch (eNav) {} }
     /* the menu has no layer behind it: a tap anywhere outside the panel closes it */
     if (S.ui && S.ui.navOpen && isNarrow()) {
       var panel = document.getElementById("sidebar");
@@ -2110,10 +2122,7 @@
       .then(function (t) {
         var m = /app-core\.js\?v=(\d+)/.exec(t || "");
         if (!m) return;
-        if (Number(m[1]) > mine) {
-          try { sessionStorage.setItem("makhzan_rel_reloaded", "1"); } catch (e) {}
-          setTimeout(hardReload, 200);
-        }
+        if (Number(m[1]) > mine) { showVersionBanner(m[1]); }
       })
       .catch(function () {});
   }
