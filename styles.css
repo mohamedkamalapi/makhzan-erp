@@ -1,9 +1,9 @@
 /* ============ fonts ============ */
-@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:swap;src:url(almarai-400-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
-@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:swap;src:url(almarai-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
-@font-face{font-family:'Almarai';font-style:normal;font-weight:700;font-display:swap;src:url(almarai-700-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
-@font-face{font-family:'Almarai';font-style:normal;font-weight:700;font-display:swap;src:url(almarai-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
-@font-face{font-family:'Almarai';font-style:normal;font-weight:800;font-display:swap;src:url(almarai-800-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:optional;src:url(almarai-400-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:optional;src:url(almarai-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:700;font-display:optional;src:url(almarai-700-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:700;font-display:optional;src:url(almarai-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:800;font-display:optional;src:url(almarai-800-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;}
 
 /* ============ tokens ============ */
 :root{
@@ -2133,17 +2133,21 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .btn.ret:hover{background:#5F49BD;border-color:#5F49BD}
 
 /* ===== v379: لوحة التحكم — حجز أماكن الكروت لمنع الهزة أثناء التحميل ===== */
-.home-sticky .kpis{min-height:104px}
-.kpi{min-height:100px;display:flex;flex-direction:column;justify-content:center}
-.kpi .val{min-height:28px}
-.kpi .sub{min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.page-head .ttl h1{min-height:30px}
-.home-date{min-height:18px}
+.home-sticky{min-height:0}
+.home-sticky .kpis{height:104px;align-items:stretch;overflow:hidden}
+.home-sticky .kpi{height:104px;min-height:104px;max-height:104px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.home-sticky .kpi .lbl{height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.home-sticky .kpi .val{height:28px;line-height:28px;overflow:hidden}
+.home-sticky .kpi .sub{height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-sticky .page-head{min-height:44px}
+.home-sticky .page-head .ttl h1{height:30px;line-height:30px;overflow:hidden}
+.home-sticky .home-date{height:18px;line-height:18px;overflow:hidden}
 
 @media (max-width:520px){
   .page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;order:9;flex:1 1 100%;justify-content:stretch}
   .page-actions .btn{width:100%;justify-content:center;min-height:42px;border-radius:12px}
-  .kpi{min-height:88px}
-  .kpi .sub{min-height:14px}
-  .page-head .ttl h1{min-height:26px}
+  .home-sticky .kpis{height:96px}
+  .home-sticky .kpi{height:96px;min-height:96px;max-height:96px}
+  .home-sticky .kpi .val{height:26px;line-height:26px}
+  .home-sticky .page-head .ttl h1{height:26px;line-height:26px}
 }
