@@ -20,12 +20,26 @@
 <link rel="preload" as="font" type="font/woff2" href="almarai-700-arabic.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="almarai-800-arabic.woff2" crossorigin>
 <script>
+/* ارتفاع الهيدر بيتقاس فعليًا وبيدخل متغيّر CSS، عشان شريط الترحيب يثبت تحته بالظبط */
+(function () {
+  function setH() {
+    var t = document.querySelector(".topbar");
+    if (!t) return;
+    var h = Math.round(t.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty("--topbar-h", h + "px");
+  }
+  setH();
+  window.addEventListener("resize", setH);
+  setInterval(setH, 700);
+})();
+</script>
+<script>
 /* تحديث تلقائي: أول ما تنزل نسخة جديدة على السيرفر، الصفحة تجيبها لوحدها
    من غير ما المستخدم يقفل التاب. لو هو وسط إدخال بيانات بنطلّع شريط تحديث بدل ما نعمل ريلود. */
 (function () {
   if (!("serviceWorker" in navigator)) return;
   var done = false;
-  var MYV = "v383";
+  var MYV = "v384";
   function bar() {
     if (document.getElementById("upd-bar")) return;
     var d = document.createElement("div");
@@ -68,8 +82,8 @@
   }).catch(function () {});
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=383">
-<link rel="stylesheet" href="sale-layout.css?v=383">
+<link rel="stylesheet" href="styles.css?v=384">
+<link rel="stylesheet" href="sale-layout.css?v=384">
 <script>
 (function () {
   if (!("serviceWorker" in navigator)) return;
@@ -85,22 +99,22 @@
 <body>
 <div id="app"></div>
 <div id="modal-root"></div>
-<script src="barcode.js?v=383"></script>
-<script src="seed.js?v=383"></script>
-<script src="supabase-config.js?v=383"></script>
-<script src="cloud.js?v=383"></script>
+<script src="barcode.js?v=384"></script>
+<script src="seed.js?v=384"></script>
+<script src="supabase-config.js?v=384"></script>
+<script src="cloud.js?v=384"></script>
 
 
-<script src="app-core.js?v=383"></script>
-<script src="views-1.js?v=383"></script>
-<script src="views-2.js?v=383"></script>
-<script src="xlsx-write.js?v=383"></script>
-<script src="print-sheet.js?v=383"></script>
-<script src="excel.js?v=383"></script>
-<script src="views-3.js?v=383"></script>
-<script src="print-fix.js?v=383"></script>
-<script src="products-xlsx.js?v=383"></script>
-<script src="doc-sheet-xlsx4.js?v=383"></script>
+<script src="app-core.js?v=384"></script>
+<script src="views-1.js?v=384"></script>
+<script src="views-2.js?v=384"></script>
+<script src="xlsx-write.js?v=384"></script>
+<script src="print-sheet.js?v=384"></script>
+<script src="excel.js?v=384"></script>
+<script src="views-3.js?v=384"></script>
+<script src="print-fix.js?v=384"></script>
+<script src="products-xlsx.js?v=384"></script>
+<script src="doc-sheet-xlsx4.js?v=384"></script>
 </body>
 </html>
 
