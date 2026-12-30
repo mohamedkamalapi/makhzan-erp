@@ -2133,21 +2133,18 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .btn.ret:hover{background:#5F49BD;border-color:#5F49BD}
 
 /* ===== v379: لوحة التحكم — حجز أماكن الكروت لمنع الهزة أثناء التحميل ===== */
-.home-sticky{min-height:0}
-.home-sticky .kpis{height:104px;align-items:stretch;overflow:hidden}
-.home-sticky .kpi{height:104px;min-height:104px;max-height:104px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-.home-sticky .kpi .lbl{height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.home-sticky .kpi .val{height:28px;line-height:28px;overflow:hidden}
+.home-sticky .kpi{height:104px;min-height:104px;max-height:104px;display:flex;flex-direction:column;justify-content:center}
+.home-sticky .kpi .lbl{min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-sticky .kpi .val{height:28px;line-height:28px}
 .home-sticky .kpi .sub{height:15px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-sticky .page-head{min-height:44px}
-.home-sticky .page-head .ttl h1{height:30px;line-height:30px;overflow:hidden}
-.home-sticky .home-date{height:18px;line-height:18px;overflow:hidden}
+.home-sticky .page-head .ttl h1{min-height:30px;line-height:30px}
+.home-sticky .home-date{min-height:18px;line-height:18px}
 
 @media (max-width:520px){
   .page-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;order:9;flex:1 1 100%;justify-content:stretch}
   .page-actions .btn{width:100%;justify-content:center;min-height:42px;border-radius:12px}
-  .home-sticky .kpis{height:96px}
   .home-sticky .kpi{height:96px;min-height:96px;max-height:96px}
   .home-sticky .kpi .val{height:26px;line-height:26px}
-  .home-sticky .page-head .ttl h1{height:26px;line-height:26px}
+  .home-sticky .page-head .ttl h1{min-height:26px;line-height:26px}
 }
