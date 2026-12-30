@@ -357,7 +357,13 @@
     var monthDamages = S.db.docs.filter(function (d) {
       return d.type === "damage" && A.daysLeft(d.date) > -30 && inScope(d);
     }).reduce(function (s, d) { return s + d.lines.reduce(function (x, l) { return x + l.qty; }, 0); }, 0);
-    var recent = S.db.docs.filter(inScope).sort(function (a, b) { return b.date < a.date ? -1 : b.date > a.date ? 1 : 0; }).slice(0, 7);
+    /* آخر الحركات = آخر اللي اتسجل فعلاً، مش آخر تاريخ مستند: فاتورة وارد بتاريخ قديم
+       لسه متسجلة النهاردة لازم تظهر فوق، وإلا تختفي ورا حركات أحدث منها بتاريخها */
+    var stampOf = function (d) { return String(d.at || (d.date ? d.date + "T00:00:00" : "")); };
+    var recent = S.db.docs.filter(inScope).sort(function (a, b) {
+      var x = stampOf(a), y = stampOf(b);
+      return x < y ? 1 : x > y ? -1 : 0;
+    }).slice(0, 7);
     var stockItems = all.filter(function (i) { return i.wh !== "wprod"; });
     var prodItems = all.filter(function (i) { return i.wh === "wprod"; });
     var mainItems = stockItems.length ? stockItems : all;
