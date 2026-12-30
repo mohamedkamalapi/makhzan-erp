@@ -539,6 +539,26 @@
       if (k === "state/parties" && snap[k] === undefined && !((now[k].suppliers || []).length) && !((now[k].customers || []).length)) return;
       /* only the owner writes the parties row; everyone else reads it and adds through party_add */
       if (k === "state/parties" && !(S.user && S.user.role === "owner")) return;
+      /* parties: never let a device push a shorter list than the server already has.
+         a stale copy (or a fresh install with seed data) used to wipe the real suppliers. */
+      if (k === "state/parties") {
+        var pbase = snap[k] ? JSON.parse(snap[k]) : { suppliers: [], customers: [] };
+        var union = function (a, b) {
+          var out = [], seen = {};
+          (a || []).forEach(function (x) { if (x && x.id && !seen[x.id]) { seen[x.id] = 1; out.push(x); } });
+          (b || []).forEach(function (x) { if (x && x.id && !seen[x.id]) { seen[x.id] = 1; out.push(x); } });
+          return out;
+        };
+        var mergedP = {
+          suppliers: union(now[k].suppliers, pbase.suppliers),
+          customers: union(now[k].customers, pbase.customers)
+        };
+        if (JSON.stringify(mergedP) !== JSON.stringify(now[k])) {
+          now[k] = mergedP;
+          S.db.suppliers = mergedP.suppliers;
+          S.db.customers = mergedP.customers;
+        }
+      }
       var json = JSON.stringify(now[k]);
       if (snap[k] === json) return;
       if (outbox[k]) { outbox[k].v = now[k]; return; }
