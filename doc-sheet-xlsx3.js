@@ -435,7 +435,7 @@
     var b = document.createElement("button");
     b.type = "button";
     b.id = "doc-xlsx-btn";
-    b.className = "btn";
+    b.className = "btn ok";
     b.innerHTML = ICON + "تصدير شيت إكسل";
     b.addEventListener("click", function (ev) {
       ev.preventDefault();
