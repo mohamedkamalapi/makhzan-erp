@@ -1711,8 +1711,11 @@
       '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
       (doc.type === "sale" ? '<a class="btn" href="#/new-doc/ret_customer?from=' + doc.id + '">' + icon("ret") + "مرتجع</a>" : "") +
+      (doc.type === "purchase" && !doc.cancelled && A.canEdit("purchases") && A.canEditWh(doc.wh)
+        ? '<a class="btn" href="#/new-doc/purchase?wh=' + doc.wh + '&edit=' + doc.id + '">' + icon("edit") + "تعديل</a>"
+        : "") +
       (S.user && S.user.role === "owner" && docCanCancel(doc)
-        ? ''
+        ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">إلغاء</button>'
         : "") +
       (S.user && S.user.role === "owner" && doc.cancelled
         ? '<button class="btn danger" data-act="doc-delete" data-id="' + doc.id + '">حذف نهائي</button>'
