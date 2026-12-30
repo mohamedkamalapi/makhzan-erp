@@ -1688,7 +1688,7 @@
     return {
       org: esc(S.db.org.name), sub: esc(S.db.org.sub), logo: '<img class="inv-logo-img" src="logo-mark.png" alt="">',
       title: A.docLabel(doc), codeLabel: "كود " + A.docLabel(doc), code: A.docNo(doc),
-      blocks: blocks.map(function (b) { return [b[0], esc(b[1]), !!b[2]]; }),
+      blocks: blocks.map(function (b) { return [b[0], esc(b[1]), true]; }),
       note: doc.note ? esc(doc.note) : "",
       cols: cols, rows: rows, groups: groups, total: isAdj ? ("صافي " + signedQty(netQty) + " قطعة") : (fmt(totQty) + " قطعة"),
       sign: show("sign") ? signLines(doc) : [],
@@ -1710,7 +1710,7 @@
     var inner = (doc.cancelled ? '<div class="notice grey" style="margin-bottom:10px">' + icon("info") + '<div>\u0645\u0644\u063a\u064a \u00b7 ' + esc(doc.cancelReason || "") + (doc.cancelledBy ? " \u00b7 " + esc(doc.cancelledBy) : "") + "</div></div>" : "") +
       '<div class="doc-screen"><style>' + window.PS.css(false) + "</style>" + window.PS.body(A.docSheet(doc)) + "</div>";
     var actions = '<a class="btn primary" href="#/print/doc/' + doc.id + '">' + icon("receipt") + "\u0637\u0628\u0627\u0639\u0629</a>" +
-      (doc.type === "sale" ? '<a class="btn" href="#/new-doc/ret_customer?from=' + doc.id + '">' + icon("ret") + "مرتجع</a>" : "") +
+      (doc.type === "sale" ? '<a class="btn ret" href="#/new-doc/ret_customer?from=' + doc.id + '">' + icon("ret") + "مرتجع</a>" : "") +
       ((doc.type === "purchase" && A.canEdit("purchases")) || (doc.type === "sale" && A.canEdit("sales"))
         ? (!doc.cancelled && A.canEditWh(doc.wh)
           ? '<a class="btn warn" href="#/new-doc/' + doc.type + '?wh=' + doc.wh + '&edit=' + doc.id + '">' + icon("edit") + "تعديل</a>"
