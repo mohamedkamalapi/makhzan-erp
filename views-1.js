@@ -379,8 +379,8 @@
     html += '<div class="page-head"><div class="ttl"><h1><span class="hi-tab">أهلاً <span class="hi-name">' + esc(hiName) + "</span></span></h1>" +
       "</div>" +
       '<div style="display:flex;gap:8px">' +
-        (A.canEdit("purchases") ? '<a class="btn" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
-        (A.canEdit("sales") ? '<a class="btn primary" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
+        (A.canEdit("purchases") ? '<a class="btn ok" href="#/new-doc/purchase">' + icon("in") + "وارد جديد</a>" : "") +
+        (A.canEdit("sales") ? '<a class="btn warn" href="#/new-doc/sale">' + icon("out") + "صادر جديد</a>" : "") +
       "</div></div>";
 
     html += '<div class="home-date">' + dateLine + '</div>';
