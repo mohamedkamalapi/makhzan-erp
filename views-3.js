@@ -1698,7 +1698,7 @@
   };
 
   function docCanCancel(doc) {
-    return doc && !doc.cancelled && ["sale", "ret_supplier", "ret_customer"].indexOf(doc.type) < 0;
+    return doc && !doc.cancelled && ["ret_supplier", "ret_customer"].indexOf(doc.type) < 0;
   }
 
   /* ---------- full-screen invoice (same sheet as the paper) ---------- */
@@ -1713,11 +1713,11 @@
       (doc.type === "sale" ? '<a class="btn" href="#/new-doc/ret_customer?from=' + doc.id + '">' + icon("ret") + "مرتجع</a>" : "") +
       ((doc.type === "purchase" && A.canEdit("purchases")) || (doc.type === "sale" && A.canEdit("sales"))
         ? (!doc.cancelled && A.canEditWh(doc.wh)
-          ? '<a class="btn" href="#/new-doc/' + doc.type + '?wh=' + doc.wh + '&edit=' + doc.id + '">' + icon("edit") + "تعديل</a>"
+          ? '<a class="btn warn" href="#/new-doc/' + doc.type + '?wh=' + doc.wh + '&edit=' + doc.id + '">' + icon("edit") + "تعديل</a>"
           : "")
         : "") +
       (S.user && S.user.role === "owner" && docCanCancel(doc)
-        ? '<button class="btn danger" data-act="doc-cancel" data-id="' + doc.id + '">إلغاء</button>'
+        ? '<button class="btn danger-solid" data-act="doc-cancel" data-id="' + doc.id + '">إلغاء</button>'
         : "") +
       (S.user && S.user.role === "owner" && doc.cancelled
         ? '<button class="btn danger" data-act="doc-delete" data-id="' + doc.id + '">حذف نهائي</button>'
