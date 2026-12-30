@@ -1227,13 +1227,16 @@
     return true;
   }
   /* the categories the list offers: these seven, and nothing else */
-  var CAT_FILTERS = ["شيكولاتة", "جيلي", "قهوة", "بن", "مواد خام فقط", "مستلزمات فقط", "منتج نهائي فقط"];
+  /* أسماء الفئات نضيفة: القهوة والبن فئة واحدة، ومفيش «فقط» ولا بادئة «مواد خام / منتج نهائي» */
+  var CAT_FILTERS = ["شيكولاتة", "جيلي", "قهوة / بن", "مياه", "مستلزمات", "مواد خام", "منتج نهائي"];
   function catPass(i, c) {
     if (!c) return true;
     var cat = String(i.cat || ""), nm = String(i.name || "");
-    if (c === "مواد خام فقط") return (i.kind || "final") === "raw";
-    if (c === "منتج نهائي فقط") return (i.kind || "final") !== "raw";
-    if (c === "مستلزمات فقط") return /مسلتزمات|مستلزمات/.test(cat);
+    if (c === "مواد خام" || c === "مواد خام فقط") return (i.kind || "final") === "raw";
+    if (c === "منتج نهائي" || c === "منتج نهائي فقط") return (i.kind || "final") !== "raw";
+    if (c === "مستلزمات" || c === "مستلزمات فقط") return /مسلتزمات|مستلزمات/.test(cat);
+    if (c === "قهوة / بن") return /قهوة|(^|[\s/])بن([\s/]|$)/.test(cat) || /قهوة|(^|\s)بن(\s|$)/.test(nm);
+    if (c === "مياه") return /مياه|مياة/.test(cat) || /مياه|مياة/.test(nm);
     return cat.indexOf(c) >= 0 || nm.indexOf(c) >= 0;
   }
   function itemPass(i) {
