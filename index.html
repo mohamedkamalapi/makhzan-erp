@@ -19,8 +19,57 @@
 <link rel="preload" as="font" type="font/woff2" href="almarai-400-arabic.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="almarai-700-arabic.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="almarai-800-arabic.woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=382">
-<link rel="stylesheet" href="sale-layout.css?v=382">
+<script>
+/* تحديث تلقائي: أول ما تنزل نسخة جديدة على السيرفر، الصفحة تجيبها لوحدها
+   من غير ما المستخدم يقفل التاب. لو هو وسط إدخال بيانات بنطلّع شريط تحديث بدل ما نعمل ريلود. */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var done = false;
+  var MYV = "v383";
+  function bar() {
+    if (document.getElementById("upd-bar")) return;
+    var d = document.createElement("div");
+    d.id = "upd-bar";
+    d.style.cssText = "position:fixed;inset-inline:12px;bottom:14px;z-index:99999;background:#0A6BFF;color:#fff;font:700 13px/1.4 Almarai,system-ui,sans-serif;padding:12px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(10,107,255,.35);text-align:center;cursor:pointer";
+    d.textContent = "فيه نسخة جديدة — اضغط هنا للتحديث";
+    d.onclick = function () { location.reload(); };
+    document.body.appendChild(d);
+  }
+  function busy() {
+    var el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true;
+    if (location.hash.indexOf("#/new-doc/") === 0) return true;
+    return false;
+  }
+  function go() {
+    if (done) return;
+    done = true;
+    if (busy()) { bar(); return; }
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener("controllerchange", go);
+  navigator.serviceWorker.register("sw.js").then(function (reg) {
+    setInterval(function () { reg.update().catch(function () {}); }, 60000);
+    reg.addEventListener("updatefound", function () {
+      var w = reg.installing;
+      if (!w) return;
+      w.addEventListener("statechange", function () {
+        if (w.state === "activated") go();
+      });
+    });
+    /* كمان: لو رقم الإصدار اللي على السيرفر اتغيّر، نعمل تحديث */
+    setInterval(function () {
+      fetch("index.html?ping=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+        var m = t.match(/\?v=(\d+)/);
+        if (!m) return;
+        if ("v" + m[1] !== MYV) go();
+      }).catch(function () {});
+    }, 90000);
+  }).catch(function () {});
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=383">
+<link rel="stylesheet" href="sale-layout.css?v=383">
 <script>
 (function () {
   if (!("serviceWorker" in navigator)) return;
@@ -36,22 +85,22 @@
 <body>
 <div id="app"></div>
 <div id="modal-root"></div>
-<script src="barcode.js?v=382"></script>
-<script src="seed.js?v=382"></script>
-<script src="supabase-config.js?v=382"></script>
-<script src="cloud.js?v=382"></script>
+<script src="barcode.js?v=383"></script>
+<script src="seed.js?v=383"></script>
+<script src="supabase-config.js?v=383"></script>
+<script src="cloud.js?v=383"></script>
 
 
-<script src="app-core.js?v=382"></script>
-<script src="views-1.js?v=382"></script>
-<script src="views-2.js?v=382"></script>
-<script src="xlsx-write.js?v=382"></script>
-<script src="print-sheet.js?v=382"></script>
-<script src="excel.js?v=382"></script>
-<script src="views-3.js?v=382"></script>
-<script src="print-fix.js?v=382"></script>
-<script src="products-xlsx.js?v=382"></script>
-<script src="doc-sheet-xlsx4.js?v=382"></script>
+<script src="app-core.js?v=383"></script>
+<script src="views-1.js?v=383"></script>
+<script src="views-2.js?v=383"></script>
+<script src="xlsx-write.js?v=383"></script>
+<script src="print-sheet.js?v=383"></script>
+<script src="excel.js?v=383"></script>
+<script src="views-3.js?v=383"></script>
+<script src="print-fix.js?v=383"></script>
+<script src="products-xlsx.js?v=383"></script>
+<script src="doc-sheet-xlsx4.js?v=383"></script>
 </body>
 </html>
 
