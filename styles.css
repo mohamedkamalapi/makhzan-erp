@@ -1643,10 +1643,10 @@ a.row{text-decoration:none;color:inherit}
 .draft-doc .dd-foot{display:flex;align-items:center;gap:8px}
 
 /* sticky dashboard: welcome + date + summary cards stay put while scrolling */
-.home-sticky{position:sticky;top:64px;z-index:24;background:var(--bg);padding:8px 0 10px}
+.home-sticky{position:sticky;top:var(--topbar-h,64px);z-index:24;background:var(--bg);padding:8px 0 10px}
 .home-sticky .page-head{margin-bottom:10px}
 @media (max-width:920px){
-  .home-sticky{top:56px}
+  .home-sticky{top:var(--topbar-h,56px)}
   .home-sticky .page-head{margin-bottom:6px}
 }
 
