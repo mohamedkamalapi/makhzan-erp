@@ -133,6 +133,12 @@ button{font-family:inherit;font-size:inherit}
 .btn.ghost:hover{background:var(--soft)}
 .btn.danger{color:var(--red);border-color:#F6D3D4;background:#fff}
 .btn.danger:hover{background:var(--red-soft)}
+.btn.ok{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 6px 16px rgba(15,157,88,.20)}
+.btn.ok:hover{background:#0C8A4C;border-color:#0C8A4C}
+.btn.warn{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 6px 16px rgba(226,103,58,.20)}
+.btn.warn:hover{background:#C9572D;border-color:#C9572D}
+.btn.danger-solid{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 6px 16px rgba(229,72,77,.20)}
+.btn.danger-solid:hover{background:#CC3B40;border-color:#CC3B40}
 .btn.sm{height:32px;padding:0 11px;font-size:12.5px;border-radius:9px}
 .btn.icon{width:38px;padding:0}
 .btn.block{width:100%}
