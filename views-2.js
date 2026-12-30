@@ -661,6 +661,9 @@
       ? (S.db.docs.filter(function (x) { return x.id === r.q.from && x.type === "sale" && !x.cancelled; })[0] || null)
       : null;
     var preItem = r.q.item ? A.itemById(r.q.item) : null;
+    /* تعديل مستند قائم: نفس الشاشة معبّية، والحفظ بيحدّث نفس المستند مش بيعمل واحد جديد */
+    var editDoc = r.q.edit ? (S.db.docs.filter(function (x) { return x.id === r.q.edit && !x.cancelled; })[0] || null) : null;
+    if (editDoc) type = editDoc.type;
     var whs = A.editableWarehouses();
     if (!whs.length) return { html: A.shell("غير متاح", "", denied("مفيش مخزن مسموح لك بالتسجيل فيه")) };
     var wh = (srcDoc ? A.whById(srcDoc.wh) : null) || (r.q.wh ? A.whById(r.q.wh) : null) || (preItem ? A.whById(preItem.wh) : null) || A.defaultWh() || whs[0];
@@ -676,6 +679,17 @@
     var meta = A.docMeta(type);
     var keep = draft && draft.owner === owner && draft.routeKey === location.hash;
     if (!keep && existing) draft = Object.assign(JSON.parse(JSON.stringify(existing.payload)), { id: existing.id, owner: owner, revision: existing.revision });
+    else if (!keep && editDoc) {
+      draft = {
+        id: "", owner: owner, type: type, wh: editDoc.wh,
+        party: editDoc.party || null, date: editDoc.date || A.todayISO(), note: editDoc.note || "",
+        lines: (editDoc.lines || []).map(function (l) {
+          var it = A.itemById(l.item);
+          return { item: l.item, qty: l.qty || 0, wh: l.wh || editDoc.wh, q: it ? it.name : "" };
+        }),
+        editId: editDoc.id, editNo: A.docNo(editDoc)
+      };
+    }
     else if (!keep) {
       var dests0 = S.db.warehouses.filter(function (x) { return x.id !== "wprod"; });
       draft = {
@@ -785,7 +799,7 @@
     var type = draft.type;
     var isProdOut = type === "sale" && draft.wh === "wprod";
     /* العنوان بنفس كلمة الشاشة اللي هو واقف فيها: الصادر جواه «صادر جديد»، والوارد جواه «وارد جديد» */
-    var title = type === "purchase" ? "وارد جديد" : type === "sale" ? "صادر جديد" : "تسجيل " + meta.full;
+    var title = draft.editId ? "تعديل " + draft.editNo : (type === "purchase" ? "وارد جديد" : type === "sale" ? "صادر جديد" : "تسجيل " + meta.full);
     var code = "يتحدد عند الحفظ";
     /* الصادر: مفيش «رجوع» مكرر (السهم اللي فوق كفاية) والصفحة بتبدأ أعلى */
     var headHtml = type === "sale"
@@ -1572,6 +1586,17 @@
       by: S.user.name, lines: lines
     };
     if (draft.srcDoc) { doc.srcDoc = draft.srcDoc; doc.srcNo = draft.srcNo || ""; }
+    /* تعديل: بنحدّث نفس المستند (نفس الرقم ونفس التاريخ الأصلي)، والسيرفر بيحسب فرق الرصيد لوحده */
+    if (draft.editId) {
+      var old = S.db.docs.filter(function (x) { return x.id === draft.editId; })[0];
+      if (!old) { A.toast("المستند مش موجود — حدّث الصفحة", "err"); return; }
+      old.lines = doc.lines; old.date = doc.date; old.note = doc.note; old.party = doc.party;
+      old.editedBy = S.user.name; old.editedAt = A.nowStamp(); old.edits = (old.edits || 0) + 1;
+      A.save(); A.invalidate();
+      A.toast("اتعدل " + A.docNo(old), "ok");
+      A.go("#/doc/" + old.id);
+      return;
+    }
     S.db.docs.push(doc);
     A.save(); A.invalidate();
     A.toast(doc.no
