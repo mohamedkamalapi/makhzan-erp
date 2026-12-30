@@ -2104,11 +2104,11 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 .items-table td.ih-cell{width:38px;padding-inline:2px;text-align:center}
 .items-table td.ih-cell .btn.icon{min-width:28px;height:28px;padding:0}
 
-/* تحية لوحة التحكم جوه تابة زرقاء ملوّنة، والكلام جواها أبيض */
-.page-head h1 .hi-tab{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:#fff;
-  border-radius:999px;padding:8px 20px;font-weight:800;line-height:1.25;box-shadow:0 6px 16px rgba(10,107,255,.22)}
-.page-head h1 .hi-tab .hi-name{color:#fff}
-@media(max-width:920px){.page-head h1 .hi-tab{padding:7px 16px;font-size:19px}}
+/* تحية لوحة التحكم: نص عادي من غير تابة زرقاء — الاسم بلون البراند والباقي بلون النص */
+.page-head h1 .hi-tab{display:inline;background:none;color:var(--ink);border-radius:0;padding:0;box-shadow:none;
+  font-weight:800;line-height:1.3;white-space:normal;overflow:visible}
+.page-head h1 .hi-tab .hi-name{color:var(--brand)}
+@media(max-width:920px){.page-head h1 .hi-tab{padding:0;font-size:19px}}
 
 /* مرتجع مربوط بإذن صرف: بند ثابت بالكميات خرج / رجع / الباقي */
 .line-edit.linked{grid-template-columns:1fr;gap:10px}
