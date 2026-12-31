@@ -54,14 +54,14 @@
     /* قرب الانتهاء: بس اللي له رصيد فعلي، زي قسم أقرب انتهاء في المخزن */
     var exp = all.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; });
     var html = '<div class="kpis">' +
-      kpi("مستندات الصادر", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت") +
-      kpi("مستندات الوارد", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت") +
-      kpi("مرتجعات", fmt(t.ret.c) + " مرتجع", fmt(t.ret.q) + " قطعة") +
-      kpi("هوالك", fmt(t.dmg.c) + " تسجيل", fmt(t.dmg.q) + " قطعة", t.dmg.q ? "var(--red)" : "") +
+      kpi("مستندات الصادر", fmt(t.out.c) + " إذن", fmt(t.out.q) + " قطعة خرجت", "", "#/reports?tab=out") +
+      kpi("مستندات الوارد", fmt(t.in.c) + " فاتورة", fmt(t.in.q) + " قطعة دخلت", "", "#/reports?tab=in") +
+      kpi("مرتجعات", fmt(t.ret.c) + " مرتجع", fmt(t.ret.q) + " قطعة", "", "#/reports?tab=ret") +
+      kpi("هوالك", fmt(t.dmg.c) + " تسجيل", fmt(t.dmg.q) + " قطعة", t.dmg.q ? "var(--red)" : "", "#/reports?tab=damage") +
       "</div>";
     html += '<div class="kpis" style="margin-top:12px">' +
-      kpi("نواقص", fmt(low.length) + " صنف", "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "") +
-      kpi("قرب الانتهاء", fmt(exp.length) + " صنف", "محتاجة متابعة", exp.length ? "var(--red)" : "") +
+      kpi("نواقص", fmt(low.length) + " صنف", "قرب النفاد أو نفدت", low.length ? "var(--orange)" : "", "#/reports?tab=stock") +
+      kpi("قرب الانتهاء", fmt(exp.length) + " صنف", "محتاجة متابعة", exp.length ? "var(--red)" : "", "#/reports?tab=stock") +
       kpi("تسويات الجرد", fmt(t.adj.c) + " تسوية", fmt(t.adj.q) + " قطعة اتعّدلت") +
       "</div>";
     html += '<div class="section-title" style="margin:18px 0 10px"><h2>المخازن</h2></div>';
@@ -961,7 +961,7 @@
       '<select class="select" style="max-width:180px" data-act="filter-wh"><option value="">كل المخازن</option>' +
       A.visibleWarehouses().map(function (w) { return '<option value="' + w.id + '"' + (whFilter === w.id ? " selected" : "") + ">" + esc(w.name) + "</option>"; }).join("") + "</select></div>";
     html += '<div class="card">' + docsTableLocal(docs, "mov|" + filter + "|" + whFilter) + "</div>";
-    return { html: A.shell("سجل الحركات", "", html) };
+    return { html: A.shell("سجل الحركات", "", html, { fixed: true }) };
   };
   ACT["filter-wh"] = function (el) {
     var r = A.route();
@@ -2315,7 +2315,7 @@
       html += '<div class="small muted" style="margin-top:12px">' + (trSt === "received" ? "تم الاستلام بواسطة " + esc(t.by2 || "") : "تم الرفض بواسطة " + esc(t.by2 || "")) +
         (t.actAt ? " · " + A.fmtDate(t.actAt) + (t.actTime ? " · " + A.fmtTime(t.actTime) : "") : "") + "</div>";
     }
-    return { html: A.shell("تحويل ت-" + t.no, "", html) };
+    return { html: A.shell("تحويل ت-" + t.no, "", html, { fixed: true }) };
   };
   ACT["t-approve"] = async function (el) {
     var t = transferById(el.getAttribute("data-id"));
@@ -2571,7 +2571,7 @@
       html += '<div class="card stock-card">' + custTableHTML(stats, { key: "all" }) + "</div>";
     }
     return {
-      html: A.shell("سجل العملاء", "", html),
+      html: A.shell("سجل العملاء", "", html, { fixed: true }),
       after: function () {
         var s = document.querySelector('[data-role="ledger-cust"]');
         if (s) s.addEventListener("change", function () {
