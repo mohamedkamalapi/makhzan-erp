@@ -528,6 +528,8 @@
     var o = itemsSheet(wh); if (!o) return;
     saveSheetPdf(o, sheetFileName(wh));
   };
+  /* تقرير الجرد بيتبني في ملف تاني، فبيلزمه الهيدر باللوجو من هنا */
+  window.__withLogo = withLogo;
 })();
 
 /* ---------- reports: per-item stock sheet + PDF ---------- */
@@ -565,7 +567,7 @@
       S.db.warehouses.map(function (w) { return { v: list.reduce(function (s, g) { return s + (g.by[w.id] || 0); }, 0), t: "n", s: 12 }; })).concat(
       [{ v: list.reduce(function (s, g) { return s + g.bal; }, 0), t: "n", s: 12 }]) });
     var cols = [12, 32, 18, 20, 12, 12, 11, 11, 11].concat(S.db.warehouses.map(function () { return 12; })).concat([14]);
-    withLogo({ cols: cols, rows: body, freeze: 3 }).then(function (o) { return window.XW.build(o); }).then(function (blob) {
+    (window.__withLogo || function (o) { return Promise.resolve(o); })({ cols: cols, rows: body, freeze: 3 }).then(function (o) { return window.XW.build(o); }).then(function (blob) {
       window.XW.save(blob, "الأصناف-على-المخازن-" + A.todayISO() + ".xlsx");
       A.toast("اتنزّل الشيت", "ok");
     }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
