@@ -419,7 +419,7 @@
     if (tab === "customers") html += partiesView("customer");
     else if (tab === "out") html += '<div class="card">' + docsTable(docsOf("sale"), "مفيش مستندات صادر", "sal") + "</div>";
     else html += '<div class="card"><div class="card-head"><h2>مرتجع عملاء</h2><span class="spacer"></span><a class="btn sm" href="#/new-doc/ret_customer">' + icon("ret") + "مرتجع جديد</a></div>" + docsTable(docsOf("ret_customer"), "مفيش مرتجعات", "sret") + "</div>";
-    return { html: A.shell("إدارة الصادر", "", html) };
+    return { html: A.shell("إدارة الصادر", "", html, { fixed: true }) };
   };
 
   function segLink(href, label, on) {
@@ -609,7 +609,7 @@
           '<button class="btn sm" data-act="draft-open" data-id="' + esc(r.id) + '">كمّل</button></div>' +
       "</div>";
     }).join("") + "</div>" : '<div class="empty">مفيش مستندات معلّقة</div>';
-    return { html: A.shell("المعلّق", "", html + '</div>') };
+    return { html: A.shell("المعلّق", "", html + '</div>', { fixed: true }) };
   };
   ACT["draft-reload"] = function () { syncDrafts(draftOwner()).then(showDraftList); };
   ACT["draft-open"] = function (el) {
@@ -810,6 +810,16 @@
     }).catch(function () { A.toast("تعذر تجهيز الشيت", "err"); });
   };
 
+  /* «طباعة فقط»: يطبع المسودة زي ما هي من غير ما يسجلها */
+  A.ACTIONS["doc-print-only"] = function () {
+    if (!draft) return;
+    var lines = draft.lines.filter(function (l) { return l.item && (l.qty || 0) > 0; })
+      .map(function (l) { return { item: l.item, qty: l.qty || 0, wh: l.wh || draft.wh, batch: l.batch || "", pexp: l.pexp || "", pdate: l.pdate || "" }; });
+    if (!lines.length) { A.toast("مفيش أصناف بكمية في المستند", "err"); return; }
+    if (!window.PS) { A.toast("تعذر تجهيز الطباعة", "err"); return; }
+    var doc = { id: "preview", type: draft.type, wh: draft.wh, party: draft.party, date: draft.date, note: draft.note, lines: lines };
+    try { window.PS.print(A.docSheet(doc)); } catch (e) { A.toast("تعذر تجهيز الطباعة", "err"); }
+  };
   window.addEventListener("hashchange", function () {
     if (location.hash.indexOf("#/new-doc/") !== 0) draft = null;
   });
@@ -835,10 +845,11 @@
     var saleBar = "";
     if (type === "sale") {
       saleBar = '<div class="doc-save-row top-row">' +
+        '<button class="btn ghost" type="button" data-act="doc-print-only">' + icon("receipt") + "طباعة فقط</button>" +
         '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
-        '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
-        (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
-        '<button class="btn" type="button" data-act="sale-xl">' + icon("download") + "تصدير إكسل</button>" +
+        '<button class="btn ok" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
+        (draft.wh !== "wprod" ? '<button class="btn warn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
+        '<button class="btn ghost" type="button" data-act="sale-xl">' + icon("download") + "تصدير إكسل</button>" +
         '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div>';
     }
     if (draft.srcDoc) {
@@ -905,7 +916,7 @@
       '<button class="btn" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
       (draft.wh !== "wprod" ? '<button class="btn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
       '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div>') + "</form>";
-    return A.shell(title, "", html, { wh: draft.wh });
+    return A.shell(title, "", html, { wh: draft.wh, fixed: type === "sale" });
   }
 
   function unitText(it, q) {
