@@ -1342,12 +1342,16 @@
       '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
       '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
       (withParty ? (function () {
-        /* المستندات بتتفلتر بالطرف (مورد/عميل) مش بالفئة */
-        var all = (S.db.suppliers || []).map(function (p) { return { id: p.id, name: p.name, k: "مورد" }; })
-          .concat((S.db.customers || []).map(function (p) { return { id: p.id, name: p.name, k: "عميل" }; }));
+        /* المستندات بتتفلتر بالطرف مش بالفئة: الوارد بالموردين بس، والصادر بالعملاء بس */
+        var kindP = typeof withParty === "string" ? withParty : "both";
+        var all = [];
+        if (kindP === "supplier" || kindP === "both") all = all.concat((S.db.suppliers || []).map(function (p) { return { id: p.id, name: p.name, k: "مورد" }; }));
+        if (kindP === "customer" || kindP === "both") all = all.concat((S.db.customers || []).map(function (p) { return { id: p.id, name: p.name, k: "عميل" }; }));
         all.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); });
-        return '<label class="flt"><span>المورد / العميل</span><select class="select" data-chg="flt" data-k="party">' +
-          opt("", "الكل", f.party) + all.map(function (p) { return opt(p.id, p.name + " · " + p.k, f.party); }).join("") + "</select></label>";
+        var lbl = kindP === "supplier" ? "المورد" : kindP === "customer" ? "العميل" : "المورد / العميل";
+        return '<label class="flt"><span>' + lbl + '</span><select class="select" data-chg="flt" data-k="party">' +
+          opt("", "كل " + (kindP === "supplier" ? "الموردين" : kindP === "customer" ? "العملاء" : "الأطراف"), f.party) +
+          all.map(function (p) { return opt(p.id, p.name + (kindP === "both" ? " · " + p.k : ""), f.party); }).join("") + "</select></label>";
       })() : "") +
       (withParty ? "" : '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
       '<label class="flt flt-pick"><span>الصنف</span>' + pickHtml + "</label>") +
