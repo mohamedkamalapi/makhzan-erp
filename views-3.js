@@ -2174,8 +2174,13 @@
       document.querySelectorAll('[data-role="t-batch"]').forEach(function (el) {
         el.addEventListener("change", function () {
           var i = parseInt(el.getAttribute("data-i"), 10);
-          tDraft.lines[i].batch = el.value;
-          tReRender();
+          var l = tDraft.lines[i]; if (!l) return;
+          var prev = l.batch || "", next = el.value;
+          var it0 = l.item ? A.itemById(l.item) : null;
+          if (!it0 || !next || next === prev) { l.batch = next; tReRender(); return; }
+          window.__confirmFefo({ it: it0, wh: tDraft.from || "wprod", batch: next,
+            onYes: function () { l.batch = next; tReRender(); },
+            onNo: function () { tReRender(); } });
         });
       });
       document.querySelectorAll('[data-role="t-qty"]').forEach(function (el) {
