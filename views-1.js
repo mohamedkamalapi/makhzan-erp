@@ -707,7 +707,8 @@
           }).join("") + "</div></div>";
       }
 
-      html += A.filterBar(w.id);
+      /* تبويبات المستندات: فلتر بالطرف والتاريخ بس، مفيش فئات ولا أصناف */
+      html += (tab === "items") ? A.filterBar(w.id) : A.filterBar(w.id, false, false, true);
       html += '<div class="kpis">' +
         kpi("عدد الحركات", fmt(allDocs.length), "عملية") +
         kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +
@@ -904,8 +905,7 @@
       var filtered = A.filterActive && A.filterActive();
       if (filtered) {
         return '<div class="empty"><div class="ico">' + icon("search") + '</div>مفيش أصناف مطابقة للفلتر أو البحث<br>' +
-          '<span class="small">جرّب «كل الفئات» و«الكل» في الرصيد، أو امسح الفلتر</span><br>' +
-          '<button class="btn sm" data-act="flt-clear" style="margin-top:10px">مسح الفلتر</button></div>';
+          '<span class="small">جرّب «كل الفئات» و«الكل» في الرصيد</span></div>';
       }
       return '<div class="empty"><div class="ico">' + icon("box") + '</div>مفيش أصناف هنا لسه<br><span class="small">اضغط «صنف جديد» عشان تضيف أول صنف</span></div>';
     }
