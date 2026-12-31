@@ -1489,6 +1489,16 @@
       var lIt = A.itemById(l.item);
       var lU = lIt ? A.uomOf(lIt) : null;
       if (lU && lU.on) { row.uq = Math.round((l.qty || 0) / lU.ppu); row.unit = lU.name; }
+      /* كل سطر بيحفظ تاريخه هو: الإنتاج والانتهاء — الطباعة بتقرا من السطر مش من كارت الصنف */
+      var lB = (l.batch && lIt) ? (A.batchInfo(l.item, row.wh).filter(function (b) { return b.batch === l.batch; })[0] || null) : null;
+      var lp = l.pdate || l.pprod || (lB && lB.pdate) || (lIt && lIt.prod) || "";
+      var le = l.pexp || (lB && lB.pexp) || (lIt && lIt.exp) || "";
+      if (lp) row.pdate = lp;
+      if (le) row.pexp = le;
+      /* الوارد: كل تاريخ (دفعة) بيتخزن لوحده بكميته — الباتش بيبقى تاريخ الانتهاء */
+      var mSign = A.docMeta(draft.type).sign;
+      var dir = (draft.type === "adjust" && l.dir) ? l.dir : mSign;
+      if (!row.batch && dir > 0 && le) row.batch = le;
       return row;
     });
     if (!lines.length) { A.toast("ضيف صنف وكمية", "err"); return; }
@@ -1643,7 +1653,7 @@
     if (plan.date) draft.date = plan.date;
     if (plan.invoiceNo && !draft.note) draft.note = "فاتورة المورد " + plan.invoiceNo;
     draft.lines = (plan.lines || []).map(function (l) {
-      return { item: l.item, qty: l.qty, q: l.q, wh: draft.wh, batch: "" };
+      return { item: l.item, qty: l.qty, q: l.q, wh: draft.wh, batch: "", pexp: l.pexp || "", pdate: l.pdate || "" };
     });
     draft.lines.push({ item: "", qty: 0, q: "", wh: draft.wh });
     draft.expUpdates = plan.expUpdates || [];
