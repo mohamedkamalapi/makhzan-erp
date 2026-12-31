@@ -668,7 +668,7 @@
               '<div class="end">' + chip + '<b class="num" style="margin-top:4px">' + fmt(q) + '</b><span>قطعة</span></div></div>';
           }).join("") + "</div>" : '<div class="empty"><div class="ico">' + icon("out") + '</div>مفيش صادر لسه</div>') + "</div>";
         html += "</div></div>";
-        return { html: A.shell(tabLabel, esc(w.name), html) };
+        return { html: A.shell(tabLabel, esc(w.name), html, { fixed: true }) };
       }
       /* كل الأنواع اللي بتأثر على المخزن: شراء وبيع ومرتجعات وهوالك وتسويات وتحويلات المخازن */
       var MOVES_TYPES = ["purchase", "sale", "ret_supplier", "ret_customer", "damage", "adjust", "transfer", "transfer_out", "transfer_in"];
@@ -731,7 +731,7 @@
     }
 
     html += "</div></div>";
-    return { html: A.shell(tabLabel, esc(w.name), html) };
+    return { html: A.shell(tabLabel, esc(w.name), html, { fixed: true }) };
   };
 
   function whDocs(docs, emptyMsg, key) {
