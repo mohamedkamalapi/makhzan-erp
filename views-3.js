@@ -1622,7 +1622,9 @@
     var cols = ["#"];
     if (show("name")) cols.push("اسم الصنف");
     cols.push("باركود الصنف");
-    cols.push("تاريخ الإنتاج");
+    /* عمود تاريخ الإنتاج بيظهر بس لو فيه سطر عليه تاريخ إنتاج مسجل */
+    var showProd = doc.lines.some(function (l) { return !!((l && (l.pdate || l.pprod)) || (batchMeta(l) && batchMeta(l).pdate) || ((A.itemById(l.item) || {}).prod)); });
+    if (showProd) cols.push("تاريخ الإنتاج");
     cols.push("تاريخ الانتهاء");
     /* إجمالي قطع السطر الأول، وبعده التفصيل (كرتونة / علبة / قطعة) */
     cols.push("الكمية (قطعة)");
@@ -1669,8 +1671,7 @@
       var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
       if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "—") + "</td>");
       cells.push("<td class='c n'>" + esc(barcodeOf(it)) + "</td>");
-      var prodv = prodOf(l, it);
-      cells.push("<td class='c n'>" + esc(prodv ? A.fmtDate(prodv) : "") + "</td>");
+      if (showProd) { var prodv = prodOf(l, it); cells.push("<td class='c n'>" + esc(prodv ? A.fmtDate(prodv) : "") + "</td>"); }
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
       var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
