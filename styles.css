@@ -2247,3 +2247,16 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
 .nav-item:hover{background:#EEF4FF}
 .nav-item.sub:hover{background:#F1F5FF}
 .btn.ghost:hover{background:#F3F7FF}
+
+/* ============ v410: فلاتر الموبايل تلف على سطرين بدل التمرير الأفقي ============ */
+@media (max-width:560px){
+  .flt-compact{flex-wrap:wrap;overflow-x:visible;gap:6px}
+  .flt-compact .flt-sel,.flt-compact .flt-dt{flex:1 1 calc(50% - 6px);max-width:none;min-width:0}
+  .flt-compact .search-mini{flex:1 1 100%;min-width:0}
+  .flt-bar .flt{flex:1 1 calc(50% - 8px);min-width:0;max-width:none}
+  .cat-head{flex-wrap:wrap;row-gap:2px}
+  .sale-table th,.sale-table td{padding:4px 2px}
+  .sale-table td,.sale-table thead th{font-size:9px}
+  .sale-table .st-nm{font-size:9.5px}
+  .doc-fields .row-3{grid-template-columns:1fr 1fr}
+}
