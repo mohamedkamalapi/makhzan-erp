@@ -1729,7 +1729,7 @@
   }
   function shell(title, subtitle, inner, opts) {
     opts = opts || {};
-    var html = '<div class="shell">' +
+    var html = '<div class="shell' + (opts.fixed ? " fixed-shell" : "") + '">' +
         '<aside class="sidebar' + (S.ui.navOpen ? " open" : "") + '" id="sidebar">' + sidebar() + "</aside>" +
         '<div class="main">' +
           '<header class="topbar">' +
