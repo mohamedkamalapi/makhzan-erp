@@ -71,9 +71,12 @@
       var row = rows[r] || [];
       for (var i = 0; i < row.length; i++) {
         var t = norm(row[i]);
-        if (t !== "المورد" && t !== "رقم الفاتوره" && t !== "التاريخ") continue;
+        var key = t === "المورد" || t === "اسم المورد" ? "المورد"
+          : (/^رقم فاتوره/.test(t) || /فاتوره المورد/.test(t) ? "رقم الفاتوره"
+          : (t === "التاريخ" || t === "تاريخ الفاتوره" ? "التاريخ" : ""));
+        if (!key) continue;
         for (var j = i + 1; j < row.length; j++) {
-          if (String(row[j] == null ? "" : row[j]).trim() !== "") { out[t] = row[j]; break; }
+          if (String(row[j] == null ? "" : row[j]).trim() !== "") { out[key] = row[j]; break; }
         }
       }
     }
