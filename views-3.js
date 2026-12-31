@@ -758,6 +758,8 @@
     return { inQ: inQ, outQ: outQ, bal: bal };
   }
   V.reports = function (r) {
+    /* التقارير بتحمّل كل الحركات لوحدها بدل ما تحتاج ضغطة */
+    try { if (window.CloudSync && window.CloudSync.ensureAllDocs) window.CloudSync.ensureAllDocs(); } catch (e) {}
     if (!A.canReports()) return { html: A.shell("غير متاح", "", '<div class="empty"><div class="ico">' + icon("lock") + '</div>التقارير مش ضمن صلاحياتك</div>') };
     needAll();
     var tab = r.q.tab || "overview";
