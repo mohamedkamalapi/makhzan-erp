@@ -1623,7 +1623,16 @@
     if (show("name")) cols.push("اسم الصنف");
     cols.push("باركود الصنف");
     /* عمود تاريخ الإنتاج بيظهر بس لو فيه سطر عليه تاريخ إنتاج مسجل */
-    var showProd = doc.lines.some(function (l) { return !!((l && (l.pdate || l.pprod)) || (batchMeta(l) && batchMeta(l).pdate) || ((A.itemById(l.item) || {}).prod)); });
+    var showProd = doc.lines.some(function (l) {
+      if (l && (l.pdate || l.pprod)) return true;
+      var it0 = A.itemById(l.item) || {};
+      if (it0.prod) return true;
+      if (l && l.batch) {
+        var b0 = A.batchInfo(l.item, A.lineWh(doc, l)).filter(function (x) { return x.batch === l.batch; })[0];
+        if (b0 && b0.pdate) return true;
+      }
+      return false;
+    });
     if (showProd) cols.push("تاريخ الإنتاج");
     cols.push("تاريخ الانتهاء");
     /* إجمالي قطع السطر الأول، وبعده التفصيل (كرتونة / علبة / قطعة) */
