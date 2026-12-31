@@ -2161,3 +2161,23 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
 /* كارت بيفتح صفحته بالضغط */
 a.kpi.kpi-link,a.rep{text-decoration:none;color:inherit;cursor:pointer}
 a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26px -18px rgba(12,21,38,.5)}
+
+/* ---------- تلوين خفيف: الصفوف والأعمدة والتابات ---------- */
+.items-table tbody tr:nth-child(even){background:#F7FAFF}
+.items-table tbody tr:nth-child(odd){background:#FDFEFF}
+.items-table tbody tr:hover{background:#EFF6FF}
+.items-table thead th{background:#E8F0FF;color:#0F3168}
+.table tbody tr:nth-child(even){background:#FAFCFF}
+.table thead th{background:#EDF3FF;color:#12315C}
+.mobile-cards.items-cards .icell:nth-child(4n+1){background:#F7FBFF}
+.mobile-cards.items-cards .icell:nth-child(4n+2){background:#F9FDF8}
+.mobile-cards.items-cards .icell:nth-child(4n+3){background:#FFFBF4}
+.mobile-cards.items-cards .icell:nth-child(4n+4){background:#FBF8FF}
+/* التابات فوق: ملونة مش بيضاء */
+.seg{background:#E3EDFF;border:1px solid #D3E2FB}
+.seg a,.seg button{color:#12315C;font-weight:800}
+.seg a.active,.seg button.active{background:linear-gradient(180deg,#0A6BFF 0%,#0A4FCB 100%);color:#fff;box-shadow:0 4px 12px rgba(10,107,255,.28)}
+.seg a:hover,.seg button:hover{background:#D6E6FF;color:#0A4FCB}
+.seg a.active:hover,.seg button.active:hover{background:linear-gradient(180deg,#0A6BFF 0%,#0A4FCB 100%);color:#fff}
+.doc-grid .row:nth-child(even){background:#FAFCFF}
+.rows .row:nth-child(even){background:#FAFCFF}
