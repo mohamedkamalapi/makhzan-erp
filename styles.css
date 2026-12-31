@@ -2228,3 +2228,22 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
 .sale-filters .sf .select{background:transparent;border:0;box-shadow:none;height:34px;padding:0 4px;font-weight:800;color:#12315C}
 .sale-filters .sf .select:focus{outline:none}
 @media (max-width:760px){.sale-filters{grid-template-columns:1fr 1fr!important}.sale-filters .sf{height:36px}}
+
+/* ============ v409: مفيش تمرير أفقي على التليفون — كل حاجة جوه عرض الشاشة ============ */
+@media (max-width:920px){
+  html,body{max-width:100%;overflow-x:clip}
+  .main,.content,.page,.page-body,.card,.card-body,.two-col,.kpis{min-width:0;max-width:100%}
+  .table-wrap,.sale-table-wrap,.sheet,.doc-screen .sheet,.print-sheet,.inv-wrap{min-width:0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* جدول مستند الفاتورة يدخل جوه الشاشة بدل ما يزق الصفحة كلها على الجنب */
+  .inv-table{table-layout:fixed;width:100%;min-width:0}
+  .inv-table th,.inv-table td{word-break:break-word;overflow-wrap:anywhere}
+  /* جدول الصادر/الوارد الجديد: يتقسم على عرض الشاشة بدل 720 بكسل */
+  .sale-table{min-width:0!important}
+  .page-head,.sheet-actions,.doc-actions,.sale-actions{flex-wrap:wrap}
+  .draft-cards{grid-template-columns:1fr!important;padding:10px}
+}
+/* تلوين خفيف متناسق للتابات والقوايم والأزرار */
+.seg a:hover,.seg button:hover{background:#EAF2FF}
+.nav-item:hover{background:#EEF4FF}
+.nav-item.sub:hover{background:#F1F5FF}
+.btn.ghost:hover{background:#F3F7FF}
