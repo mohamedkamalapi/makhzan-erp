@@ -875,16 +875,19 @@
       /* العميل والتاريخ والفلاتر بيفضلوا مثبتين فوق وانت بتنزل في القائمة */
       html += '<div class="sale-sticky">' + saleBar + fieldsHtml + '<div class="sale-filters">' +
           '<input class="input" data-role="sale-q" placeholder="ابحث بالاسم أو الباركود" autocomplete="off">' +
-          '<select class="select" data-role="sale-cat"><option value="">الكل</option>' +
+          '<label class="sf"><span class="sf-l">' + icon("layers") + " الفئة</span>" +
+          '<select class="select" data-role="sale-cat"><option value="">كل الفئات</option>' +
             cats0.map(function (c) { return '<option value="' + esc(c) + '"' + (saleF.cat === c ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") +
-          "</select>" +
+          "</select></label>" +
+          '<label class="sf"><span class="sf-l">' + icon("box") + " الرصيد</span>" +
           '<select class="select" data-role="sale-stock">' +
-            [["all", "الكل"], ["has", "رصيد"], ["none", "بدون رصيد"]].map(function (o) {
+            [["all", "كل الأرصدة"], ["has", "فيه رصيد"], ["none", "بدون رصيد"]].map(function (o) {
               return '<option value="' + o[0] + '"' + (saleF.stock === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
             }).join("") +
-          "</select>" +
+          "</select></label>" +
+          '<label class="sf"><span class="sf-l">' + icon("clock") + " الانتهاء</span>" +
           '<select class="select" data-role="sale-exp">' +
-            [["all", "الكل"], ["dead", "منتهي"], ["30", "خلال 30 يوم"], ["60", "خلال 60 يوم"], ["90", "خلال 90 يوم"], ["120", "خلال 120 يوم"], ["none", "بدون تاريخ"]].map(function (o) {
+            [["all", "كل التواريخ"], ["dead", "منتهي"], ["30", "خلال 30 يوم"], ["60", "خلال 60 يوم"], ["90", "خلال 90 يوم"], ["120", "خلال 120 يوم"], ["none", "بدون تاريخ"]].map(function (o) {
               return '<option value="' + o[0] + '"' + (saleF.exp === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
             }).join("") +
           "</select>" +
