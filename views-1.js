@@ -787,22 +787,37 @@
   function catHeadHtml(b) {
     return '<div class="cat-head"><span class="bar"></span>' + esc(b.cat) + '<span class="ccount">' + b.count + "</span></div>";
   }
-  function itemRowHtml(i, on, cols) {
-    var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
+  /* صنف له أكتر من تاريخ (باتش) = سطر لوحده لكل تاريخ بكميته، مرتب بالأقرب انتهاءً */
+  function rowsOfItem(it) {
+    var bs = [];
+    try { bs = (A.batchInfo(it.id, it.wh) || []).filter(function (b) { return b.qty > 0; }); } catch (e) { bs = []; }
+    if (bs.length < 2) return null;
+    bs.sort(function (a, b) {
+      if (!a.pexp && !b.pexp) return 0;
+      if (!a.pexp) return 1;
+      if (!b.pexp) return -1;
+      return String(a.pexp).localeCompare(String(b.pexp));
+    });
+    return bs;
+  }
+  function itemRowHtml(i, on, cols, b) {
+    var qty = b ? b.qty : A.itemStock(i);
+    var st = b ? null : A.stockState(i);
+    var ex = b ? A.expState({ exp: b.pexp }) : A.expState(i);
     return '<tr data-act="open-item" data-id="' + i.id + '" style="cursor:pointer">' +
       '<td><div class="name">' + esc(i.name) + "</div></td>" +
       (on("barcode") ? '<td class="num small muted">' + esc(i.barcode) + "</td>" : "") +
-      (on("code") ? '<td class="num">' + esc(i.code) + batchChip(i) + "</td>" : "") +
+      (on("code") ? '<td class="num">' + esc(i.code) + (b ? (b.batch ? ' <span class="chip line num">' + esc(b.batch) + "</span>" : "") : batchChip(i)) + "</td>" : "") +
       (on("units") ? '<td style="white-space:nowrap">' + A.qtyEq(i, qty) + "</td>" : "") +
       (on("qty") ? '<td class="num q-num" style="font-weight:800">' + fmt(qty) + "</td>" : "") +
-      (on("prod") ? '<td class="num small muted">' + A.fmtDateShort(i.prod) + "</td>" : "") +
-      (on("exp") ? '<td class="num small muted">' + A.expDate(i) + "</td>" : "") +
+      (on("prod") ? '<td class="num small muted">' + (b ? (b.pdate ? A.fmtDateShort(b.pdate) : "—") : A.fmtDateShort(i.prod)) + "</td>" : "") +
+      (on("exp") ? '<td class="num small muted">' + (b ? (b.pexp ? A.fmtDate(b.pexp) : "—") : A.expDate(i)) + "</td>" : "") +
       (on("status") ? '<td style="white-space:nowrap"><span class="chip ' + ex.cls + '">' + ex.label + "</span>" +
-        (st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
+        (st && st.cls !== "green" ? ' <span class="chip ' + st.cls + '">' + st.label + "</span>" : "") + "</td>" : "") +
       '<td class="faint ih-cell"><button type="button" class="btn ghost sm icon" data-act="item-hist" data-id="' + i.id + '" title="سجل الحركة" aria-label="سجل الحركة">' + icon("list") + "</button></td></tr>";
   }
-  function itemCardHtml(i, on) {
-    var st = A.stockState(i), ex = A.expState(i), qty = A.itemStock(i);
+  function itemCardHtml(i, on, b) {
+    var st = b ? null : A.stockState(i), ex = b ? A.expState({ exp: b.pexp }) : A.expState(i), qty = b ? b.qty : A.itemStock(i);
     /* الكود والباركود جوّه الكارت نفسه، مش بره */
     var cardMeta = '<div class="ir-meta num">' +
       (on("code") ? "<span>كود " + esc(i.code) + "</span>" : "") +
@@ -814,8 +829,8 @@
         '<div class="ir-qty"><b class="num q-num">' + fmt(qty) + "</b><span>قطعة</span></div></div>" +
       cardMeta +
       '<div class="ir-fields">' +
-        (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + A.fmtDateShort(i.prod) + "</b></div>" : "") +
-        (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + A.expDate(i) + "</b></div>" : "") +
+        (on("prod") ? '<div class="ir-f"><span>الإنتاج</span><b class="num">' + (b ? (b.pdate ? A.fmtDateShort(b.pdate) : "—") : A.fmtDateShort(i.prod)) + "</b></div>" : "") +
+        (on("exp") ? '<div class="ir-f"><span>الانتهاء</span><b class="num">' + (b ? (b.pexp ? A.fmtDate(b.pexp) : "—") : A.expDate(i)) + "</b></div>" : "") +
       "</div>" +
       '<div class="ir-foot">' +
         (on("units") ? A.qtyEqBig(i, qty) : "") +
@@ -902,7 +917,12 @@
     var out;
     if (cardMode || phone) {
       out = '<div class="mobile-cards mc-grid' + (cardMode ? " items-cards" : "") + '" data-more-host="cards">' +
-        page.blocks.map(function (b) { return b.cat ? catHeadHtml(b) : itemCardHtml(b.item, on); }).join("") + "</div>" +
+        page.blocks.map(function (b) {
+          if (b.cat) return catHeadHtml(b);
+          var bs = rowsOfItem(b.item);
+          if (!bs) return itemCardHtml(b.item, on);
+          return bs.map(function (x) { return itemCardHtml(b.item, on, x); }).join("");
+        }).join("") + "</div>" +
         (page.done ? "" : moreHtml(page.shown, items.length, "items-more"));
     } else {
       var head = '<div class="table-wrap desktop-only items-table-wrap"><table class="table items-table"><thead><tr>' +
@@ -915,7 +935,12 @@
         (on("exp") ? "<th>الانتهاء</th>" : "") +
         (on("status") ? "<th>الحالة</th>" : "") +
         "<th></th></tr></thead><tbody>";
-      out = head + page.blocks.map(function (b) { return b.cat ? catRowHtml(b, cols) : itemRowHtml(b.item, on, cols); }).join("") +
+      out = head + page.blocks.map(function (b) {
+        if (b.cat) return catRowHtml(b, cols);
+        var bs = rowsOfItem(b.item);
+        if (!bs) return itemRowHtml(b.item, on, cols);
+        return bs.map(function (x) { return itemRowHtml(b.item, on, cols, x); }).join("");
+      }).join("") +
         "</tbody></table></div>" + (page.done ? "" : moreHtml(page.shown, items.length, "items-more"));
     }
     __itemsMemo = { sig: sig, html: out, cursor: page.cursor, shown: page.shown, done: page.done };
@@ -931,12 +956,18 @@
     var tbody = document.querySelector(".items-table tbody");
     if (tbody) {
       tbody.insertAdjacentHTML("beforeend", page.blocks.map(function (b) {
-        return b.cat ? catRowHtml(b, curItems.cols) : itemRowHtml(b.item, curItems.on, curItems.cols);
+        if (b.cat) return catRowHtml(b, curItems.cols);
+        var bs = rowsOfItem(b.item);
+        if (!bs) return itemRowHtml(b.item, curItems.on, curItems.cols);
+        return bs.map(function (x) { return itemRowHtml(b.item, curItems.on, curItems.cols, x); }).join("");
       }).join(""));
     }
     if (host) {
       host.insertAdjacentHTML("beforeend", page.blocks.map(function (b) {
-        return b.cat ? catHeadHtml(b) : itemCardHtml(b.item, curItems.on);
+        if (b.cat) return catHeadHtml(b);
+        var bs = rowsOfItem(b.item);
+        if (!bs) return itemCardHtml(b.item, curItems.on);
+        return bs.map(function (x) { return itemCardHtml(b.item, curItems.on, x); }).join("");
       }).join(""));
     }
     curItems.cursor = page.cursor;
