@@ -185,6 +185,34 @@
     rd.readAsArrayBuffer(file);
   });
 
+
+  /* تصدير قالب بنفس أعمدة الاستيراد — الهيدر من الشاشة والسطور فاضية */
+  A.ACTIONS["doc-xl-template"] = function () {
+    if (!window.XW) { A.toast("تعذر تجهيز القالب", "err"); return; }
+    var head = window.__docImportHeader ? window.__docImportHeader() : {};
+    var COLS = ["م", "الباركود", "اسم الصنف", "الفئة", "الكمية", "سعر الوحدة", "الإجمالي", "تاريخ الانتهاء", "كرتونة", "علبة", "قطعة", "كود السيستم"];
+    function row(arr) {
+      return { cells: arr.map(function (v) {
+        if (typeof v === "number") return { v: v, t: "n" };
+        return { v: v == null ? "" : String(v) };
+      }) };
+    }
+    var rows = [
+      row(["المورد", "", "", head.supplier || ""]),
+      row(["رقم فاتورة المورد", "", "", head.invoiceNo || ""]),
+      row(["التاريخ", "", "", head.dateText || ""]),
+      row([]),
+      row(COLS)
+    ];
+    for (var i = 1; i <= 25; i++) rows.push(row([i]));
+    window.XW.build({ cols: [5, 14, 38, 9, 13, 12, 13, 15, 10, 9, 9, 14], rows: rows, freeze: 5 })
+      .then(function (blob) {
+        window.XW.save(blob, "قالب-وارد-" + (head.dateText || "").replace(/\//g, "-") + ".xlsx");
+        A.toast("اتنزّل قالب الوارد", "ok");
+      })
+      .catch(function () { A.toast("تعذر تجهيز القالب", "err"); });
+  };
+
   A.ACTIONS["doc-xl-apply"] = function () {
     var p = pending;
     if (!p) return;
