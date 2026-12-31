@@ -761,8 +761,28 @@
     if (box) { box.innerHTML = ""; box.classList.remove("open"); }
   };
   function itemOptions(wh, selected) {
-    return '<option value="">اختر الصنف</option>' + S.db.items.filter(function (i) { return i.wh === wh; }).map(function (i) {
+    /* فئة فئة: كل فئة في مجموعة لوحدها بترتيب الفئات، والأصناف جواها بالاسم */
+    var list = S.db.items.filter(function (i) { return i.wh === wh; });
+    var order = (S.db.categories || []).map(function (c) { return A.catName(c); });
+    var map = {}, groups = [];
+    list.forEach(function (i) {
+      var nm = i.cat || "بدون تصنيف";
+      var g = map[nm];
+      if (!g) { g = { name: nm, items: [] }; map[nm] = g; groups.push(g); }
+      g.items.push(i);
+    });
+    groups.sort(function (a, b) {
+      var ia = order.indexOf(a.name), ib = order.indexOf(b.name);
+      if (ia < 0) ia = 999;
+      if (ib < 0) ib = 999;
+      return ia - ib || String(a.name).localeCompare(String(b.name), "ar");
+    });
+    var opt = function (i) {
       return '<option value="' + i.id + '"' + (i.id === selected ? " selected" : "") + ">" + esc(i.name) + " · " + (i.kind === "raw" ? "مواد خام" : "منتج نهائي") + "</option>";
+    };
+    return '<option value="">اختر الصنف</option>' + groups.map(function (g) {
+      g.items.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); });
+      return '<optgroup label="' + esc(g.name) + ' · ' + fmt(g.items.length) + '">' + g.items.map(opt).join("") + "</optgroup>";
     }).join("");
   }
 
