@@ -1125,7 +1125,15 @@
     });
     document.querySelectorAll('[data-role="batch"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
-      el.addEventListener("change", function () { draft.lines[i].batch = el.value; });
+      el.addEventListener("change", function () {
+        var l = draft.lines[i]; if (!l) return;
+        var prev = l.batch || "", next = el.value;
+        var it0 = l.item ? A.itemById(l.item) : null;
+        if (!it0 || next === prev) { l.batch = next; return; }
+        window.__confirmFefo({ it: it0, wh: l.wh || draft.wh, batch: next,
+          onYes: function () { l.batch = next; },
+          onNo: function () { el.value = prev; } });
+      });
     });
     document.querySelectorAll('[data-role="qty"]').forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
@@ -1287,6 +1295,40 @@
     for (var i = 0; i < draft.lines.length; i++) if (draft.lines[i].item === id) return draft.lines[i];
     return null;
   }
+  /* الأقرب انتهاءً هو الافتراضي عند الصرف */
+  function fefoBatch(bts) {
+    var x = (bts || []).slice().sort(function (a, b) {
+      if (!a.pexp && !b.pexp) return 0;
+      if (!a.pexp) return 1;
+      if (!b.pexp) return -1;
+      return String(a.pexp).localeCompare(String(b.pexp));
+    });
+    return x[0] || null;
+  }
+  /* لو اختار تاريخ مش الأقرب انتهاءً: رسالة تأكيد أه / لا */
+  var fefoPending = null;
+  window.__confirmFefo = function (o) {
+    var it = o.it, wh = o.wh, chosen = o.batch;
+    var bts = (A.batchInfo(it.id, wh) || []).filter(function (b) { return b.qty > 0; });
+    var near = fefoBatch(bts);
+    if (!near || !chosen || chosen === near.batch) { if (o.onYes) o.onYes(); return true; }
+    var pick = bts.filter(function (b) { return b.batch === chosen; })[0] || null;
+    var d = function (b) { return b && b.pexp ? A.fmtDate(b.pexp) : (b && b.batch ? b.batch : "—"); };
+    fefoPending = o;
+    A.openModal({
+      title: "متأكد؟",
+      body: "<div style='line-height:2'>الصنف: <b>" + A.esc(it.name) + "</b></div>" +
+        "<div style='line-height:2'>انت اختارت تاريخ <b>" + A.esc(d(pick || { batch: chosen })) + "</b>" +
+        (pick ? " · متاح " + fmt(pick.qty) + " قطعة" : "") + "</div>" +
+        "<div style='line-height:2'>الأقرب انتهاءً: <b>" + A.esc(d(near)) + "</b> · متاح " + fmt(near.qty) + " قطعة</div>" +
+        "<div class='small muted' style='margin-top:10px'>تكمّل بالتاريخ اللي انت اخترته؟</div>",
+      footer: '<button class="btn primary" data-act="fefo-yes">أه</button>' +
+        '<button class="btn ghost" data-act="fefo-no">لا / إلغاء</button>'
+    });
+    return false;
+  };
+  A.ACTIONS["fefo-yes"] = function () { var o = fefoPending; fefoPending = null; A.closeModal(); if (o && o.onYes) o.onYes(); };
+  A.ACTIONS["fefo-no"] = function () { var o = fefoPending; fefoPending = null; A.closeModal(); if (o && o.onNo) o.onNo(); };
   function saleSetQty(id, qty) {
     var it = A.itemById(id); if (!it) return;
     var l = saleLineOf(id);
@@ -1296,7 +1338,8 @@
     } else if (l) { l.qty = q; }
     else {
       var bts = A.batchInfo(id, draft.wh).filter(function (b) { return b.qty > 0; });
-      draft.lines.push({ item: id, qty: q, q: it.name, wh: draft.wh, batch: bts.length ? bts[0].batch : "" });
+      var fb = fefoBatch(bts);
+      draft.lines.push({ item: id, qty: q, q: it.name, wh: draft.wh, batch: fb ? fb.batch : "" });
     }
     var box = document.getElementById("doc-summary");
     if (box) box.innerHTML = summaryHTML();
@@ -1309,7 +1352,14 @@
     var q = l ? (l.qty || 0) : 0;
     var u = A.uomOf(it);
     var bts = A.batchInfo(it.id, draft.wh).filter(function (b) { return b.qty > 0; });
-    var selB = l && l.batch ? bts.filter(function (b) { return b.batch === l.batch; })[0] : null;
+    /* القايمة بتبدأ بالأقرب انتهاءً، ولو مفيش باتش مختار بنختار الأقرب */
+    bts.sort(function (a, b) {
+      if (!a.pexp && !b.pexp) return 0;
+      if (!a.pexp) return 1;
+      if (!b.pexp) return -1;
+      return String(a.pexp).localeCompare(String(b.pexp));
+    });
+    var selB = l && l.batch ? bts.filter(function (b) { return b.batch === l.batch; })[0] : (bts[0] || null);
     var bc = it.barcode || (String(it.name || "").match(/(\d{3,})\s*$/) || [])[1] || "";
     var exp = (selB && selB.pexp) || it.exp || "";
     var leftQty = Math.max(0, avail - q);
@@ -1320,7 +1370,7 @@
       '<td class="num st-bc"><span class="bc">' + esc(bc || "—") + "</span></td>" +
       '<td class="st-nm">' + esc(it.name) +
         (bts.length > 1 ? '<select class="input sr-batch" data-role="sale-batch" data-id="' + esc(it.id) + '">' +
-          bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + (l && l.batch === b.batch ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
+          bts.map(function (b) { return '<option value="' + esc(b.batch) + '"' + ((l && l.batch ? l.batch === b.batch : b === bts[0]) ? " selected" : "") + ">" + esc(b.batch) + (b.pexp ? " · " + A.fmtDate(b.pexp) : "") + "</option>"; }).join("") + "</select>" : "") +
       "</td>" +
       '<td class="st-q"><div class="q-wrap"><input class="input num sr-qty' + (over ? " over" : "") + '" type="number" min="0" step="1" inputmode="numeric" data-role="sale-qty" data-id="' + esc(it.id) + '" value="' + (q || "") + '" placeholder="0"><span class="sr-unit">' + esc(u.on ? u.name : "قطعة") + "</span></div></td>" +
       '<td class="num st-pcs' + (leftQty <= 0 ? " zero" : (over ? " over" : "")) + '"><span class="pcs-box">' + fmt(leftQty) + "</span></td>" +
@@ -1423,7 +1473,13 @@
       var el = e.target;
       if (el.getAttribute("data-role") !== "sale-batch") return;
       var l = saleLineOf(el.getAttribute("data-id"));
-      if (l) l.batch = el.value;
+      if (!l) return;
+      var prev = l.batch || "", next = el.value;
+      var it0 = l.item ? A.itemById(l.item) : null;
+      if (!it0 || next === prev) { l.batch = next; return; }
+      window.__confirmFefo({ it: it0, wh: draft.wh, batch: next,
+        onYes: function () { l.batch = next; box.innerHTML = saleListHTML(); },
+        onNo: function () { el.value = prev; } });
     });
     var q = document.querySelector("[data-role=sale-q]");
     if (q) q.addEventListener("input", function () { saleF.q = q.value; box.innerHTML = saleListHTML(); });
