@@ -765,6 +765,8 @@
       g.items.push(i);
     });
     groups.sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
+    /* جوه كل فئة: بالاسم */
+    groups.forEach(function (g) { g.items.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); }); });
     return groups;
   }
 
