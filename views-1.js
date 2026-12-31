@@ -33,10 +33,13 @@
     if (/green|teal/i.test(tone)) return "t-green";
     return "t-blue";
   }
-  function kpi(label, val, sub, tone) {
+  function kpi(label, val, sub, tone, href) {
     var color = KPI_TONES[tone] || tone || "";
-    return '<div class="kpi ' + kpiTone(tone) + '"><div class="lbl">' + label + '</div><div class="val num"' + (color ? ' style="color:' + color + '"' : "") + ">" + val + "</div>" +
-      (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
+    var inner = '<div class="lbl">' + label + '</div><div class="val num"' + (color ? ' style="color:' + color + '"' : "") + ">" + val + "</div>" +
+      (sub ? '<div class="sub">' + sub + "</div>" : "");
+    /* الكارت اللي له صفحة بيفتحها بالضغط */
+    if (href) return '<a class="kpi kpi-link ' + kpiTone(tone) + '" href="' + href + '" data-nav>' + inner + "</a>";
+    return '<div class="kpi ' + kpiTone(tone) + '">' + inner + "</div>";
   }  window.__kpi = kpi;
 
   /* compact document card: code, party, date, warehouse, total only */
@@ -387,8 +390,8 @@
     html += '<div class="kpis">' +
       kpi("إجمالي الأصناف", fmt(mainItems.length), itemSub, "blue") +
       kpi("إجمالي القطع", fmt(totalPieces), pieceSub(whs), "green") +
-      kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange") +
-      kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red") +
+      kpi("أصناف محتاجة متابعة", fmt(low.length), "قرب النفاد أو نفدت", "orange", "#/reports?tab=stock") +
+      kpi("هوالك آخر 30 يوم", fmt(monthDamages), "قطعة", "red", "#/damages") +
       "</div>";
     /* الترحيب والتاريخ والكروت بيفضلوا ثابتين فوق وانت بتنزل في الصفحة */
     html += "</div>";
@@ -416,10 +419,10 @@
 
     html += '<div class="section-title"><h2>تقارير سريعة</h2></div>';
     html += '<div class="card"><div class="card-body"><div class="rep-grid">' +
-      '<div class="rep r-green"><span class="rep-lbl">' + icon("in") + 'مستندات الوارد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></div>' +
-      '<div class="rep r-blue"><span class="rep-lbl">' + icon("out") + 'مستندات الصادر</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></div>' +
-      '<div class="rep r-violet"><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></div>' +
-      '<div class="rep r-red"><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></div>' +
+      '<a class="rep r-green" href="#/purchases/in" data-nav><span class="rep-lbl">' + icon("in") + 'مستندات الوارد</span><b class="num">' + fmt(inDocs.length) + '</b><i class="num">' + fmt(sumQty(inDocs)) + ' قطعة دخلت</i></a>' +
+      '<a class="rep r-blue" href="#/sales/out" data-nav><span class="rep-lbl">' + icon("out") + 'مستندات الصادر</span><b class="num">' + fmt(outDocs.length) + '</b><i class="num">' + fmt(sumQty(outDocs)) + ' قطعة خرجت</i></a>' +
+      '<a class="rep r-violet" href="#/purchases/returns" data-nav><span class="rep-lbl">' + icon("ret") + 'المرتجعات</span><b class="num">' + fmt(retDocs.length) + '</b><i class="num">' + fmt(sumQty(retDocs)) + ' قطعة</i></a>' +
+      '<a class="rep r-red" href="#/damages" data-nav><span class="rep-lbl">' + icon("damage") + 'الهوالك</span><b class="num">' + fmt(dmgDocs.length) + '</b><i class="num">' + fmt(sumQty(dmgDocs)) + ' قطعة</i></a>' +
       "</div>" +
       "</div></div>";
 
@@ -593,8 +596,12 @@
     if (tab === "items") {
       var nearExp = items.filter(function (i) { return A.expAlert(i).alert && A.itemStock(i) > 0; }).length;
       var low = items.filter(function (i) { return A.stockState(i).cls !== "green"; }).length;
+      /* إجمالي القطع: إجمالي الفئة المختارة، أو إجمالي المخزن لما تكون واقف على «كل الفئات» */
+      var catNow = (S.ui.flt && S.ui.flt.cat) || "";
+      var kpiQty = catNow ? shown.reduce(function (s2, i) { return s2 + A.itemStock(i); }, 0) : A.whStock(w.id);
+      var kpiSub = catNow ? "في فئة " + esc(catNow) : "في المخزن";
       html += '<div class="kpis compact4">' +
-        kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +
+        kpi("إجمالي القطع", fmt(kpiQty), kpiSub, "green") +
         kpi("منتج نهائي", fmt(fin.length) + " صنف", fmt(fin.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة", "blue") +
         kpi("مواد خام", fmt(raw.length) + " صنف", fmt(raw.reduce(function (s, i) { return s + A.itemStock(i); }, 0)) + " قطعة", "blue") +
         kpi("تنبيهات", fmt(nearExp + low), "انتهاء " + nearExp + " · نفاد " + low, nearExp + low ? "orange" : "") +
