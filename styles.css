@@ -2260,3 +2260,43 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
   .sale-table .st-nm{font-size:9.5px}
   .doc-fields .row-3{grid-template-columns:1fr 1fr}
 }
+
+/* ============ v411: جداول المستندات على التليفون ============ */
+@media (max-width:560px){
+  /* مستند الفاتورة: الجدول يتمرر جوه الكارت — الصفحة نفسها ثابتة ومفيش تمرير أفقي */
+  .inv-table{table-layout:auto!important;width:auto!important;min-width:560px}
+  .inv-table th,.inv-table td{white-space:nowrap;word-break:normal}
+  .inv-table td.nm,.inv-table td .nm{white-space:normal;min-width:130px}
+  .sheet,.doc-screen .sheet{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  /* صادر/وارد جديد: كل صنف بقى كارت صف فيه اللي محتاجه بس */
+  .sale-table thead{display:none}
+  .sale-table,.sale-table tbody{display:block;width:100%;min-width:0}
+  .sale-table tr.sale-row{
+    display:grid;grid-template-columns:1fr auto;grid-template-areas:
+      "nm nm" "bc pcs" "br br" "exp min" "q q";
+    gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line-2);background:#fff;
+  }
+  .sale-table tr.sale-row.on{background:#F1FAF4}
+  .sale-table td{display:block;padding:0!important;border:0;width:auto!important;text-align:start!important}
+  .sale-table td.st-nm{grid-area:nm;font-size:12.5px;font-weight:800;line-height:1.35;color:var(--brand-ink)}
+  .sale-table td.st-bc{grid-area:bc}
+  .sale-table td.st-pcs{grid-area:pcs;text-align:end!important}
+  .sale-table td.st-br{grid-area:br}
+  .sale-table td.st-exp{grid-area:exp}
+  .sale-table td.st-min{grid-area:min;text-align:end!important}
+  .sale-table td.st-q{grid-area:q}
+  .sale-table td.st-q .q-wrap{justify-content:flex-start;gap:8px}
+  .sale-table .sr-qty{width:120px;height:38px;font-size:15px;font-weight:800}
+  .sale-table .sr-unit{display:inline;font-size:11px}
+  .sale-table td.st-bc::before{content:"باركود ";font-size:10px;font-weight:700;color:var(--muted)}
+  .sale-table td.st-pcs::before{content:"المتاح ";font-size:10px;font-weight:700;color:var(--muted)}
+  .sale-table td.st-exp::before{content:"الانتهاء ";font-size:10px;font-weight:700;color:var(--muted)}
+  .sale-table td.st-br::before{content:"تفصيل ";font-size:10px;font-weight:700;color:var(--muted)}
+  .sale-table td.st-q::before{content:"الكمية";display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px}
+  .sale-table .pcs-box{font-size:13px;padding:2px 10px}
+  .sale-table .qty-units{flex-wrap:wrap}
+
+  /* اللوحة: عناوين الرسم البياني تلف بدل ما تتقص */
+  .ch-bar-lbl{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
+}
