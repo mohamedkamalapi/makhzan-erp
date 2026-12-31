@@ -2148,3 +2148,16 @@ input[name="name"],input[name="address"],input[name="notes"],input[data-itemq],.
   .home-sticky .kpi .val{height:26px;line-height:26px}
   .home-sticky .page-head .ttl h1{min-height:26px;line-height:26px}
 }
+
+/* ---------- صفحات السجل: اللي فوق ثابت واللي تحت بس هو اللي بيتحرك ---------- */
+.shell.fixed-shell{height:calc(100vh / var(--mz-zoom,1));min-height:0;overflow:hidden}
+.shell.fixed-shell .main{height:100%;overflow:hidden}
+.shell.fixed-shell .content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px}
+@media (max-width:920px){
+  .shell.fixed-shell{height:auto;min-height:calc(100vh / var(--mz-zoom,1));overflow:visible}
+  .shell.fixed-shell .main{height:auto;overflow:visible}
+  .shell.fixed-shell .content{overflow:visible}
+}
+/* كارت بيفتح صفحته بالضغط */
+a.kpi.kpi-link,a.rep{text-decoration:none;color:inherit;cursor:pointer}
+a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26px -18px rgba(12,21,38,.5)}
