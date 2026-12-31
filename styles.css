@@ -2203,3 +2203,19 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
 .fixed-shell .items-table thead th{top:var(--wh-sticky-h,0px)}
 .fixed-shell .sale-sticky{top:0}
 .fixed-shell .sale-table thead th{top:var(--sale-stick-h,0px)}
+
+/* أزرار مستند الصادر: طباعة بلون، حفظ بلون تاني، تصدير إكسل أخضر */
+.btn.print-btn{background:linear-gradient(180deg,#7C3AED 0%,#5B21B6 100%);color:#fff;border:0;box-shadow:0 4px 12px rgba(124,58,237,.28)}
+.btn.print-btn:hover{background:linear-gradient(180deg,#6D28D9 0%,#4C1D95 100%)}
+.btn.save-btn{background:linear-gradient(180deg,#0F766E 0%,#115E59 100%);color:#fff;border:0;box-shadow:0 4px 12px rgba(15,118,110,.26)}
+.btn.save-btn:hover{background:linear-gradient(180deg,#0D6A62 0%,#0E524E 100%)}
+.btn.draft-chip{background:#FFF3D6;border:1px solid #F2D48A;color:#8A5B00;font-weight:800}
+.btn.draft-chip:hover{background:#FFE9B0}
+/* كروت الأصناف: تلوين واضح */
+.items-cards .icell,.mobile-cards.items-cards > .icell{border-radius:14px;overflow:hidden}
+.items-cards .icell:nth-child(4n+1){background:#EEF6FF}
+.items-cards .icell:nth-child(4n+2){background:#EFFAF1}
+.items-cards .icell:nth-child(4n+3){background:#FFF6EA}
+.items-cards .icell:nth-child(4n+4){background:#F7F2FF}
+.items-cards .icell .item-row{background:transparent}
+.items-cards .icell .ir-top{border-bottom:1px dashed rgba(12,21,38,.10);padding-bottom:4px}
