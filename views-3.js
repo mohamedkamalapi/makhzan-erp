@@ -1622,6 +1622,7 @@
     var cols = ["#"];
     if (show("name")) cols.push("اسم الصنف");
     cols.push("باركود الصنف");
+    cols.push("تاريخ الإنتاج");
     cols.push("تاريخ الانتهاء");
     /* إجمالي قطع السطر الأول، وبعده التفصيل (كرتونة / علبة / قطعة) */
     cols.push("الكمية (قطعة)");
@@ -1640,17 +1641,26 @@
     };
     /* تاريخ الانتهاء: تاريخ السطر لو محفوظ، وإلا تاريخ الباتش اللي الحركة شايلاه، وإلا تاريخ الصنف */
     var expCache = {};
+    var batchMeta = function (l) {
+      if (!l || !l.batch) return null;
+      var k = l.item + "|" + A.lineWh(doc, l) + "|" + l.batch;
+      if (!(k in expCache)) {
+        expCache[k] = A.batchInfo(l.item, A.lineWh(doc, l)).filter(function (x) { return x.batch === l.batch; })[0] || null;
+      }
+      return expCache[k];
+    };
     var expOf = function (l, it) {
       if (l && l.pexp) return l.pexp;
-      if (l && l.batch) {
-        var k = l.item + "|" + A.lineWh(doc, l);
-        if (!(k in expCache)) {
-          var b = A.batchInfo(l.item, A.lineWh(doc, l)).filter(function (x) { return x.batch === l.batch; })[0];
-          expCache[k] = (b && b.pexp) || "";
-        }
-        if (expCache[k]) return expCache[k];
-      }
+      var b = batchMeta(l);
+      if (b && b.pexp) return b.pexp;
       return (it && it.exp) || "";
+    };
+    /* تاريخ الإنتاج: من سطر المستند الأول، وبعده الباتش، وبعده كارت الصنف */
+    var prodOf = function (l, it) {
+      if (l && (l.pdate || l.pprod)) return l.pdate || l.pprod;
+      var b = batchMeta(l);
+      if (b && b.pdate) return b.pdate;
+      return (it && it.prod) || "";
     };
     var rowOf = function (l, i) {
       var it = A.itemById(l.item);
@@ -1659,6 +1669,8 @@
       var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
       if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "—") + "</td>");
       cells.push("<td class='c n'>" + esc(barcodeOf(it)) + "</td>");
+      var prodv = prodOf(l, it);
+      cells.push("<td class='c n'>" + esc(prodv ? A.fmtDate(prodv) : "") + "</td>");
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
       var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
