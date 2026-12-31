@@ -2181,3 +2181,25 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
 .seg a.active:hover,.seg button.active:hover{background:linear-gradient(180deg,#0A6BFF 0%,#0A4FCB 100%);color:#fff}
 .doc-grid .row:nth-child(even){background:#FAFCFF}
 .rows .row:nth-child(even){background:#FAFCFF}
+
+/* ---------- تلوين واضح للتابات والقوايم ---------- */
+.seg{background:#DCE9FF!important;border:1px solid #C6DAFB!important}
+.seg a,.seg button{color:#0B3A7A!important;font-weight:800!important}
+.seg a.active,.seg button.active{background:linear-gradient(180deg,#0A6BFF 0%,#0A4FCB 100%)!important;color:#fff!important}
+.seg a:hover,.seg button:hover{background:#CFE2FF!important}
+.seg a.active:hover,.seg button.active:hover{background:linear-gradient(180deg,#0A6BFF 0%,#0A4FCB 100%)!important}
+.tabs-row .seg a{padding:6px 12px;border-radius:9px}
+/* قوايم المستندات: كل نوع بلونه */
+.doc-grid .row{border-radius:12px}
+.doc-grid .row:nth-child(3n+1){background:#F2F8F3}
+.doc-grid .row:nth-child(3n+2){background:#F1F6FF}
+.doc-grid .row:nth-child(3n+3){background:#FFF7EE}
+.doc-grid .row:hover{background:#E9F1FF}
+/* عناصر القائمة الجانبية الفرعية */
+.sidebar .nav-children .nav-item{background:rgba(255,255,255,.07);border-radius:9px;margin:2px 0}
+.sidebar .nav-children .nav-item.active{background:var(--brand);color:#fff}
+/* مع الصفحات المثبتة: البلوك العلوي يلزق في أول منطقة التمرير مش تحت الشريط */
+.fixed-shell .wh-sticky{top:0}
+.fixed-shell .items-table thead th{top:var(--wh-sticky-h,0px)}
+.fixed-shell .sale-sticky{top:0}
+.fixed-shell .sale-table thead th{top:var(--sale-stick-h,0px)}
