@@ -887,7 +887,7 @@ html[dir="ltr"] .topbar .back-btn svg{transform:rotate(180deg)}
 }
 
 /* ============ full-width layout, bigger type ============ */
-.content{max-width:1180px;margin-inline:auto;padding:8px 20px 34px}
+.content{max-width:none;padding:8px 20px 34px}
 .page-head .ttl h1{font-size:24px}
 .kpi .val{font-size:26px}
 .table{font-size:13px}
