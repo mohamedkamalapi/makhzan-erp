@@ -845,11 +845,11 @@
     var saleBar = "";
     if (type === "sale") {
       saleBar = '<div class="doc-save-row top-row">' +
-        '<button class="btn ghost" type="button" data-act="doc-print-only">' + icon("receipt") + "طباعة فقط</button>" +
+        '<button class="btn print-btn" type="button" data-act="doc-print-only">' + icon("receipt") + "طباعة</button>" +
         '<button class="btn primary" type="button" data-act="doc-final" data-print="1">' + icon("receipt") + "حفظ وطباعة</button>" +
-        '<button class="btn ok" type="button" data-act="doc-final">' + icon("check") + "حفظ فقط</button>" +
+        '<button class="btn save-btn" type="button" data-act="doc-final">' + icon("check") + "حفظ</button>" +
         (draft.wh !== "wprod" ? '<button class="btn warn" type="button" data-act="doc-hold">' + icon("clock") + "تعليق</button>" : "") +
-        '<button class="btn ghost" type="button" data-act="sale-xl">' + icon("download") + "تصدير إكسل</button>" +
+        '<button class="btn ok" type="button" data-act="sale-xl">' + icon("download") + "تصدير إكسل</button>" +
         '<a class="btn ghost" href="#/" data-nav>إلغاء</a></div>';
     }
     if (draft.srcDoc) {
