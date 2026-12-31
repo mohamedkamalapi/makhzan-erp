@@ -867,7 +867,10 @@
       html += fieldsHtml;
       html += '<div class="card" style="margin-top:14px"><div class="card-head"><h2>الأصناف</h2></div>' +
         '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
-        '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف" + "</button></div>" +
+        '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف" + "</button>" +
+          (draft.type === "purchase" && !draft.editId
+            ? '<label class="btn ghost doc-xl-btn">' + icon("download") + "استيراد شيت<input type=\"file\" accept=\".xlsx,.xls,.csv\" data-chg=\"doc-xl-import\" hidden></label>"
+            : "") + "</div>" +
         '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
     }
 
@@ -1597,6 +1600,12 @@
       A.go("#/doc/" + old.id);
       return;
     }
+    if (snapshot.expUpdates && snapshot.expUpdates.length) {
+      snapshot.expUpdates.forEach(function (u) {
+        var uIt = A.itemById(u.item);
+        if (uIt && u.exp && uIt.exp !== u.exp) uIt.exp = u.exp;
+      });
+    }
     S.db.docs.push(doc);
     A.save(); A.invalidate();
     A.toast(doc.no
@@ -1607,4 +1616,27 @@
     if (doPrint) { location.replace("#/print/doc/" + doc.id); return; }
     A.go(back);
   }
+  /* استيراد شيت فاتورة داخل شاشة «وارد جديد»: بيملأ المسودة زي الإدخال اليدوي بالظبط */
+  window.__docImportWh = function () { return draft && draft.type === "purchase" ? draft.wh : null; };
+  window.__docImportApply = function (plan) {
+    if (!draft || draft.type !== "purchase") { A.toast("افتح شاشة وارد جديد الأول", "err"); return false; }
+    if (plan.supplier) {
+      var kind = partyKindOf(draft.type);
+      var want = arNorm(plan.supplier);
+      var all = visibleParties(kind);
+      var hit = all.filter(function (p) { return arNorm(p.name) === want; })[0] ||
+                all.filter(function (p) { return arNorm(p.name).indexOf(want) >= 0 || want.indexOf(arNorm(p.name)) >= 0; })[0];
+      if (hit) { draft.party = hit.id; draft.partyQuery = hit.name; }
+    }
+    if (plan.date) draft.date = plan.date;
+    if (plan.invoiceNo && !draft.note) draft.note = "فاتورة المورد " + plan.invoiceNo;
+    draft.lines = (plan.lines || []).map(function (l) {
+      return { item: l.item, qty: l.qty, q: l.q, wh: draft.wh, batch: "" };
+    });
+    draft.lines.push({ item: "", qty: 0, q: "", wh: draft.wh });
+    draft.expUpdates = plan.expUpdates || [];
+    A.render();
+    A.toast("اتحمّل " + (plan.lines || []).length + " صنف من الشيت — راجع واضغط حفظ", "ok");
+    return true;
+  };
 })();
