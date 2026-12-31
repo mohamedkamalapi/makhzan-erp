@@ -2300,3 +2300,14 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
   /* اللوحة: عناوين الرسم البياني تلف بدل ما تتقص */
   .ch-bar-lbl{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
 }
+
+/* ============ v412: تلوين خفيف موحّد لكل الشاشات والتابات والأزرار ============ */
+.seg{background:#F1F5FC;border:1px solid #E3EAF7;border-radius:12px;padding:3px;gap:3px}
+.seg a,.seg button{background:transparent;border-radius:9px}
+.seg a:hover,.seg button:hover{background:#E4EDFB}
+.seg a.active,.seg button.active{background:var(--brand);color:#fff}
+.btn:not(.primary):not(.ok):not(.warn):not(.danger):not(.danger-solid):not(.print-btn):not(.save-btn):not(.ghost){background:#F5F8FD;border-color:#E1E8F4;color:#12305F}
+.btn:not(.primary):not(.ok):not(.warn):not(.danger):not(.danger-solid):not(.print-btn):not(.save-btn):not(.ghost):hover{background:#EAF1FC}
+.card-head,.card-h,.panel-head,.section-head{background:#F4F8FF}
+.main tbody tr:nth-child(even){background:#FBFCFE}
+.chip.line{background:#F5F8FD}
