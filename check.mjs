@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const REQUIRED = [
   "supabase-config.js", "cloud.js", "app-core.js", "views-1.js", "views-2.js", "views-3.js",
-  "print-sheet.js", "excel.js", "print-fix.js", "barcode.js", "seed.js", "styles.css"
+  "print-sheet.js", "excel.js", "doc-import.js", "print-fix.js", "barcode.js", "seed.js", "styles.css"
 ];
 const urlArg = process.argv.indexOf("--url");
 const BASE = urlArg > -1 ? process.argv[urlArg + 1] : null;
