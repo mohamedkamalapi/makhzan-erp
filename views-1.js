@@ -708,7 +708,8 @@
       }
 
       /* تبويبات المستندات: فلتر بالطرف والتاريخ بس، مفيش فئات ولا أصناف */
-      html += (tab === "items") ? A.filterBar(w.id) : A.filterBar(w.id, false, false, true);
+      html += (tab === "items") ? A.filterBar(w.id)
+        : A.filterBar(w.id, false, false, tab === "in" || tab === "ret" ? "supplier" : tab === "out" ? "customer" : "both");
       html += '<div class="kpis">' +
         kpi("عدد الحركات", fmt(allDocs.length), "عملية") +
         kpi("إجمالي القطع", fmt(A.whStock(w.id)), "في المخزن", "green") +
