@@ -2219,3 +2219,12 @@ a.kpi.kpi-link:hover,a.rep:hover{transform:translateY(-1px);box-shadow:0 12px 26
 .items-cards .icell:nth-child(4n+4){background:#F7F2FF}
 .items-cards .icell .item-row{background:transparent}
 .items-cards .icell .ir-top{border-bottom:1px dashed rgba(12,21,38,.10);padding-bottom:4px}
+
+/* فلاتر شاشة الصادر: شكل واضح إنها فلاتر */
+.sale-filters{grid-template-columns:minmax(0,1fr) 190px 170px 190px!important}
+.sale-filters .sf{display:flex;align-items:center;gap:6px;background:#EEF4FF;border:1px solid #D3E2FB;border-radius:11px;padding:2px 8px;height:40px}
+.sale-filters .sf .sf-l{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#0B3A7A;white-space:nowrap}
+.sale-filters .sf .sf-l svg{width:13px;height:13px}
+.sale-filters .sf .select{background:transparent;border:0;box-shadow:none;height:34px;padding:0 4px;font-weight:800;color:#12315C}
+.sale-filters .sf .select:focus{outline:none}
+@media (max-width:760px){.sale-filters{grid-template-columns:1fr 1fr!important}.sale-filters .sf{height:36px}}
