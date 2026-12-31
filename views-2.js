@@ -1407,12 +1407,33 @@
       return true;
     });
     if (!items.length) return '<div class="empty">مفيش أصناف مطابقة للفلتر ده</div>';
+    /* فئة فئة: كل فئة مع بعضها بترتيب الفئات، والأصناف جواها بالاسم */
+    var order = (S.db.categories || []).map(function (c) { return A.catName(c); });
+    var map = {}, groups = [];
+    items.forEach(function (it) {
+      var nm = it.cat || "بدون تصنيف";
+      var g = map[nm];
+      if (!g) { g = { name: nm, items: [] }; map[nm] = g; groups.push(g); }
+      g.items.push(it);
+    });
+    groups.sort(function (a, b) {
+      var ia = order.indexOf(a.name), ib = order.indexOf(b.name);
+      if (ia < 0) ia = 999;
+      if (ib < 0) ib = 999;
+      return ia - ib || String(a.name).localeCompare(String(b.name), "ar");
+    });
+    groups.forEach(function (g) { g.items.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); }); });
+    var bandStyle = "background:#EEF2F8;font-weight:800;text-align:right;padding:6px 10px;color:#334155";
+    var body = groups.map(function (g) {
+      return '<tr><td colspan="7" style="' + bandStyle + '">' + A.esc(g.name) + " · " + fmt(g.items.length) + " صنف</td></tr>" +
+        g.items.map(saleRowHTML).join("");
+    }).join("");
     /* نفس شكل الفاتورة المطبوعة: عمود لكل حاجة، وسطر لكل صنف */
     return '<div class="sale-table-wrap"><table class="sale-table"><thead><tr>' +
       '<th class="st-bc">الباركود</th><th class="st-nm">اسم الصنف</th><th class="st-q">الكمية</th>' +
       '<th class="st-pcs">الرصيد الحالي</th><th class="st-br">تفصيلي</th><th class="st-exp">التاريخ</th>' +
       '<th class="st-min">التنبيه</th></tr></thead><tbody>' +
-      items.map(saleRowHTML).join("") + "</tbody></table></div>";
+      body + "</tbody></table></div>";
   }
   function bindSale() {
     var box = document.getElementById("sale-list");
