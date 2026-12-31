@@ -56,6 +56,7 @@
         else if (/كميه/.test(t)) c.qty = i;
         else if (/فئه|تصنيف/.test(t)) c.cat = i;
         else if (/انتهاء|صلاحيه/.test(t)) c.exp = i;
+        else if (/^تاريخ\s*الانتاج|^الانتاج/.test(t)) c.prod = i;
         else if (/^كرتونه|^كراتين/.test(t)) c.cart = i;
         else if (/^علبه|^علب/.test(t)) c.box = i;
         else if (/^قطعه|^قطع$/.test(t)) c.pc = i;
@@ -124,9 +125,13 @@
         unknown.push("سطر " + n + ": " + lbl);
         continue;
       }
-      if (seen[it.id]) { lines[seen[it.id] - 1].qty += q; }
-      else { seen[it.id] = lines.length + 1; lines.push({ item: it.id, qty: q, q: it.name }); }
       var ed = parseDate(val(t.col.exp));
+      var pd = parseDate(val(t.col.prod));
+      var lineExp = ed.ok ? ed.ok : "";
+      /* كل تاريخ (دفعة) سطر لوحده بكميته: مش بنجمع سطرين لنفس الصنف لو تواريخهم مختلفة */
+      var mkey = it.id + "|" + lineExp;
+      if (seen[mkey]) { lines[seen[mkey] - 1].qty += q; }
+      else { seen[mkey] = lines.length + 1; lines.push({ item: it.id, qty: q, q: it.name, pexp: lineExp, pdate: pd.ok ? pd.ok : "" }); }
       if (ed.ok && it.exp !== ed.ok) expUpdates.push({ item: it.id, exp: ed.ok });
       else if (ed.bad) errs.push("سطر " + n + ": تاريخ الانتهاء مش مفهوم (" + it.name + ")");
     }
