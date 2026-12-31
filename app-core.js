@@ -1214,6 +1214,7 @@
     var f = S.ui.flt;
     if (f.from && d.date < f.from) return false;
     if (f.to && d.date > f.to) return false;
+    if (f.party && d.party !== f.party) return false;
     if ((f.kind || "all") !== "all" && !docAnyKind(d)) return false;
     if (f.cat || f.item) {
       return d.lines.some(function (l) {
@@ -1263,7 +1264,6 @@
         '<input class="input" name="q" placeholder="الصنف أو الكود أو الباركود" autocomplete="off" value="' + esc(curQ) + '"></form>' +
       '<input class="flt-dt" type="date" data-chg="flt" data-k="from" value="' + esc(f.from || "") + '" title="من">' +
       '<input class="flt-dt" type="date" data-chg="flt" data-k="to" value="' + esc(f.to || "") + '" title="إلى">' +
-      (fltActive() ? '<button type="button" class="flt-ico" data-act="flt-clear" title="مسح الفلتر">' + icon("x") + "</button>" : "") +
       "</div>";
   }
   function searchText(value) {
@@ -1304,7 +1304,7 @@
       return '<button type="button" class="ip-row" data-act="pick-item" data-id="' + esc(i.id) + '"><span class="ip-nm">' + esc(i.name) + '</span><span class="ip-cd num">' + esc(i.code || i.barcode || "") + "</span></button>";
     }).join("") + "</div>";
   }
-  function filterBar(whId, withKind, withStock) {
+  function filterBar(whId, withKind, withStock, withParty) {
     var f = S.ui.flt;
     var its = whId ? whItems(whId) : S.db.items;
     /* the list's categories come from the items themselves first, then the saved category list:
@@ -1335,15 +1335,23 @@
       (curItem ? "" : pickListHtml(picks, pickQ)) +
       "</div>";
     return '<div class="flt-bar">' +
-      (withKind ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
+      (withKind && !withParty ? '<label class="flt"><span>النوع</span><select class="select" data-chg="flt" data-k="kind">' +
         opt("all", "الكل", S.ui.flt.kind || "all") + opt("final", "منتج نهائي", S.ui.flt.kind) + opt("raw", "مواد خام", S.ui.flt.kind) + "</select></label>" : "") +
-      (withStock ? '<label class="flt"><span>الرصيد</span><select class="select" data-chg="flt" data-k="stock">' +
+      (withStock && !withParty ? '<label class="flt"><span>الرصيد</span><select class="select" data-chg="flt" data-k="stock">' +
         opt("all", "الكل", stockFilterGet()) + opt("has", "رصيد", stockFilterGet()) + opt("zero", "بدون رصيد", stockFilterGet()) + "</select></label>" : "") +
       '<label class="flt"><span>من</span>' + dateField('data-chg="flt" data-k="from"', f.from) + "</label>" +
       '<label class="flt"><span>إلى</span>' + dateField('data-chg="flt" data-k="to"', f.to) + "</label>" +
-      '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
-      '<label class="flt flt-pick"><span>الصنف</span>' + pickHtml + "</label>" +
-      (fltActive() ? '<button type="button" class="btn sm" data-act="flt-clear">مسح الفلتر</button>' : "") + "</div>";
+      (withParty ? (function () {
+        /* المستندات بتتفلتر بالطرف (مورد/عميل) مش بالفئة */
+        var all = (S.db.suppliers || []).map(function (p) { return { id: p.id, name: p.name, k: "مورد" }; })
+          .concat((S.db.customers || []).map(function (p) { return { id: p.id, name: p.name, k: "عميل" }; }));
+        all.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); });
+        return '<label class="flt"><span>المورد / العميل</span><select class="select" data-chg="flt" data-k="party">' +
+          opt("", "الكل", f.party) + all.map(function (p) { return opt(p.id, p.name + " · " + p.k, f.party); }).join("") + "</select></label>";
+      })() : "") +
+      (withParty ? "" : '<label class="flt"><span>الفئة</span><select class="select" data-chg="flt" data-k="cat">' + opt("", "كل الفئات", f.cat) + catNames.map(function (c) { return opt(c, c, f.cat); }).join("") + "</select></label>" +
+      '<label class="flt flt-pick"><span>الصنف</span>' + pickHtml + "</label>") +
+      "</div>";
   }
   function warehouseQuery() { return S.ui.qHash === location.hash ? S.ui.q : (route().q.q || ""); }
   var _qTimer = null;
