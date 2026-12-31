@@ -869,7 +869,8 @@
         '<div class="card-body"><div class="lines" id="lines">' + linesHTML() + "</div>" +
         '<div class="line-add-row"><button class="btn" type="button" data-act="line-add">' + icon("plus") + "إضافة صنف" + "</button>" +
           (draft.type === "purchase" && !draft.editId
-            ? '<label class="btn ghost doc-xl-btn">' + icon("download") + "استيراد شيت<input type=\"file\" accept=\".xlsx,.xls,.csv\" data-chg=\"doc-xl-import\" hidden></label>"
+            ? '<button class="btn ghost" type="button" data-act="doc-xl-template">' + icon("download") + "تصدير قالب</button>" +
+              '<label class="btn ghost doc-xl-btn">' + icon("download") + "استيراد شيت<input type=\"file\" accept=\".xlsx,.xls,.csv\" data-chg=\"doc-xl-import\" hidden></label>"
             : "") + "</div>" +
         '<div class="divider"></div><div class="stat-strip" id="doc-summary">' + summaryHTML() + "</div></div></div>";
     }
@@ -1618,6 +1619,17 @@
   }
   /* استيراد شيت فاتورة داخل شاشة «وارد جديد»: بيملأ المسودة زي الإدخال اليدوي بالظبط */
   window.__docImportWh = function () { return draft && draft.type === "purchase" ? draft.wh : null; };
+  window.__docImportHeader = function () {
+    if (!draft) return {};
+    var m = String(draft.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    var sel = partySel();
+    var inv = String(draft.note || "").match(/فاتورة المورد\s*([0-9,.]+)/);
+    return {
+      supplier: draft.partyQuery || (sel ? sel.name : ""),
+      dateText: m ? m[3] + "/" + m[2] + "/" + m[1] : "",
+      invoiceNo: inv ? inv[1] : ""
+    };
+  };
   window.__docImportApply = function (plan) {
     if (!draft || draft.type !== "purchase") { A.toast("افتح شاشة وارد جديد الأول", "err"); return false; }
     if (plan.supplier) {
