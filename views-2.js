@@ -736,14 +736,19 @@
       .replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ـ/g, "")
       .toLowerCase().trim();
   }
+  /* للمطابقة: نشيل «ال» من أول كل كلمة، عشان «فرع المعادي» تلاقي «فرع معادي» والعكس */
+  function arKey(v) {
+    return arNorm(v).replace(/(^|\s)ال(?=\S)/g, "$1").replace(/\s+/g, " ");
+  }
   function partyPickList(term) {
     var box = document.querySelector('[data-role="party-list"]');
     if (!box) return;
     var kind = partyKindOf(draft.type);
-    var t = arNorm(term);
+    var t = arKey(term), tn = arNorm(term);
     var hits = visibleParties(kind).filter(function (p) {
       if (!t) return true;
-      return arNorm(p.name).indexOf(t) > -1 || String(p.phone || "").replace(/\s/g, "").indexOf(t.replace(/\s/g, "")) > -1;
+      return arKey(p.name).indexOf(t) > -1 || arNorm(p.name).indexOf(tn) > -1 ||
+        String(p.phone || "").replace(/\s/g, "").indexOf(tn.replace(/\s/g, "")) > -1;
     }).slice(0, 12);
     box.innerHTML = hits.length ? hits.map(function (p) {
       return '<button type="button" class="pick-row" data-act="party-pick" data-id="' + p.id + '">' +
