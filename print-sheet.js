@@ -173,14 +173,34 @@
     var go = function () { realPrintNow(o); };
     primeFonts().then(go).catch(go);
   }
+  /* الإطار اللي بيتطبع لازم يتخطّط بعرض ورقة A4 نفسه (210مم − هوامش 9مم = 192مم).
+     زمان كان بيتعمل بعرض صفر، فالجدول جوه الإطار كان بيتزنق في ~567px وكل اسم صنف
+     كان بيلفّ 3-5 سطور — وده اللي كان بيطلع على الورق مختلف عن المعاينة. */
+  function frameCss() {
+    /* نفس مقاسات الطباعة على شاشة الإطار: كده اللي بيتطبع = اللي اتخطّط */
+    return "@media screen{html,body{background:#fff!important;overflow:hidden!important}" +
+      ".sheet{border:0!important;border-radius:0!important;padding:0!important;margin:0!important;box-shadow:none!important}" +
+      ".sheet+.sheet{margin-top:0!important}}";
+  }
   function realPrintNow(o) {
-    var html = window.PS.html(o);
+    var html = window.PS.html(o).replace("</head>", "<style>" + frameCss() + "</style></head>");
+    var land = !!o.landscape;
+    var pw = land ? "279mm" : "192mm";
+    var ph = land ? "192mm" : "279mm";
     var fr = document.createElement("iframe");
-    fr.style.cssText = "position:fixed;inset:0;width:0;height:0;border:0;opacity:0";
+    fr.style.cssText = "position:fixed;left:-10000px;top:0;width:" + pw + ";height:" + ph + ";border:0;opacity:0";
     document.body.appendChild(fr);
-    fr.onload = function () {
+    var printed = false;
+    var go = function () {
+      if (printed) return;
+      printed = true;
       try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {}
       setTimeout(function () { fr.remove(); }, 60000);
+    };
+    fr.onload = function () {
+      /* بنستنى الخط يتحمّل جوه الإطار قبل الطباعة: لو طبع قبل كده بيطلع بخط تاني أعرض */
+      try { fr.contentWindow.document.fonts.ready.then(go).catch(go); } catch (e) { go(); }
+      setTimeout(go, 1500);
     };
     var d = fr.contentWindow.document;
     d.open(); d.write(html); d.close();
