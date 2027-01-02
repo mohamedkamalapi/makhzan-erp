@@ -1624,18 +1624,6 @@
     var cols = ["#"];
     if (show("name")) cols.push("اسم الصنف");
     cols.push("باركود الصنف");
-    /* عمود تاريخ الإنتاج بيظهر بس لو فيه سطر عليه تاريخ إنتاج مسجل */
-    var showProd = doc.lines.some(function (l) {
-      if (l && (l.pdate || l.pprod)) return true;
-      var it0 = A.itemById(l.item) || {};
-      if (it0.prod) return true;
-      if (l && l.batch) {
-        var b0 = A.batchInfo(l.item, A.lineWh(doc, l)).filter(function (x) { return x.batch === l.batch; })[0];
-        if (b0 && b0.pdate) return true;
-      }
-      return false;
-    });
-    if (showProd) cols.push("تاريخ الإنتاج");
     cols.push("تاريخ الانتهاء");
     /* إجمالي قطع السطر الأول، وبعده التفصيل (كرتونة / علبة / قطعة) */
     cols.push("الكمية (قطعة)");
@@ -1682,7 +1670,6 @@
       var cells = ["<td class='c n'>" + (i + 1) + "</td>"];
       if (show("name")) cells.push("<td class='nm'>" + esc(it ? it.name : "—") + "</td>");
       cells.push("<td class='c n'>" + esc(barcodeOf(it)) + "</td>");
-      if (showProd) { var prodv = prodOf(l, it); cells.push("<td class='c n'>" + esc(prodv ? A.fmtDate(prodv) : "") + "</td>"); }
       var expv = expOf(l, it);
       cells.push("<td class='c n'>" + esc(expv ? A.fmtDate(expv) : "") + "</td>");
       var br = (it && it.ppb && it.bpc) ? A.parts(it, l.qty) : { cartons: 0, boxes: 0, pieces: l.qty };
@@ -1843,7 +1830,6 @@
         "<td class='nm'>" + esc(it.name) + "</td>" +
         "<td class='c n'>" + esc(it.code || "—") + "</td>" +
         "<td class='c n'>" + esc(it.barcode || "—") + "</td>" +
-        "<td class='c'>" + (it.prod ? A.fmtDateShort(it.prod) : "—") + "</td>" +
         "<td class='c'>" + (it.exp ? A.fmtDateShort(it.exp) : "—") + "</td>" +
         "<td class='c b'>" + fmt(l.sys || 0) + "</td>" +
         "<td class='c b'>" + (act === null ? "—" : fmt(act)) + "</td>" +
@@ -1853,7 +1839,7 @@
         "<td class='c'>" + (act === null ? "—" : fmt(pr.pieces)) + "</td>" +
         "</tr>";
     });
-    rows.push("<tr><td class='b' colspan='6'>الإجمالي · " + fmt(lines.length) + " صنف</td>" +
+    rows.push("<tr><td class='b' colspan='5'>الإجمالي · " + fmt(lines.length) + " صنف</td>" +
       "<td class='c b'>" + fmt(tSys) + "</td><td class='c b'>" + (tAct ? fmt(tAct) : "—") + "</td><td class='c b'>" + diffText(tDiff) + "</td>" +
       "<td class='c b'>" + fmt(tC) + "</td><td class='c b'>" + fmt(tB) + "</td><td class='c b'>" + fmt(tP) + "</td></tr>");
     var filt = [];
@@ -1866,7 +1852,7 @@
       title: "جرد رقم " + c.no, codeLabel: "المخزن", code: esc(w ? w.name : ""),
       blocks: [["المخزن", esc(w ? w.name : "")], ["التاريخ", A.fmtDate(c.date) + " · " + A.fmtClock()], ["عدد الأصناف", fmt(lines.length) + " صنف"],
         ["زيادة", fmt(st.plus) + " قطعة"], ["عجز", fmt(st.minus) + " قطعة"], ["صافي الفرق", diffText(st.net) + " قطعة"]],
-      cols: ["#", "الصنف", "الكود", "الباركود", "الإنتاج", "الانتهاء", "النظام", "الفعلي", "الفرق", "كرتونة", "علبة", "قطعة"],
+      cols: ["#", "الصنف", "الكود", "الباركود", "الانتهاء", "النظام", "الفعلي", "الفرق", "كرتونة", "علبة", "قطعة"],
       rows: rows, total: "صافي الفرق " + diffText(st.net) + " قطعة",
       footLine: esc(S.db.org.name) + " · جرد رقم " + c.no + " · " + A.fmtDate(c.date) + " · " + A.fmtClock(),
       landscape: true, perPage: 18
