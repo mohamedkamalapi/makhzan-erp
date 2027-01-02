@@ -220,7 +220,16 @@
       if (!g) { g = { name: name, items: [] }; map[name] = g; groups.push(g); }
       g.items.push(i);
     });
-    groups.sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
+    /* نفس ترتيب شاشة الصادر بالظبط: الفئات بترتيب الفئات، وجوه كل فئة الأصناف بالاسم */
+    groups.sort(function (a, b) {
+      var ia = order.indexOf(a.name), ib = order.indexOf(b.name);
+      if (ia < 0) ia = 999;
+      if (ib < 0) ib = 999;
+      return ia - ib || String(a.name).localeCompare(String(b.name), "ar");
+    });
+    groups.forEach(function (g) {
+      g.items.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "ar"); });
+    });
     return groups;
   }
 
